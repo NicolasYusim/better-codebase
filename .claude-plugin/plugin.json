@@ -1,0 +1,18 @@
+{
+  "name": "better-codebase",
+  "version": "0.1.0",
+  "description": "Evidence-backed codebase review that rejects unjustified refactors and prefers the smallest safe change.",
+  "author": {
+    "name": "Better Codebase contributors"
+  },
+  "homepage": "https://github.com/NicolasYusim/better-codebase#readme",
+  "repository": "https://github.com/NicolasYusim/better-codebase",
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "refactoring",
+    "agent-skills",
+    "claude-code"
+  ],
+  "skills": "./skills/"
+}

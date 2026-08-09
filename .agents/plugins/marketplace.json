@@ -1,0 +1,20 @@
+{
+  "name": "better-codebase",
+  "interface": {
+    "displayName": "Better Codebase"
+  },
+  "plugins": [
+    {
+      "name": "better-codebase",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

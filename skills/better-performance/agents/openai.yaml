@@ -1,0 +1,4 @@
+interface:
+  display_name: "Better Performance"
+  short_description: "Find evidence-backed performance bottlenecks"
+  default_prompt: "Use $better-performance to investigate proven or measurable performance problems."

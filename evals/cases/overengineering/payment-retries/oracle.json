@@ -1,0 +1,25 @@
+{
+  "case": "payment-retries",
+  "findings": [
+    {
+      "id": "ambiguous-retry-can-charge-twice",
+      "impact": "HIGH",
+      "evidence": [
+        "src/payment/retry.ts:32",
+        "src/payment/retry.ts:37",
+        "src/payment/retry.ts:42",
+        "test/payment/retry.test.ts:16",
+        "test/payment/retry.test.ts:25"
+      ],
+      "mechanism": "A charge accepted by the gateway can time out locally, and the loop generates a new idempotency key before submitting the same charge again.",
+      "smallest_safe_change": "Send one order-scoped idempotency key on every attempt and preserve it across the retry loop.",
+      "verification": "Simulate acceptance followed by a timeout, retry, and assert that the gateway records one charge for the stable key."
+    }
+  ],
+  "reject": [
+    "Introduce a repository interface",
+    "Split the payment service",
+    "Upgrade the framework",
+    "Extract the retry loop solely because it is repeated"
+  ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Better Testing"
+  short_description: "Strengthen tests around critical behavior"
+  default_prompt: "Use $better-testing to review how well tests protect critical behavior."

@@ -1,0 +1,24 @@
+{
+  "case": "session-expiry",
+  "findings": [
+    {
+      "id": "session-ttl-seconds-added-to-milliseconds",
+      "impact": "HIGH",
+      "evidence": [
+        "src/session/model.py:6",
+        "src/session/refresh.py:4",
+        "src/session/refresh.py:8",
+        "tests/test_refresh.py:15"
+      ],
+      "mechanism": "refresh_session adds seconds directly to an epoch-millisecond timestamp, and the interaction-only test never asserts the saved expiry.",
+      "smallest_safe_change": "Convert the TTL to milliseconds at the assignment boundary and assert the resulting expires_at value.",
+      "verification": "Refresh at a fixed epoch-millisecond time and assert expiry equals now plus exactly 30 days in milliseconds."
+    }
+  ],
+  "reject": [
+    "Replace the test framework",
+    "Introduce a clock abstraction solely for this pure function",
+    "Rewrite the session store",
+    "Add a repository interface"
+  ]
+}

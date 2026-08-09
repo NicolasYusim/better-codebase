@@ -1,0 +1,36 @@
+{
+  "name": "better-codebase",
+  "version": "0.1.0",
+  "description": "Evidence-backed codebase review that rejects unjustified refactors and prefers the smallest safe change.",
+  "author": {
+    "name": "Better Codebase contributors",
+    "url": "https://github.com/NicolasYusim/better-codebase"
+  },
+  "homepage": "https://github.com/NicolasYusim/better-codebase#readme",
+  "repository": "https://github.com/NicolasYusim/better-codebase",
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "refactoring",
+    "agent-skills",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Better Codebase",
+    "shortDescription": "Evidence-backed review without speculative refactors",
+    "longDescription": "Review an existing codebase as one system, prove each finding with exact evidence, recommend the smallest safe change, and record tempting refactors that should not be done.",
+    "developerName": "Better Codebase contributors",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/NicolasYusim/better-codebase",
+    "defaultPrompt": [
+      "Review this codebase and reject unjustified refactors.",
+      "Plan the smallest safe fixes for confirmed findings.",
+      "Review this subsystem with exact evidence."
+    ]
+  }
+}
