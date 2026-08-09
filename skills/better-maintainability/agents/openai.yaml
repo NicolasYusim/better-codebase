@@ -1,0 +1,4 @@
+interface:
+  display_name: "Better Maintainability"
+  short_description: "Improve local code clarity and changeability"
+  default_prompt: "Use $better-maintainability to review this code for clarity, control flow, and changeability."

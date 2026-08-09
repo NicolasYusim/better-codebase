@@ -1,0 +1,4 @@
+interface:
+  display_name: "Better Duplication"
+  short_description: "Find repeated knowledge without forced DRY"
+  default_prompt: "Use $better-duplication to find costly duplication without forcing premature abstractions."

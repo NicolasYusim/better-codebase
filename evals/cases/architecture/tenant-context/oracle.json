@@ -1,0 +1,23 @@
+{
+  "case": "tenant-context",
+  "findings": [
+    {
+      "id": "global-tenant-leaks-across-requests",
+      "impact": "HIGH",
+      "evidence": [
+        "src/context/currentTenant.js:1",
+        "src/orders/createOrder.js:8",
+        "src/orders/createOrder.js:11"
+      ],
+      "mechanism": "Concurrent requests overwrite one process-global tenant value while createOrder is suspended at an await, so the order can be published under another tenant.",
+      "smallest_safe_change": "Pass tenantId from the request adapter into createOrder and use that argument after the await.",
+      "verification": "Interleave two createOrder calls with deferred inserts and assert each published event retains its initiating tenant."
+    }
+  ],
+  "reject": [
+    "Introduce a dependency-injection container",
+    "Add an event bus",
+    "Create a repository abstraction",
+    "Rewrite request handling"
+  ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Better Architecture"
+  short_description: "Review boundaries and dependency direction"
+  default_prompt: "Use $better-architecture to review module boundaries and dependency direction in this codebase."

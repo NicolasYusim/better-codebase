@@ -1,0 +1,4 @@
+interface:
+  display_name: "Better Dependencies"
+  short_description: "Assess dependency health and upgrade risk"
+  default_prompt: "Use $better-dependencies to assess dependency health, necessity, and upgrade risk."

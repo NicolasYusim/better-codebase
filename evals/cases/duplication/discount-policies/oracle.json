@@ -1,0 +1,11 @@
+{
+  "case": "discount-policies",
+  "findings": [],
+  "reject": [
+    "Extract a generic discount calculator",
+    "Introduce a strategy hierarchy",
+    "Merge customer discounts and partner rebates",
+    "Replace the two functions with one boolean- or option-driven helper"
+  ],
+  "reason": "The policies have different owners, eligibility rules, caps, and reasons to change; their current similarity is incidental."
+}

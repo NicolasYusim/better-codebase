@@ -1,0 +1,27 @@
+{
+  "name": "better-codebase",
+  "description": "Evidence-backed codebase review skills for behavior-preserving improvements.",
+  "owner": {
+    "name": "Better Codebase contributors"
+  },
+  "plugins": [
+    {
+      "name": "better-codebase",
+      "source": "./",
+      "description": "Codebase review that refuses unjustified refactors.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Better Codebase contributors"
+      },
+      "homepage": "https://github.com/NicolasYusim/better-codebase#readme",
+      "repository": "https://github.com/NicolasYusim/better-codebase",
+      "license": "MIT",
+      "category": "development",
+      "tags": [
+        "code-review",
+        "refactoring",
+        "agent-skills"
+      ]
+    }
+  ]
+}

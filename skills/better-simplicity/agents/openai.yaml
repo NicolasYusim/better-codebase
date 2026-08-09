@@ -1,0 +1,4 @@
+interface:
+  display_name: "Better Simplicity"
+  short_description: "Reduce complexity without adding indirection"
+  default_prompt: "Use $better-simplicity to find needless complexity and propose a smaller solution."
