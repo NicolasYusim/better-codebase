@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Validate the Better Codebase repository without third-party dependencies."""
+"""Validate the Better Codebase repository including its YAML authoring metadata."""
 
 from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,53 +33,95 @@ MARKDOWN_LINK = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 EVIDENCE_LOCATION = re.compile(r"^(.+):(\d+)$")
 
 
-def frontmatter(path: Path) -> tuple[dict[str, str], str]:
+def unique_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if not isinstance(key, str) or key in result:
+            raise ValueError(f"expected a unique string key: {key!r}")
+        result[key] = value
+    return result
+
+
+def yaml_object(source: str) -> dict:
+    try:
+        import yaml
+    except ImportError:
+        # macOS ships Psych with Ruby. Keep contributor checks usable without
+        # changing system Python packages. Both paths disable object creation.
+        script = """
+require 'psych'
+require 'json'
+text = STDIN.read
+def check(node)
+  if node.is_a?(Psych::Nodes::Mapping)
+    keys = node.children.each_slice(2).map { |k, _| k.value }
+    abort 'duplicate YAML key' unless keys.uniq == keys
+  end
+  Array(node.children).each { |c| check(c) }
+end
+tree = Psych.parse_stream(text)
+abort 'expected one YAML document' unless tree.children.length == 1
+check(tree)
+puts JSON.generate(Psych.safe_load(text))
+"""
+        try:
+            result = subprocess.run(["ruby", "-e", script], input=source, text=True,
+                                    capture_output=True, encoding="utf8", timeout=10)
+        except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+            raise ValueError("install PyYAML 6.x to validate YAML metadata") from exc
+        if result.returncode:
+            raise ValueError(f"invalid YAML: {result.stderr.splitlines()[0]}")
+        data = json.loads(result.stdout)
+    else:
+        class UniqueLoader(yaml.SafeLoader):
+            pass
+
+        def mapping(loader, node):
+            return unique_keys(loader.construct_pairs(node))
+        UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, mapping)
+        try:
+            data = yaml.load(source, Loader=UniqueLoader)
+        except yaml.YAMLError as exc:
+            raise ValueError(f"invalid YAML: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError("expected YAML mapping at root")
+    return data
+
+
+def frontmatter(path: Path) -> tuple[dict, str]:
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
         raise ValueError("missing opening YAML delimiter")
-
-    parts = text.split("\n---\n", 1)
-    if len(parts) != 2:
+    raw, delimiter, body = text[4:].partition("\n---\n")
+    if not delimiter:
         raise ValueError("missing closing YAML delimiter")
+    return yaml_object(raw), body
 
-    raw = parts[0][4:]
-    body = parts[1]
-    keys: dict[str, str] = {}
-    lines = raw.splitlines()
-    index = 0
-    while index < len(lines):
-        line = lines[index]
-        if not line.strip():
-            index += 1
-            continue
-        if line.startswith((" ", "\t")):
-            raise ValueError(f"unexpected indented frontmatter line: {line!r}")
-        match = re.match(r"^([a-z_]+):\s*(.*)$", line)
-        if not match:
-            raise ValueError(f"invalid frontmatter line: {line!r}")
-        key, value = match.groups()
-        if key in keys:
-            raise ValueError(f"duplicate frontmatter key: {key}")
-        if value in {">", ">-", "|", "|-"}:
-            block: list[str] = []
-            index += 1
-            while index < len(lines) and (
-                not lines[index].strip() or lines[index].startswith((" ", "\t"))
-            ):
-                block.append(lines[index].strip())
-                index += 1
-            keys[key] = " ".join(part for part in block if part)
-            continue
-        keys[key] = value.strip().strip('"').strip("'")
-        index += 1
 
-    return keys, body
+def nonempty(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def validate_agent(name, source):
+    data = yaml_object(source)
+    interface = data.get("interface")
+    if not isinstance(interface, dict) or not all(nonempty(interface.get(key)) for key in
+                                                  ("display_name", "short_description", "default_prompt")):
+        raise ValueError("interface must contain display_name, short_description and default_prompt strings")
+    if not re.search(rf"\${re.escape(name)}(?![\w-])", interface["default_prompt"]):
+        raise ValueError(f"default_prompt must mention ${name}")
+    policy = data.get("policy", {})
+    if not isinstance(policy, dict) or ("allow_implicit_invocation" in policy and
+                                        type(policy["allow_implicit_invocation"]) is not bool):
+        raise ValueError("policy.allow_implicit_invocation must be boolean")
+    if name == "better-codebase" and policy.get("allow_implicit_invocation") is not False:
+        raise ValueError("orchestrator must require explicit invocation")
 
 
 def load_json(path: Path, errors: list[str]) -> dict:
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+    except (OSError, ValueError) as exc:
         errors.append(f"{path.relative_to(ROOT)}: invalid JSON: {exc}")
         return {}
     if not isinstance(value, dict):
@@ -129,8 +172,8 @@ def validate_skills(errors: list[str]) -> None:
         if "TODO" in text:
             errors.append(f"{name}: contains TODO placeholder")
         line_count = len(text.splitlines())
-        if line_count > 500:
-            errors.append(f"{name}: SKILL.md has {line_count} lines; maximum is 500")
+        if line_count >= 500:
+            errors.append(f"{name}: SKILL.md has {line_count} lines; must be below 500")
 
         try:
             metadata, body = frontmatter(skill_file)
@@ -148,19 +191,15 @@ def validate_skills(errors: list[str]) -> None:
             errors.append(f"{name}: duplicate skill name")
         seen_names.add(name)
         description = metadata.get("description", "")
-        if len(description) < 80:
+        if not isinstance(description, str) or len(description) < 80:
             errors.append(f"{name}: description is too short to define triggers and boundaries")
         if not body.strip():
             errors.append(f"{name}: empty instruction body")
 
-        openai = metadata_file.read_text(encoding="utf-8")
-        for key in ("display_name", "short_description", "default_prompt"):
-            if not re.search(rf"^\s*{key}:\s*\"[^\"]+\"\s*$", openai, re.MULTILINE):
-                errors.append(f"{name}: agents/openai.yaml missing quoted {key}")
-        if f"${name}" not in openai:
-            errors.append(f"{name}: default_prompt must mention ${name}")
-        if name == "better-codebase" and "allow_implicit_invocation: false" not in openai:
-            errors.append("better-codebase: orchestrator must require explicit invocation")
+        try:
+            validate_agent(name, metadata_file.read_text(encoding="utf8"))
+        except ValueError as exc:
+            errors.append(f"{name}: agents/openai.yaml: {exc}")
 
         check_markdown_links(skill_file, errors)
 
@@ -176,33 +215,29 @@ def validate_skills(errors: list[str]) -> None:
 
 
 def validate_manifests(errors: list[str]) -> None:
-    codex_path = ROOT / ".codex-plugin" / "plugin.json"
-    codex_market_path = ROOT / ".agents" / "plugins" / "marketplace.json"
-    claude_path = ROOT / ".claude-plugin" / "plugin.json"
-    market_path = ROOT / ".claude-plugin" / "marketplace.json"
-    for path in (codex_path, codex_market_path, claude_path, market_path):
-        if not path.is_file():
-            errors.append(f"missing {path.relative_to(ROOT)}")
-
-    codex = load_json(codex_path, errors) if codex_path.is_file() else {}
-    codex_market = (
-        load_json(codex_market_path, errors) if codex_market_path.is_file() else {}
-    )
-    claude = load_json(claude_path, errors) if claude_path.is_file() else {}
-    market = load_json(market_path, errors) if market_path.is_file() else {}
+    manifests = {
+        "Codex": load_json(ROOT / ".codex-plugin/plugin.json", errors),
+        "Claude": load_json(ROOT / ".claude-plugin/plugin.json", errors),
+        "Vibe/Antigravity": load_json(ROOT / "plugin.json", errors),
+    }
+    codex_market = load_json(ROOT / ".agents/plugins/marketplace.json", errors)
+    market = load_json(ROOT / ".claude-plugin/marketplace.json", errors)
 
     versions = set()
-    for label, manifest in (("Codex", codex), ("Claude", claude)):
+    for label, manifest in manifests.items():
         if not manifest:
+            errors.append(f"{label} manifest: empty or missing manifest")
             continue
         if manifest.get("name") != "better-codebase":
             errors.append(f"{label} manifest: incorrect name")
+        if not nonempty(manifest.get("description")):
+            errors.append(f"{label} manifest: missing description")
         version = manifest.get("version", "")
-        if not isinstance(version, str) or not SEMVER.match(version):
+        if not isinstance(version, str) or not SEMVER.fullmatch(version):
             errors.append(f"{label} manifest: invalid semantic version {version!r}")
         else:
             versions.add(version)
-        if manifest.get("skills") != "./skills/":
+        if label in ("Codex", "Claude") and manifest.get("skills") != "./skills/":
             errors.append(f"{label} manifest: skills must be ./skills/")
         if manifest.get("license") != "MIT":
             errors.append(f"{label} manifest: license must be MIT")
@@ -211,30 +246,32 @@ def validate_manifests(errors: list[str]) -> None:
             errors.append(f"{label} manifest: incorrect anonymized author")
     if len(versions) > 1:
         errors.append(f"plugin manifest versions differ: {sorted(versions)}")
+    if manifests["Vibe/Antigravity"].get("$schema") != "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json":
+        errors.append("Vibe/Antigravity manifest: expected Agent Plugins 1.0 schema")
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    latest = re.search(r"^## \[([^\]]+)\](?:\s|$)", changelog, re.MULTILINE)
     for version in versions:
-        if f"## [{version}]" not in changelog:
-            errors.append(f"plugin version {version} is missing from CHANGELOG.md")
+        if latest is None or latest.group(1) != version:
+            errors.append(f"plugin version {version} must match latest release in CHANGELOG.md")
 
+    codex = manifests["Codex"]
     if codex:
         interface = codex.get("interface", {})
-        required = {
-            "displayName",
-            "shortDescription",
-            "longDescription",
-            "developerName",
-            "category",
-            "capabilities",
-            "defaultPrompt",
-        }
-        missing = required - set(interface) if isinstance(interface, dict) else required
-        if missing:
-            errors.append(f"Codex manifest: missing interface fields {sorted(missing)}")
+        if not isinstance(interface, dict):
+            errors.append("Codex manifest: interface must be an object")
+        else:
+            for key in ("displayName", "shortDescription", "longDescription", "developerName", "category"):
+                if not nonempty(interface.get(key)):
+                    errors.append(f"Codex manifest: interface.{key} requires text")
+            for key in ("capabilities", "defaultPrompt"):
+                entries = interface.get(key)
+                if not isinstance(entries, list) or not entries or not all(map(nonempty, entries)):
+                    errors.append(f"Codex manifest: interface.{key} requires a non-empty list of strings")
 
     codex_plugins = codex_market.get("plugins", []) if codex_market else []
     if codex_market and codex_market.get("name") != "better-codebase":
         errors.append("Codex marketplace: incorrect name")
-    if len(codex_plugins) != 1 or not isinstance(codex_plugins[0], dict):
+    if not isinstance(codex_plugins, list) or len(codex_plugins) != 1 or not isinstance(codex_plugins[0], dict):
         errors.append("Codex marketplace: expected exactly one plugin entry")
     else:
         entry = codex_plugins[0]
@@ -244,24 +281,21 @@ def validate_manifests(errors: list[str]) -> None:
             errors.append("Codex marketplace: incorrect plugin name")
         if source != {"source": "local", "path": "./"}:
             errors.append("Codex marketplace: source must target repository root")
-        if not isinstance(policy, dict) or not {
-            "installation",
-            "authentication",
-        }.issubset(policy):
+        if not isinstance(policy, dict) or not all(nonempty(policy.get(k)) for k in ("installation", "authentication")):
             errors.append("Codex marketplace: incomplete policy")
-        if not entry.get("category"):
+        if not nonempty(entry.get("category")):
             errors.append("Codex marketplace: missing category")
 
     plugins = market.get("plugins", []) if market else []
     if market and market.get("name") != "better-codebase":
         errors.append("Claude marketplace: incorrect name")
-    if len(plugins) != 1 or not isinstance(plugins[0], dict):
+    if not isinstance(plugins, list) or len(plugins) != 1 or not isinstance(plugins[0], dict):
         errors.append("Claude marketplace: expected exactly one plugin entry")
     else:
         entry = plugins[0]
         if entry.get("name") != "better-codebase" or entry.get("source") != "./":
             errors.append("Claude marketplace: plugin name/source must target repository root")
-        if versions and entry.get("version") not in versions:
+        if versions and (not isinstance(entry.get("version"), str) or entry["version"] not in versions):
             errors.append("Claude marketplace: version must match plugin manifests")
 
 
@@ -271,85 +305,77 @@ def validate_evals(errors: list[str]) -> None:
         if not (evals_dir / relative).is_file():
             errors.append(f"missing evals/{relative}")
 
-    actual = tuple(
-        sorted(
-            str(path.parent.relative_to(evals_dir / "cases"))
-            for path in (evals_dir / "cases").glob("*/*/oracle.json")
-        )
-    )
-    if actual != EVAL_CASES:
-        errors.append(f"evals/cases/: expected {EVAL_CASES}, found {actual}")
-    if not 3 <= len(actual) <= 5:
-        errors.append("evals/: comparative suite must contain 3 to 5 focused cases")
-
+    cases = evals_dir / "cases"
+    actual = sorted(p for p in cases.glob("*/*") if p.is_dir())
     for relative in EVAL_CASES:
-        case_dir = evals_dir / "cases" / relative
+        if cases / relative not in actual:
+            errors.append(f"missing fast eval case: {relative}")
+    for case_dir in actual:
+        if not case_dir.resolve().is_relative_to(cases.resolve()) or case_dir.is_symlink():
+            errors.append(f"{case_dir.relative_to(ROOT)}: fixture directory cannot escape the cases root")
+            continue
         repo_dir = case_dir / "repo"
-        readme_path = case_dir / "README.md"
         oracle_path = case_dir / "oracle.json"
-        if not readme_path.is_file():
+        if not (case_dir / "README.md").is_file():
             errors.append(f"{case_dir.relative_to(ROOT)}: missing README.md")
         if not repo_dir.is_dir() or not any(path.is_file() for path in repo_dir.rglob("*")):
             errors.append(f"{case_dir.relative_to(ROOT)}: empty repo fixture")
-        if not oracle_path.is_file():
-            errors.append(f"{case_dir.relative_to(ROOT)}: missing oracle.json")
-            continue
-
         oracle = load_json(oracle_path, errors)
-        findings = oracle.get("findings")
-        rejected = oracle.get("reject")
-        if not isinstance(findings, list):
-            errors.append(f"{oracle_path.relative_to(ROOT)}: findings must be a list")
-            continue
-        if not isinstance(rejected, list) or not rejected:
-            errors.append(f"{oracle_path.relative_to(ROOT)}: reject must be non-empty")
+        for error in oracle_errors(oracle, repo_dir, case_dir.name):
+            errors.append(f"{oracle_path.relative_to(ROOT)}: {error}")
 
-        for finding in findings:
-            if not isinstance(finding, dict):
-                errors.append(f"{oracle_path.relative_to(ROOT)}: invalid finding")
+
+def oracle_errors(oracle, repo_dir, case):
+    if repo_dir.is_symlink():
+        yield "repo fixture root cannot be a symlink"
+        return
+    if oracle.get("case") != case:
+        yield "case must match directory"
+    rejected = oracle.get("reject")
+    if not isinstance(rejected, list) or not rejected or not all(map(nonempty, rejected)):
+        yield "reject must contain non-empty strings"
+    findings = oracle.get("findings")
+    if not isinstance(findings, list):
+        yield "findings must be a list"
+        return
+    ids = set()
+    for finding in findings:
+        if not isinstance(finding, dict):
+            yield "finding must be an object"
+            continue
+        for key in ("id", "mechanism", "smallest_safe_change", "verification"):
+            if not nonempty(finding.get(key)):
+                yield f"finding requires non-empty {key}"
+        finding_id = finding.get("id")
+        if isinstance(finding_id, str):
+            if finding_id in ids:
+                yield f"duplicate finding id {finding_id}"
+            ids.add(finding_id)
+        if finding.get("impact") not in ("HIGH", "MEDIUM", "LOW"):
+            yield "impact must be HIGH, MEDIUM or LOW"
+        evidence = finding.get("evidence")
+        if not isinstance(evidence, list) or not evidence:
+            yield "evidence must be a non-empty list of locations"
+            continue
+        for location in evidence:
+            match = EVIDENCE_LOCATION.fullmatch(location) if isinstance(location, str) else None
+            if not match:
+                yield f"invalid evidence {location!r}"
                 continue
-            for key in (
-                "id",
-                "impact",
-                "evidence",
-                "mechanism",
-                "smallest_safe_change",
-                "verification",
-            ):
-                if not finding.get(key):
-                    errors.append(
-                        f"{oracle_path.relative_to(ROOT)}: finding missing {key}"
-                    )
-            evidence = finding.get("evidence", [])
-            if not isinstance(evidence, list):
-                continue
-            for location in evidence:
-                match = EVIDENCE_LOCATION.match(location) if isinstance(location, str) else None
-                if not match:
-                    errors.append(
-                        f"{oracle_path.relative_to(ROOT)}: invalid evidence {location!r}"
-                    )
+            name, number = match.groups()
+            path = PurePosixPath(name)
+            source = repo_dir / path
+            try:
+                if (path.is_absolute() or PureWindowsPath(name).anchor or "\\" in name or ".." in path.parts
+                        or not source.resolve().is_relative_to(repo_dir.resolve()) or not source.is_file()):
+                    yield f"invalid fixture evidence path: {name}"
                     continue
-                file_part, line_text = match.groups()
-                evidence_path = repo_dir / file_part
-                if not evidence_path.is_file():
-                    errors.append(
-                        f"{oracle_path.relative_to(ROOT)}: missing evidence file {file_part}"
-                    )
-                    continue
-                evidence_lines = evidence_path.read_text(encoding="utf-8").splitlines()
-                line_count = len(evidence_lines)
-                line_number = int(line_text)
-                if line_number < 1 or line_number > line_count:
-                    errors.append(
-                        f"{oracle_path.relative_to(ROOT)}: evidence line out of range "
-                        f"{location} (file has {line_count} lines)"
-                    )
-                elif not evidence_lines[line_number - 1].strip():
-                    errors.append(
-                        f"{oracle_path.relative_to(ROOT)}: evidence points to blank line "
-                        f"{location}"
-                    )
+                lines = source.read_text(encoding="utf8").splitlines()
+                offset = int(number) - 1
+                if offset < 0 or offset >= len(lines) or not lines[offset].strip():
+                    yield f"evidence must identify a non-empty source line: {location}"
+            except (OSError, UnicodeError, ValueError, RuntimeError) as exc:
+                yield f"unreadable evidence {location!r}: {exc}"
 
 
 def validate_repository_docs(errors: list[str]) -> None:
@@ -382,6 +408,11 @@ def validate_repository_docs(errors: list[str]) -> None:
             errors.append("LICENSE: must use MIT license text")
         if "Copyright (c) 2026 Better Codebase contributors" not in license_text:
             errors.append("LICENSE: incorrect anonymized copyright")
+        license_bytes = license_path.read_bytes()
+        for name in SKILLS:
+            notice = ROOT / "skills" / name / "LICENSE"
+            if notice.is_symlink() or not notice.is_file() or notice.read_bytes() != license_bytes:
+                errors.append(f"skills/{name}/LICENSE: expected a regular file identical to the root LICENSE")
 
     for path in ROOT.rglob("*.md"):
         if ".git" not in path.parts:
@@ -402,7 +433,7 @@ def main() -> int:
         return 1
 
     print(
-        "OK: 8 skills, 7 owner links, 4 eval cases, Claude/Codex manifests, "
+        "OK: 8 skills, 7 owner links, eval cases, Claude/Codex/Vibe/Antigravity manifests, "
         "marketplaces, metadata, references, documentation, and MIT license"
     )
     return 0

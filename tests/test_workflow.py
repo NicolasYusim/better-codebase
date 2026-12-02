@@ -1,0 +1,156 @@
+"""Run the installed CLI from a foreign working directory against real Git bytes."""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ReviewWorkflow(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.work = Path(tmp.name).resolve()
+        self.repo = self.work / "проект A"
+        self.repo.mkdir()
+        installed = self.work / "installed skill"
+        shutil.copytree(ROOT / "skills" / "better-codebase", installed,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        self.script = installed / "runtime" / "bc.py"
+        self.out = self.work / "résumé"
+        self.git("init", "-q")
+        self.file = self.repo / "billing.py"
+        self.file.write_bytes(b"def calculate(amount):\n    return amount\n")
+        self.git("add", "billing.py")
+        self.git("commit", "-qm", "fixture")
+        self.file.write_bytes(b"def calculate(amount):\n    raise ValueError(amount)\n")
+
+    def git(self, *args):
+        env = {k:v for k,v in os.environ.items() if not k.startswith("GIT_")}
+        return subprocess.check_output(["git","-c","core.autocrlf=false","-c","commit.gpgSign=false",
+                                        "-c","user.name=fixture","-c","user.email=fixture@invalid",
+                                        "-c","core.hooksPath=" + os.devnull,"-C",str(self.repo),*args], env=env)
+
+    def cli(self, *args, ok=True, env=None):
+        result = subprocess.run([sys.executable, str(self.script), *map(str,args)], cwd=self.work,
+                                capture_output=True, encoding="utf-8", env=env)
+        if ok:
+            self.assertEqual(0,result.returncode,result.stderr)
+            return json.loads(result.stdout)
+        self.assertNotEqual(0,result.returncode)
+        return result.stderr
+
+    def review(self, *args, **kw):
+        return self.cli("review","--repo",self.repo,"--graph","off",*args,**kw)
+
+    def observations(self, report, **overrides):
+        item = dict(key="calculate/positive-amount",owner="testing",strength="SUPPORTED",
+                    mechanism="calculate unconditionally raises for a positive amount.",
+                    consequence="Valid amounts fail.",impact="HIGH",reach="LOCAL",confidence="HIGH",
+                    change_risk="LOW",smallest_change="Restore the return value for valid amounts.",
+                    verification="Assert calculate(5) returns 5.",challenge="Preserve the existing public entry point.",
+                    evidence=[dict(path="billing.py",line=2)])
+        spec = dict(snapshot=report["snapshot"]["id"],findings=[item],recommendation="Plan first",
+                    coverage={"testing":{"status":"reviewed","reason":"Inspected calculate and its contract."}})
+        spec.update(overrides)
+        path=self.work / "observation.json"
+        path.write_text(json.dumps(spec),encoding="utf-8")
+        return path
+
+    def test_readonly_package_quick_routes_and_output_contract(self):
+        index=(self.repo / ".git" / "index").read_bytes()
+        head=self.git("rev-parse","HEAD")
+        config=(self.repo / ".git" / "config").read_bytes()
+        raw=self.file.read_bytes()
+        report=self.review("--diff","--owner","simplicity=check the proposed new entry point")
+        self.assertEqual({"testing","simplicity"},set(report["routing"]))
+        self.assertEqual(set(report["coverage"][owner]["status"] for owner in report["coverage"]),{"not_reviewed"})
+        self.assertEqual("Review pending",report["recommendation"])
+        path=self.observations(report)
+        result=self.review("--diff","--observations",path,"--out",self.out)
+        report=json.loads(Path(result["report"]).read_bytes())
+        record=report["findings"][0]
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),record["evidence"][0]["fingerprint"])
+        self.assertIn("raise ValueError",record["evidence"][0]["snippet"])
+        self.assertIn(record["verification"],(self.out / "report.md").read_text(encoding="utf-8"))
+        self.assertIn("Content-Security-Policy",(self.out / "report.html").read_text(encoding="utf-8"))
+        self.assertEqual(self.git("rev-parse","HEAD"),head)
+        self.assertEqual((self.repo / ".git" / "config").read_bytes(),config)
+        self.assertEqual((self.repo / ".git" / "index").read_bytes(),index)
+        self.assertEqual(self.file.read_bytes(),raw)
+        self.assertFalse(list(self.repo.glob("report.*")))
+        self.assertIn("outside",self.review("--out",self.repo / "results",ok=False))
+
+    def test_stale_observations_require_reinspection_and_ids_survive_moved_code(self):
+        initial=self.review()
+        original=self.review("--observations",self.observations(initial),"--out",self.out)
+        report_path=Path(original["report"])
+        first=json.loads(report_path.read_bytes())["findings"][0]
+        same=self.cli("recheck","--repo",self.repo,"--report",report_path)
+        self.assertEqual(same["findings"][0]["state"],"confirm_mechanism")
+        self.file.write_bytes(b"\n"+self.file.read_bytes())
+        obs=self.observations(initial)
+        self.assertIn("current snapshot",self.review("--observations",obs,ok=False))
+        stale=self.cli("recheck","--repo",self.repo,"--report",report_path)
+        self.assertEqual("reinspect_changed_evidence",stale["findings"][0]["state"])
+        data=json.loads(obs.read_bytes())
+        data["snapshot"]=self.review()["snapshot"]["id"]
+        data["findings"][0]["evidence"][0]["line"]=3
+        obs.write_text(json.dumps(data))
+        new=self.review("--observations",obs)["findings"][0]
+        self.assertEqual(first["id"],new["id"])
+        self.assertNotEqual(first["snapshot"],new["snapshot"])
+        data["findings"][0]["status"]="resolved"
+        obs.write_text(json.dumps(data))
+        self.review("--observations",obs,"--out",self.out)
+        self.assertEqual("closed",self.cli("recheck","--repo",self.repo,"--report",report_path)["findings"][0]["state"])
+
+    def test_immutable_commit_and_worktree_overlay_are_distinct(self):
+        (self.repo/"local.py").write_text("new=True\n")
+        live=self.review("--diff")
+        commit=self.review("--diff","--commit","HEAD")
+        self.assertEqual({"billing.py","local.py"},set(live["snapshot"]["selected"]))
+        self.assertEqual(["billing.py"],commit["snapshot"]["selected"])
+        self.assertEqual("commit",commit["snapshot"]["overlay"])
+        self.assertEqual("",commit["snapshot"]["base"])
+        self.assertNotEqual(live["snapshot"]["files"]["billing.py"],commit["snapshot"]["files"]["billing.py"])
+        result=self.review("--diff","--commit","HEAD","--observations",self.observations(commit))
+        self.assertIn("return amount",result["findings"][0]["evidence"][0]["snippet"])
+        scoped=self.review("--depth","full","--scope","billing.py","--exclude","local.py")
+        self.assertEqual(7,len(scoped["routing"]))
+        self.assertNotIn("local.py",scoped["snapshot"]["files"])
+
+    def test_git_override_cannot_redirect_repository_or_index(self):
+        other=self.work / "other"
+        other.mkdir()
+        self.git("init","-q",str(other))
+        env=dict(os.environ,GIT_DIR=str(other / ".git"),GIT_WORK_TREE=str(other),
+                 GIT_INDEX_FILE=str(other/"index"))
+        self.assertEqual(self.review()["snapshot"],self.review(env=env)["snapshot"])
+        self.assertIn("billing.py",self.review("--commit","HEAD",env=env)["snapshot"]["files"])
+
+    def test_missing_backend_and_out_of_scope_or_unbound_observations(self):
+        (self.repo/"client.ts").write_text("export const value = 1;\n")
+        result=self.cli("map","--repo",self.repo,env=dict(os.environ,BETTER_CODEBASE_TYPESCRIPT=str(self.work/"absent")))
+        self.assertEqual("partial",result["graph"]["status"])
+        self.assertIn("billing.py", result["graph"]["coverage"]["extracted_inputs"])
+        self.assertIn("client.ts", result["graph"]["coverage"]["unparsed"])
+        self.assertIn("billing.py",result["snapshot"]["selected"])
+        (self.repo/"other.py").write_text("v=1\n")
+        scoped=self.review("--scope","other.py")
+        obs=self.observations(scoped)
+        self.assertIn("scope",self.review("--scope","other.py","--observations",obs,ok=False))
+        source=self.review()
+        for changes in [
+            {"coverage":{}},
+            {"baseline":[{"command":"test","status":"passed","result":"0","snapshot":"a"*64}]},
+            {"recommendation":"No change"},
+        ]:
+            with self.subTest(changes=changes):
+                self.review("--observations",self.observations(source,**changes),ok=False)

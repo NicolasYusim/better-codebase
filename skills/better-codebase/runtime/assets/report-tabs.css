@@ -1,0 +1,49 @@
+#views { min-width: 0; max-width: 100%; }
+#viewTabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--soft-rule);
+  border-radius: 11px;
+  background: var(--rail);
+}
+#viewTabs button {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 2.15rem;
+  padding: .3rem clamp(.55rem, 1.3vw, 1.15rem) .42rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .84rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+#viewTabs button:hover { color: var(--ink); background: var(--raised); }
+#viewTabs button[aria-selected="true"] { color: var(--accent); background: var(--selection); }
+#viewTabs button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 3px;
+  margin-inline: auto;
+  width: 1.1rem;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0;
+  transform: translateY(2px);
+}
+#viewTabs button[aria-selected="true"]::after { opacity: 1; transform: translateY(0); }
+#viewTabs button:focus-visible { outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) {
+  #viewTabs button { transition: color 120ms ease-out, background-color 160ms ease-out; }
+  #viewTabs button::after { transition: opacity 140ms ease-out, transform 160ms ease-out; }
+}
+@media (max-width: 480px) {
+  #views { flex: 0 1 100%; }
+  #viewTabs button { padding-inline: .28rem; font-size: .81rem; }
+}
+@media (forced-colors: active) {
+  #viewTabs button[aria-selected="true"]::after { background: Highlight; forced-color-adjust: none; }
+}

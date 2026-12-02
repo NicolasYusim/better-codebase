@@ -7,15 +7,73 @@ on:
 permissions:
   contents: read
 
+env:
+  PYTHONUTF8: "1"
+
 jobs:
-  repository-contract:
-    runs-on: ubuntu-latest
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate repository
-        run: python3 scripts/check_repo.py
-      - name: Run tests
-        run: python3 -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: python -m pip install "PyYAML>=6,<7"
+      - run: python scripts/check_repo.py
+      - run: python -m unittest discover -s tests -v
+      - run: python evals/harness.py fixtures
+
+  integration:
+    # Playwright 1.57 ships Chromium for Ubuntu 24.04.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - name: Install and run the skills for Mistral Vibe and Antigravity
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bc-skills" --no-save --no-package-lock --ignore-scripts skills@1.10.0
+          python scripts/smoke_skills_install.py --skills-cli "$RUNNER_TEMP/bc-skills/node_modules/skills/bin/cli.mjs"
+      - name: Discover the native plugin with Mistral Vibe
+        run: |
+          python -m venv "$RUNNER_TEMP/bc-vibe"
+          "$RUNNER_TEMP/bc-vibe/bin/python" -m pip install mistral-vibe==3.2.0
+          "$RUNNER_TEMP/bc-vibe/bin/python" -I -B scripts/smoke_vibe_install.py
+          BETTER_CODEBASE_VIBE_CLI="$RUNNER_TEMP/bc-vibe/bin/vibe" python -m unittest discover -s tests -p test_vibe_evals.py -v
+      - name: Validate and install the native plugin with Antigravity CLI
+        env:
+          AGY_ARCHIVE: https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.22-5241614164164608/linux-x64/cli_linux_x64.tar.gz
+          AGY_SHA512: eeaee801572073a8fa8c1b9faaac62fd2d7e9b76e8b9bd27d5f14707cfa5c64ee8661e08e57ebba8a25efe0714c5fe9d029a29e0412c352eb6714c9699d1fb35
+        run: |
+          mkdir "$RUNNER_TEMP/bc-agy"
+          curl --fail --location --silent --show-error "$AGY_ARCHIVE" --output "$RUNNER_TEMP/bc-agy/cli.tar.gz"
+          echo "$AGY_SHA512  $RUNNER_TEMP/bc-agy/cli.tar.gz" | sha512sum --check
+          tar -xzf "$RUNNER_TEMP/bc-agy/cli.tar.gz" -C "$RUNNER_TEMP/bc-agy"
+          python scripts/smoke_antigravity_install.py --agy "$RUNNER_TEMP/bc-agy/antigravity"
+      - name: Exercise the local language analyzers
+        env:
+          BETTER_CODEBASE_REQUIRE_TYPESCRIPT: "1"
+          BETTER_CODEBASE_REQUIRE_RUBY: "1"
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bc-typescript" --no-save --no-package-lock --ignore-scripts typescript@5.9.3
+          export BETTER_CODEBASE_TYPESCRIPT="$RUNNER_TEMP/bc-typescript/node_modules/typescript/lib/typescript.js"
+          python -m unittest discover -s tests -p '*graph*.py' -v
+      - name: Open the offline report and exercise its controls
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bc-browser" --no-save --no-package-lock playwright@1.57.0 axe-core@4.10.3
+          "$RUNNER_TEMP/bc-browser/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/bc-browser/node_modules" node tests/report_browser.cjs

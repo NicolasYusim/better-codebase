@@ -1,7 +1,7 @@
 {
   "name": "better-codebase",
-  "version": "0.1.0",
-  "description": "Evidence-backed codebase review that rejects unjustified refactors and prefers the smallest safe change.",
+  "version": "0.2.0",
+  "description": "Review code with snapshot-bound evidence, trace diff impact, and verify smaller patches locally.",
   "author": {
     "name": "Better Codebase contributors",
     "url": "https://github.com/NicolasYusim/better-codebase"
@@ -19,7 +19,7 @@
   "interface": {
     "displayName": "Better Codebase",
     "shortDescription": "Evidence-backed review without speculative refactors",
-    "longDescription": "Review an existing codebase as one system, prove each finding with exact evidence, recommend the smallest safe change, and record tempting refactors that should not be done.",
+    "longDescription": "Review code with source evidence and verification, inspect a local project graph, or compare checked Diff Diet candidates in an offline report.",
     "developerName": "Better Codebase contributors",
     "category": "Developer Tools",
     "capabilities": [

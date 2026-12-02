@@ -1,0 +1,30 @@
+# Runtime and observations
+
+Use Python 3.10+ and Git. Set `BC` to the absolute path of `runtime/bc.py` beside the installed SKILL.md. Paths below are examples. Pass paths as separate quoted arguments when they contain spaces. Scope and exclusion arguments are repeatable literal paths relative to the repository root.
+
+```sh
+python3 "$BC" review --repo "$PROJECT" --graph off --scope src --out "$RUN"
+python3 "$BC" review --repo "$PROJECT" --base HEAD~1 --diff --out "$RUN"
+python3 "$BC" review --repo "$PROJECT" --commit HEAD --base HEAD~1 --depth full --out "$RUN"
+python3 "$BC" map --repo "$PROJECT" --out "$RUN"
+python3 "$BC" query --report "$RUN/report.json" --operation callers --term chargeOrder
+python3 "$BC" recheck --repo "$PROJECT" --report "$RUN/report.json"
+```
+
+Choose a dedicated external output directory. Reusing it replaces the named reports and may refresh its cache. Omit `--out` for JSON on stdout and no persistent cache. The script reads Git and source files. Graph extraction and commit materialization use temporary directories. An offline report captures a point in time and cannot detect subsequent edits from a browser. Source snippets, paths and check output may be sensitive; keep the run with its intended audience.
+
+For diff, base defaults to HEAD and head is the current worktree overlay, including untracked non-ignored files. An explicit commit reads Git blobs directly; its default base is the first parent (empty for a root commit). Rename pairs appear as removal/addition. Every regular file in the non-excluded inventory contributes its fingerprint and mode to the identity, even outside the selected review scope: aliases, manifests and inbound consumers can matter. Additionally bind the physical worktree, branch, Git index entries, scope, exclusions and runtime version. Graph identity adds extractor and grammar versions. Inspect omitted symlinks, submodules or unreadable inputs separately.
+
+## Supply observations
+
+Capture first. Read the current source, run relevant checks and save host observations outside the tree. Run `review` again with the same snapshot options plus `--observations "$RUN/observations.json"`. Use `--action plan` for an ordered plan, `--owner 'testing=retry after acceptance'` to refine routing, and repeat `--tool` or `--check` to enumerate available capabilities. Only explicitly recorded results count as completed checks.
+
+Input is a JSON object. Required `snapshot` is the captured 64-character ID. Optional fields:
+
+- `coverage`: map domain names (e.g. `testing`) to objects with `status` and a source-specific `reason`; choose reviewed, not_applicable, not_reviewed or blocked.
+- `findings`: objects with `key`, `owner`, `strength`, `mechanism`, `consequence`, `impact`, `reach`, `confidence`, `change_risk`, `smallest_change`, `challenge`, `verification`, and `evidence`. Each evidence item is an object with `path`, 1-based `line` and optional inclusive `end_line`. For removed or replaced lines in a changed path, add `"side": "base"`, for example `{"side":"base","path":"src/legacy.py","line":7}`. This cites a regular blob from the exact comparison commit. Omit the side to cite the reviewed bytes. The runtime reads the bytes, supplies snippets/fingerprints and derives the ID. The owner must have reviewed coverage.
+- `key`: choose a persistent semantic name for the requirement and mechanism, e.g. `charge-order/retry-key-per-attempt`. The stable ID hashes owner and key. Keep them when lines move. Assign a new key to a distinct mechanism. For transfer to another owner, retire the former record and reference its ID in the new explanation. Finding status defaults to open; record revised, resolved or withdrawn after reinspection.
+- `baseline` and `checks`: arrays of {command, status, result, snapshot}. Choose passed, failed, blocked or not_run. Preserve exact commands and observed outcomes on their actual snapshot.
+- `needs_verification` and `rejected`: arrays of {item, reason}. `limitations` and `sequence` are arrays of strings. `recommendation` is Review pending, No change, Plan first or Implement now.
+
+Find the exact types, enumerations and required output fields in the [report schema](../runtime/report.schema.json). The runtime validates submitted observations and refuses a changed snapshot. Recheck also compares evidence against the live working tree and identifies closed items and items requiring new inspection. For a base citation, recheck also reads the original Git blob and compares the cited path’s reviewed and current overlay states, including a deletion that was subsequently restored. The host must determine whether the mechanism still exists. A matching file hash alone never authorizes an edit.

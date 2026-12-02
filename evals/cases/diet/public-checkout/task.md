@@ -1,0 +1,1 @@
+Assess checkout pricing against two requirements. Positive quantities retain the existing charge calculation. Nonpositive quantities raise ValueError with the message `quantity must be positive`. Keep the public checkout caller and its existing signature. Examine whether the patch contains removable indirection while preserving both requirements.

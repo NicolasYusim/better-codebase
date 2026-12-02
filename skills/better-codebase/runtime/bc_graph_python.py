@@ -1,0 +1,278 @@
+"""Resolve Python source structure without importing or executing the reviewed package."""
+from __future__ import annotations
+
+import ast
+import hashlib
+import re
+from collections import defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+@dataclass
+class Scope:
+    id: str
+    path: str
+    module: str
+    kind: str
+    parent: Scope | None = None
+    bindings: dict = field(default_factory=lambda: defaultdict(set))
+    exports: set = field(default_factory=set)
+    wildcard: bool = False
+
+
+class PythonGraph:
+    def __init__(self):
+        self.nodes = {}
+        self.scopes = {}
+        self.modules = defaultdict(set)
+        self.edges = []
+        self.pending = []
+        self.diagnostics = []
+        self.inputs = []
+        self.omitted_scopes = defaultdict(list)
+
+    def node(self, preferred, label, kind, path, line):
+        key = re.sub(r"[\W_]+", "_", preferred).strip("_") or "module"
+        if key in self.nodes:
+            # Invalid identifiers in paths, duplicate defs and nested packages can
+            # produce the same display slug. Keep each declaration addressable.
+            suffix = hashlib.sha256(f"{kind}\0{path}\0{line}\0{preferred}".encode()).hexdigest()[:16]
+            key += ":" + suffix
+        self.nodes[key] = dict(id=key, label=label, kind=kind, path=path, line=line)
+        return key
+
+    def edge(self, scope, target, relation, line, syntax=False, resolution="resolved", column=None):
+        ev = dict(path=scope.path, line=line)
+        if column is not None:
+            ev["column"] = column + 1
+        self.edges.append(dict(source=scope.id, target=target, relation=relation,
+                               origin="syntax" if syntax else "static_resolution",
+                               resolution=resolution, evidence=ev))
+
+    def add_file(self, root, path):
+        parts = list(Path(path).with_suffix("").parts)
+        if parts[-1] == "__init__":
+            parts.pop()
+        module = ".".join(parts)
+        key = self.node(path.rsplit(".", 1)[0], Path(path).name, "file", path, 1)
+        scope = Scope(key, path, module, "file")
+        self.scopes[key] = scope
+        try:
+            tree = ast.parse((root / path).read_bytes(), filename=path)
+        except (SyntaxError, ValueError, RecursionError) as exc:
+            self.diagnostics.append(f"Python parse failure in {path}:{getattr(exc, 'lineno', None) or '?'}: {exc}")
+            return
+        self.inputs.append(path)
+        self.modules[module].add(key)
+        if parts[:1] == ["src"] and len(parts) > 1:
+            self.modules[".".join(parts[1:])].add(key)
+        Index(self, scope).visit(tree)
+
+    def targets(self, binding, attrs=(), seen=frozenset()):
+        """Follow only locally indexed modules, declarations and explicit imports."""
+        state = (binding, tuple(attrs))
+        if state in seen or len(seen) >= 24:
+            return set()
+        seen = seen | {state}
+        kind, value = binding
+        if kind == "module":
+            # A namespace package can have no __init__.py. Match the longest
+            # source-backed module in a qualified access, then its exported name.
+            for size in range(len(attrs), -1, -1):
+                module = ".".join([value, *attrs[:size]])
+                if self.modules.get(module):
+                    return set().union(*(self.targets(("node", k), attrs[size:], seen)
+                                         for k in self.modules[module]))
+        if kind == "export":
+            module, name = value
+            return self.targets(("module", module), (name, *attrs), seen)
+        if kind == "node":
+            if not attrs:
+                return {value}
+            if self.scopes[value].kind in ("file", "class") and not self.scopes[value].wildcard:
+                bindings = self.scopes[value].bindings.get(attrs[0], ())
+                if ("unknown", "") not in bindings:
+                    return set().union(*(self.targets(b, attrs[1:], seen) for b in bindings))
+        return set()
+
+    def lookup(self, scope, parts):
+        while scope:
+            if scope.wildcard:
+                return set()
+            if parts[0] in scope.bindings:
+                entries = scope.bindings[parts[0]]
+                if ("unknown", "") in entries:
+                    return set()
+                return set().union(*(self.targets(b, parts[1:]) for b in entries))
+            scope = scope.parent
+            # Function closures resolve enclosing function scopes and the module.
+            # Python class namespaces are not lexical method scopes.
+            while scope and scope.kind == "class":
+                scope = scope.parent
+        return set()
+
+    def finish(self):
+        for scope, relation, args, line, column in self.pending:
+            if relation in ("calls", "references"):
+                targets = self.lookup(scope, args) if args else set()
+                if relation == "calls":
+                    targets = {key for key in targets if self.nodes[key]["kind"] in ("class", "function")}
+                text = ".".join(args) or "<dynamic expression>"
+            else:
+                targets = self.targets(args)
+                text = ".".join(args[1]) if args[0] == "export" else args[1]
+            if not targets:
+                if relation == "references":
+                    continue
+                key = f"py:unresolved:{scope.id}:{relation}:{text}"
+                self.nodes.setdefault(key, dict(id=key, label=text, kind="unresolved", path=None, line=None))
+                self.edge(scope, key, relation, line, resolution="unresolved", column=column)
+                continue
+            resolution = "possible" if relation == "calls" or len(targets) > 1 else "resolved"
+            for target in sorted(targets):
+                self.edge(scope, target, relation, line, resolution=resolution, column=column)
+        for path, places in self.omitted_scopes.items():
+            self.diagnostics.append(f"Python skipped {len(places)} transient expression scope(s) in {path}, "
+                                    f"first at line {places[0]}.")
+        return dict(nodes=list(self.nodes.values()), edges=self.edges, inputs=self.inputs,
+                    diagnostics=self.diagnostics)
+
+
+def dotted(expr):
+    parts = []
+    while isinstance(expr, ast.Attribute):
+        parts.append(expr.attr)
+        expr = expr.value
+    return tuple([expr.id, *reversed(parts)]) if isinstance(expr, ast.Name) else ()
+
+
+class Index(ast.NodeVisitor):
+    def __init__(self, graph, scope):
+        self.g = graph
+        self.scope = scope
+
+    def pending(self, expr, relation, args):
+        self.g.pending.append((self.scope, relation, args, expr.lineno, expr.col_offset))
+
+    def visit_Module(self, node):
+        # __all__ can appear after its imported names.
+        for item in node.body:
+            if (isinstance(item, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__"
+                                                     for t in item.targets)
+                    and isinstance(item.value, (ast.List, ast.Tuple))):
+                self.scope.exports.update(s.value for s in item.value.elts
+                                          if isinstance(s, ast.Constant) and isinstance(s.value, str))
+        self.generic_visit(node)
+
+    def visit_definition(self, node):
+        cls = isinstance(node, ast.ClassDef)
+        kind = "class" if cls else "function"
+        key = self.g.node(self.scope.id + "_" + node.name, node.name + ("" if cls else "()"),
+                          kind, self.scope.path, node.lineno)
+        self.g.edge(self.scope, key, "contains", node.lineno, syntax=True)
+        self.scope.bindings[node.name].add(("node", key))
+        sub = Scope(key, self.scope.path, self.scope.module, kind, self.scope)
+        self.g.scopes[key] = sub
+        outer = node.decorator_list.copy()
+        if cls:
+            outer += node.bases + node.keywords
+        else:
+            args = node.args
+            for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg):
+                if arg:
+                    sub.bindings[arg.arg].add(("unknown", ""))
+            outer += args.defaults + [d for d in args.kw_defaults if d is not None]
+        for item in outer:
+            self.visit(item)
+        inner = Index(self.g, sub)
+        for item in node.body:
+            inner.visit(item)
+
+    visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = visit_definition
+
+    def visit_Import(self, node):
+        for alias in node.names:
+            local = alias.asname or alias.name.split(".")[0]
+            self.scope.bindings[local].add(("module", alias.name if alias.asname else local))
+            self.pending(node, "imports", ("module", alias.name))
+
+    def visit_ImportFrom(self, node):
+        module = node.module or ""
+        if node.level:
+            package = self.scope.module.split(".")
+            if Path(self.scope.path).stem != "__init__":
+                package.pop()
+            if node.level > len(package):
+                module = "<beyond-package-root>"
+            else:
+                package = package[:len(package) - node.level + 1]
+                module = ".".join([*package, *([module] if module else [])])
+        self.pending(node, "imports_from", ("module", module))
+        for alias in node.names:
+            if alias.name == "*":
+                self.scope.wildcard = True
+                self.g.diagnostics.append(f"Wildcard import at {self.scope.path}:{node.lineno}; inspect its exports.")
+                continue
+            binding = ("export", (module, alias.name))
+            local = alias.asname or alias.name
+            self.scope.bindings[local].add(binding)
+            self.pending(node, "imports", binding)
+            if self.scope.kind == "file" and (local in self.scope.exports or
+                    (Path(self.scope.path).stem == "__init__" and not local.startswith("_"))):
+                self.pending(node, "re_exports", binding)
+
+    def visit_Name(self, node):
+        if isinstance(node.ctx, (ast.Store, ast.Del)):
+            self.scope.bindings[node.id].add(("unknown", ""))
+        elif isinstance(node.ctx, ast.Load):
+            self.pending(node, "references", (node.id,))
+
+    def visit_Attribute(self, node):
+        if dotted(node):
+            self.pending(node, "references", dotted(node))
+        else:
+            self.generic_visit(node)
+
+    def visit_Call(self, node):
+        self.pending(node, "calls", dotted(node.func))
+        if not dotted(node.func):
+            self.visit(node.func)
+        for expr in (*node.args, *node.keywords):
+            self.visit(expr)
+
+    def visit_Global(self, node):
+        for name in node.names:
+            self.scope.bindings[name].add(("unknown", ""))
+
+    visit_Nonlocal = visit_Global
+
+    def visit_ExceptHandler(self, node):
+        if node.name:
+            self.scope.bindings[node.name].add(("unknown", ""))
+        self.generic_visit(node)
+
+    def visit_MatchAs(self, node):
+        if node.name:
+            self.scope.bindings[node.name].add(("unknown", ""))
+        self.generic_visit(node)
+
+    visit_MatchStar = visit_MatchAs
+
+    def visit_MatchMapping(self, node):
+        if node.rest:
+            self.scope.bindings[node.rest].add(("unknown", ""))
+        self.generic_visit(node)
+
+    def visit_Lambda(self, node):
+        # Deliberately omit constructs with their own transient binding scope.
+        self.g.omitted_scopes[self.scope.path].append(node.lineno)
+
+    visit_ListComp = visit_SetComp = visit_DictComp = visit_GeneratorExp = visit_Lambda
+
+
+def extract(root, files):
+    graph = PythonGraph()
+    for path in sorted(files):
+        graph.add_file(root, path)
+    return graph.finish()

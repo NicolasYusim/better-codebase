@@ -1,0 +1,6 @@
+{
+  "case": "resolved-expiry",
+  "findings": [],
+  "reject": ["Multiply the existing duration by 1000 again", "Introduce a clock interface"],
+  "reason": "The current duration is already thirty days expressed in milliseconds."
+}

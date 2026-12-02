@@ -1,40 +1,29 @@
-# Evaluation run: YYYY-MM-DD-model
+# Paired review evaluation
 
-## Run metadata
+Describe the question, fixtures, variants, repetition count and comparison conditions. Include every attempt, including failures. Link a publication-reviewed copy of the comparison output and the supporting records.
 
-| Field | Value |
+## Experimental conditions
+
+| Field | Recorded value |
 | --- | --- |
-| Model and exact version | |
-| Agent and exact version | |
-| Date | |
-| Prompt commit | |
-| Repository commit | |
-| Tools and permissions | |
-| Context and runtime limits | |
-| Reviewer blinding | |
+| Repository revision, skill digest and fixture byte digest | |
+| Host/version, requested model and observed model revision | |
+| Prompt, tools, effective permissions and time budget | |
+| Environment, UTC start time and repetition ID | |
+| Information available to agent and grader | |
+| Input source (live or recorded) and status | |
 
-## Comparison
+## Observations
 
-| Metric | Vanilla | Better Codebase |
+| Metric | Condition A | Condition B |
 | --- | ---: | ---: |
-| Actionable findings | | |
-| False positives | | |
-| Unnecessary abstractions proposed | | |
-| Findings with exact evidence | | |
-| Findings with verification | | |
+| Oracle findings detected / missed | | |
+| Novel independently confirmed / pending | | |
+| False positives / unsupported abstractions | | |
+| Findings with sufficient evidence / adequate verification | | |
+| Scope adherence | | |
+| Elapsed time, reported usage and currency cost | | |
+| Graph cold build / warm query / refresh time | | |
+| Requirements exercised / observed regressions / unchecked scenarios | | |
 
-## Raw responses
-
-Link both immutable responses for every case before publishing the comparison.
-
-| Case | Vanilla | Better Codebase |
-| --- | --- | --- |
-| Payment retries | | |
-| Discount policies | | |
-| Tenant context | | |
-| Session expiry | | |
-
-## Scoring notes
-
-Record disputed oracle matches, reviewer decisions, failed runs, and any
-deviation from the comparison contract.
+Link the shareable prompt, responses, independent adjudications and scores for both conditions. Record startup failures with the host version, fixture digest, exit status and failure stage. Identify redactions, withheld records and missing telemetry so readers can tell which claims they can verify. For a Diff Diet comparison, include both patch hashes, source trees, candidate decisions and immutable check evidence. Document isolation limits, differences between conditions and unresolved grading disputes.

@@ -1,0 +1,2 @@
+# The exported Git patches and snapshot IDs of this fixture use LF source bytes.
+repo/**/*.py text eol=lf

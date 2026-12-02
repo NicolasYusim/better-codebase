@@ -20,7 +20,8 @@ Treat this repository as an installable collection of agent skills.
 ## Cross-platform metadata
 
 - Keep `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`,
-  `.codex-plugin/plugin.json`, and `.agents/plugins/marketplace.json` aligned.
+  `.codex-plugin/plugin.json`, and `.agents/plugins/marketplace.json` aligned
+  with `plugin.json`, the shared Mistral Vibe and Google Antigravity manifest.
 - Keep version numbers synchronized across plugin manifests and `CHANGELOG.md`.
 - Preserve the standard `skills/<name>/SKILL.md` layout.
 

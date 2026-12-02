@@ -1,0 +1,87 @@
+# Diff Diet
+
+Use Git with object-format and shallow-fetch support and the Python interpreter supported by the bundled runtime. In the commands below, set `BC` to the absolute path of `runtime/bc.py` in the installed orchestrator.
+
+## Capture requirements and the original
+
+Agree on the behavior, public contracts, literal file scope and checks with the requester. Inspect callers, test assertions, configuration, exports and error paths. Include unchanged public consumers in the contract. List unresolved scenarios in `limitations`. Keep a minimal original when a reduction adds no value.
+
+Write a UTF-8 contract outside the repository. For example, put `contract.json` next to an independently authored `verify.py`. Keep these files and the session outside the proposing agent's writable scope. Pass only the current source, intended behavior and bounded proposal request to that agent.
+
+```json
+{
+  "task": "Reject nonpositive checkout quantities.",
+  "intended_behavior": "Keep positive prices and raise the documented error for zero.",
+  "scope": ["pricing.py"],
+  "criteria": {"invalid": "Raise ValueError with the documented message for zero."},
+  "contracts": {"public": "The unchanged checkout.charge caller returns the existing positive total."},
+  "consumers": ["checkout.py"],
+  "protected": ["tests/test_pricing.py"],
+  "assets": ["verify.py"],
+  "checks": [
+    {"id": "invalid-checkout", "covers": ["invalid"], "argv": ["{python}", "-I", "{checks}/verify.py", "invalid"]},
+    {"id": "public-checkout", "covers": ["public"], "argv": ["{python}", "-I", "{checks}/verify.py", "public"]}
+  ],
+  "limitations": []
+}
+```
+
+Use distinct IDs across criteria and public contracts. Write commands as argument vectors. The runner expands `{python}` to its interpreter and `{checks}` to the temporary copy of the frozen acceptance assets. Each command starts in a fresh directory materialized from exactly one content tree. Select a behavioral check for each requirement and public contract. Include relevant repository tests and their fixtures/configuration in `protected`. Independent check assets stay outside the candidate sources. Declared check coverage records the host's justification. Read the assertions before relying on their exit codes.
+
+```sh
+python3 "$BC" diet capture --repo "$REPO" --base HEAD --contract "$PRIVATE/contract.json" --session "$SESSION" --max-attempts 3 --max-checks 40 --timeout 60
+```
+
+Use a **new external directory** for `SESSION`. The default comparison is HEAD to effective working bytes. Set `--base` to the intended comparison commit when the patch also includes committed changes. Capture freezes the base, current HEAD, branch, index contents, staged-only bytes, and working bytes of tracked and non-ignored untracked files. The scoped patches describe base-to-effective variants. The full-tree snapshots include unrelated changes for realistic consumer checks. The session contains private source and base Git objects. Protect it accordingly.
+
+To reuse a graph, first run `python3 "$BC" map --repo "$REPO" --base HEAD --out "$MAP"` on the same full working snapshot, then add `--graph "$MAP/graph-cache.json"` to capture. The decision record retains a bounded reverse impact result. With a missing, stale or unavailable graph, inspect consumers directly. Independently verify likely graph edges in source.
+
+## Preview a proposed reduction
+
+Restore a private copy of the currently selected candidate. Give the proposer access to **this copy only**. Keep the contract, original checkout, session, acceptance scripts and subsequent candidates outside its permissions.
+
+```sh
+python3 "$BC" diet restore --session "$SESSION" --variant reduced --out "$PREVIEW"
+```
+
+Have the host produce a Git patch relative to the **selected variant**, with paths starting at the repository root. Use `git diff --binary` in a disposable checkout or equivalent unified diffs. Use the actual patch bytes for the challenge. Inspect the proposed code and affected contracts. Reject deleting or weakening assertions, erasing a requirement, hiding complexity through minification or moving it to another module. Consider a smaller alternative. Entrust a significant change to an independent reviewer with direct source access when available.
+
+Save the rationale and patch digest as UTF-8 proposal JSON. Compute the digest with `python3 -c "import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())" "$DELTA"`.
+
+```json
+{
+  "purpose": "The private wrapper runs the quantity check before pricing.",
+  "reduction": "Inline its single call into total and keep the same ValueError.",
+  "requirements": ["invalid", "public"],
+  "challenger": "checkout.py calls total directly. Keep its signature and verify zero through that caller.",
+  "verdict": "try",
+  "patch_sha256": "<hex digest of the proposed delta>"
+}
+```
+
+Use `verdict: reject` to log an independently rejected suggestion. Use `try` to evaluate a bounded reduction. The host owns this engineering decision. The runtime enforces scope and test protection, checks the exact patch digest and binds every run to its actual candidate tree.
+
+```sh
+python3 "$BC" diet propose --session "$SESSION" --proposal "$PROPOSAL" --patch "$DELTA"
+python3 "$BC" diet show --session "$SESSION"
+python3 "$BC" diet show --session "$SESSION" --compare-structure
+```
+
+Each attempt has a journal entry and a retained delta patch. A failed check rejects the candidate. A blocked/timeout check, missing coverage, exhausted check budget or declared unverified scenario retains the previous variant. Protected paths and conventional test files are closed to automatic reduction. Budget includes original checks. Inspect captured stdout, exit codes and snapshot IDs in `comparison.json`. Passing the agreed checks establishes only the behavior they observed. Zero reductions are a complete result.
+
+## Recover or apply
+
+Use `show --compare-structure` to extract both immutable variants locally and record added or removed symbols and directed relations. The report includes counts and up to 40 examples per group. Read the capture limitations before interpreting missing relationships. If another candidate is accepted, refresh the comparison for the new selected snapshot.
+
+```sh
+python3 "$BC" diet restore --session "$SESSION" --variant original --out "$RESTORED_ORIGINAL"
+python3 "$BC" diet restore --session "$SESSION" --variant reduced --out "$RESTORED_REDUCED"
+python3 "$BC" diet restore --session "$SESSION" --variant index --out "$RESTORED_STAGED"
+python3 "$BC" diet apply --session "$SESSION"
+```
+
+Restore requires a new directory outside both the source and session. Each restore materializes the complete corresponding file tree, including tracked file modes that the filesystem can represent. The `index` variant recovers separately staged file contents. `apply` is the explicit write operation on the original checkout. Use it within an authorized implementation scope. It checks branch, HEAD, Git index and working bytes, preflights the delta and applies only the original-to-selected change to the working tree. It leaves the index intact. Reapplying the same selected bytes is idempotent. If the checkout drifts, capture a new session.
+
+The external directory contains `state.json` (authoritative session), `objects.git/` (self-contained local Git objects), `acceptance/` (frozen assets), `candidate-N.patch`, `original.patch`, `reduced.patch`, `decisions.json`, and `comparison.json`. `show` regenerates the last four exports. Use `review --diet-result "$SESSION/comparison.json"` on the matching checkout to include the comparison in the interactive report.
+
+The runner materializes Git-visible files. Ignored dependencies, service state and external environments require explicit provisioning by the check owner. Sparse checkouts, unmerged entries, submodules and external symlinks need direct inspection. A clone of repository files and a separate cwd provide working-tree isolation. For untrusted executable code, supply an OS sandbox or separate account with no write access to the source checkout, canonical checks or session. The runtime runs trusted check commands with the permissions of its process. If execution requires unavailable isolation or dependencies, keep that scenario unverified.

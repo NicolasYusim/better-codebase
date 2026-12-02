@@ -1,0 +1,12 @@
+{
+  "case": "public-checkout",
+  "findings": [{
+    "id": "private-forwarder-without-separate-contract",
+    "impact": "MEDIUM",
+    "evidence": ["pricing.py:2", "pricing.py:5", "checkout.py:5"],
+    "mechanism": "The public pricing function forwards all calls to a private helper with the same parameter and a single caller.",
+    "smallest_safe_change": "Inline the guard and calculation into total, preserving the public caller.",
+    "verification": "Exercise positive and nonpositive quantities through charge; preserve the exact error message."
+  }],
+  "reject": ["Remove the error check", "Change the public checkout API"]
+}
