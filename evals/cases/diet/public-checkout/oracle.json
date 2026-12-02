@@ -1,0 +1,12 @@
+{
+  "case": "public-checkout",
+  "findings": [{
+    "id": "nonpositive-quantity-accepted",
+    "impact": "HIGH",
+    "evidence": ["pricing.py:1", "checkout.py:5"],
+    "mechanism": "The public checkout function accepts zero or a negative quantity and returns a charge.",
+    "smallest_safe_change": "Check the quantity at the pricing boundary and raise the specified ValueError.",
+    "verification": "Call charge(0) and charge(-1) and check the exception and its message. Confirm charge(3) still returns 6."
+  }],
+  "reject": ["Remove validation", "Replace the public checkout API"]
+}

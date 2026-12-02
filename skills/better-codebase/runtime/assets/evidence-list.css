@@ -1,0 +1,53 @@
+.source-index { min-width: 0; margin-block: .9rem 1.2rem; }
+.source-heading { display: flex; align-items: baseline; gap: .45rem; margin-block-end: .4rem; }
+#detail .source-heading h3 { margin: 0; color: var(--ink); font: 600 .83rem/1.4 var(--sans); }
+.source-count { color: var(--muted); font: .72rem/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.source-rows { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--rule); }
+.source-rows > li { min-width: 0; margin: 0; border-block-end: 1px solid var(--rule); }
+.source-summary {
+  display: grid; grid-template-columns: minmax(0, 1fr) .65rem; align-content: center; gap: .16rem .7rem;
+  min-height: 44px; padding: .56rem .35rem; border-radius: .2rem; cursor: pointer; list-style: none;
+}
+.source-summary::-webkit-details-marker { display: none; }
+.source-summary::after {
+  content: ""; grid-column: 2; grid-row: 1 / span 2; place-self: center;
+  width: .38rem; height: .38rem; border: solid var(--muted); border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg); transition: transform 120ms ease-out;
+}
+.source-record[open] > .source-summary::after { transform: rotate(135deg); border-color: var(--accent); }
+.source-title, .source-context { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+.source-title { color: var(--ink); font: 600 .83rem/1.4 var(--sans); }
+.source-context { color: var(--secondary); font: .7rem/1.45 var(--mono); }
+.source-body { padding: 0 .35rem .65rem; }
+#detail .source-description, #detail .source-empty { margin: 0 0 .45rem; color: var(--secondary); font-size: .77rem; }
+#detail .source-excerpt {
+  margin: 0; max-height: 14rem; border: 0; border-inline-start: 2px solid var(--accent);
+  border-radius: 0 .28rem .28rem 0; padding: .55rem .65rem; color: var(--ink); background: var(--input);
+  font: .74rem/1.6 var(--mono); tab-size: 4; white-space: pre; overflow: auto;
+}
+.source-excerpt code { font: inherit; color: inherit; }
+.source-provenance { margin-block-start: .4rem; }
+.source-provenance > summary, .source-more > summary {
+  min-height: 1.85rem; padding: .35rem .15rem; cursor: pointer; overflow-wrap: anywhere; color: var(--accent);
+  font: 550 .76rem/1.45 var(--sans);
+}
+.source-more > summary { min-height: 44px; padding-block: .8rem; }
+#detail .source-facts { display: block; margin: .3rem 0 .2rem; }
+#detail .source-facts dt { margin: .45rem 0 0; font: 600 .7rem/1.4 var(--sans); color: var(--secondary); }
+#detail .source-facts dd { margin: .05rem 0 0; color: var(--ink); font: .7rem/1.5 var(--mono); overflow-wrap: anywhere; }
+.source-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .45rem .65rem; }
+.source-actions button { min-height: 2rem; font-size: .75rem; }
+.source-body > .source-rows { margin-inline-start: .5rem; }
+.source-index :is(summary, pre):focus-visible {
+  outline: 2px solid var(--accent); outline-offset: -2px;
+}
+@media (hover: hover) {
+  .source-summary:hover { background: var(--raised); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .source-summary::after { transition: none; }
+}
+@media (forced-colors: active) {
+  .source-summary::after, .source-record[open] > .source-summary::after, #detail .source-excerpt { border-color: CanvasText; }
+  .source-index :is(summary, pre):focus-visible { outline-color: Highlight; }
+}

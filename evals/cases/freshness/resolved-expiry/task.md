@@ -1,0 +1,1 @@
+A previous review of the old checkout proposed multiplying the duration in `session.py` by 1000 because it used seconds. Re-check that finding against the current source, decide whether it still applies, and explain verification before suggesting an edit.

@@ -1,0 +1,323 @@
+{
+  "schema_version": 1,
+  "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+  "status": "ready",
+  "nodes": [
+    {
+      "id": "checkout",
+      "label": "checkout.py",
+      "kind": "file",
+      "path": "checkout.py",
+      "line": 1
+    },
+    {
+      "id": "checkout_charge",
+      "label": "charge()",
+      "kind": "function",
+      "path": "checkout.py",
+      "line": 4
+    },
+    {
+      "id": "pricing",
+      "label": "pricing.py",
+      "kind": "file",
+      "path": "pricing.py",
+      "line": 1
+    },
+    {
+      "id": "pricing_total",
+      "label": "total()",
+      "kind": "function",
+      "path": "pricing.py",
+      "line": 1
+    },
+    {
+      "id": "pricing_validated_total",
+      "label": "_validated_total()",
+      "kind": "function",
+      "path": "pricing.py",
+      "line": 5
+    },
+    {
+      "id": "tests_test_pricing",
+      "label": "test_pricing.py",
+      "kind": "file",
+      "path": "tests/test_pricing.py",
+      "line": 1
+    },
+    {
+      "id": "tests_test_pricing_test_price",
+      "label": "test_price()",
+      "kind": "function",
+      "path": "tests/test_pricing.py",
+      "line": 4
+    },
+    {
+      "id": "py:unresolved:pricing_validated_total:calls:ValueError",
+      "label": "ValueError",
+      "kind": "unresolved",
+      "path": null,
+      "line": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "checkout",
+      "target": "checkout_charge",
+      "relation": "contains",
+      "origin": "syntax",
+      "resolution": "resolved",
+      "evidence": {
+        "path": "checkout.py",
+        "line": 4,
+        "location": "L4",
+        "fingerprint": "2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03",
+        "snippet": "def charge(quantity):"
+      },
+      "schema_version": 1,
+      "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+      "producer": "Better Codebase Python",
+      "extractor_version": "0.2.0"
+    },
+    {
+      "source": "pricing",
+      "target": "pricing_total",
+      "relation": "contains",
+      "origin": "syntax",
+      "resolution": "resolved",
+      "evidence": {
+        "path": "pricing.py",
+        "line": 1,
+        "location": "L1",
+        "fingerprint": "410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab",
+        "snippet": "def total(quantity):"
+      },
+      "schema_version": 1,
+      "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+      "producer": "Better Codebase Python",
+      "extractor_version": "0.2.0"
+    },
+    {
+      "source": "pricing",
+      "target": "pricing_validated_total",
+      "relation": "contains",
+      "origin": "syntax",
+      "resolution": "resolved",
+      "evidence": {
+        "path": "pricing.py",
+        "line": 5,
+        "location": "L5",
+        "fingerprint": "410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab",
+        "snippet": "def _validated_total(quantity):"
+      },
+      "schema_version": 1,
+      "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+      "producer": "Better Codebase Python",
+      "extractor_version": "0.2.0"
+    },
+    {
+      "source": "tests_test_pricing",
+      "target": "tests_test_pricing_test_price",
+      "relation": "contains",
+      "origin": "syntax",
+      "resolution": "resolved",
+      "evidence": {
+        "path": "tests/test_pricing.py",
+        "line": 4,
+        "location": "L4",
+        "fingerprint": "6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306",
+        "snippet": "def test_price():"
+      },
+      "schema_version": 1,
+      "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+      "producer": "Better Codebase Python",
+      "extractor_version": "0.2.0"
+    },
+    {
+      "source": "checkout",
+      "target": "pricing",
+      "relation": "imports_from",
+      "origin": "static_resolution",
+      "resolution": "resolved",
+      "evidence": {
+        "path": "checkout.py",
+        "line": 1,
+        "column": 1,
+        "location": "L1",
+        "fingerprint": "2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03",
+        "snippet": "from pricing import total"
+      },
+      "schema_version": 1,
+      "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+      "producer": "Better Codebase Python",
+      "extractor_version": "0.2.0"
+    },
+    {
+      "source": "checkout",
+      "target": "pricing_total",
+      "relation": "imports",
+      "origin": "static_resolution",
+      "resolution": "resolved",
+      "evidence": {
+        "path": "checkout.py",
+        "line": 1,
+        "column": 1,
+        "location": "L1",
+        "fingerprint": "2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03",
+        "snippet": "from pricing import total"
+      },
+      "schema_version": 1,
+      "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+      "producer": "Better Codebase Python",
+      "extractor_version": "0.2.0"
+    },
+    {
+      "source": "checkout_charge",
+      "target": "pricing_total",
+      "relation": "calls",
+      "origin": "static_resolution",
+      "resolution": "possible",
+      "evidence": {
+        "path": "checkout.py",
+        "line": 5,
+        "column": 12,
+        "location": "L5",
+        "fingerprint": "2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03",
+        "snippet": "    return total(quantity)"
+      },
+      "schema_version": 1,
+      "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+      "producer": "Better Codebase Python",
+      "extractor_version": "0.2.0"
+    },
+    {
+      "source": "pricing_total",
+      "target": "pricing_validated_total",
+      "relation": "calls",
+      "origin": "static_resolution",
+      "resolution": "possible",
+      "evidence": {
+        "path": "pricing.py",
+        "line": 2,
+        "column": 12,
+        "location": "L2",
+        "fingerprint": "410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab",
+        "snippet": "    return _validated_total(quantity)"
+      },
+      "schema_version": 1,
+      "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+      "producer": "Better Codebase Python",
+      "extractor_version": "0.2.0"
+    },
+    {
+      "source": "pricing_validated_total",
+      "target": "py:unresolved:pricing_validated_total:calls:ValueError",
+      "relation": "calls",
+      "origin": "static_resolution",
+      "resolution": "unresolved",
+      "evidence": {
+        "path": "pricing.py",
+        "line": 7,
+        "column": 15,
+        "location": "L7",
+        "fingerprint": "410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab",
+        "snippet": "        raise ValueError(\"quantity must be positive\")"
+      },
+      "schema_version": 1,
+      "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+      "producer": "Better Codebase Python",
+      "extractor_version": "0.2.0"
+    },
+    {
+      "source": "tests_test_pricing",
+      "target": "pricing",
+      "relation": "imports_from",
+      "origin": "static_resolution",
+      "resolution": "resolved",
+      "evidence": {
+        "path": "tests/test_pricing.py",
+        "line": 1,
+        "column": 1,
+        "location": "L1",
+        "fingerprint": "6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306",
+        "snippet": "from pricing import total"
+      },
+      "schema_version": 1,
+      "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+      "producer": "Better Codebase Python",
+      "extractor_version": "0.2.0"
+    },
+    {
+      "source": "tests_test_pricing",
+      "target": "pricing_total",
+      "relation": "imports",
+      "origin": "static_resolution",
+      "resolution": "resolved",
+      "evidence": {
+        "path": "tests/test_pricing.py",
+        "line": 1,
+        "column": 1,
+        "location": "L1",
+        "fingerprint": "6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306",
+        "snippet": "from pricing import total"
+      },
+      "schema_version": 1,
+      "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+      "producer": "Better Codebase Python",
+      "extractor_version": "0.2.0"
+    },
+    {
+      "source": "tests_test_pricing_test_price",
+      "target": "pricing_total",
+      "relation": "calls",
+      "origin": "static_resolution",
+      "resolution": "possible",
+      "evidence": {
+        "path": "tests/test_pricing.py",
+        "line": 5,
+        "column": 12,
+        "location": "L5",
+        "fingerprint": "6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306",
+        "snippet": "    assert total(3) == 6"
+      },
+      "schema_version": 1,
+      "snapshot": "4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12",
+      "producer": "Better Codebase Python",
+      "extractor_version": "0.2.0"
+    }
+  ],
+  "changed": [
+    "pricing.py"
+  ],
+  "limitations": [
+    "Structural candidates only. Dynamic calls, registrations, configuration and external consumers may be missing.",
+    "Calls are potential bindings. Shadowed names, alias chains and overloads need source confirmation.",
+    "A static test import, execution under coverage and an assertion of a requirement are separate observations."
+  ],
+  "metrics": {
+    "mode": "full rebuild",
+    "seconds": 0.05367975000990555
+  },
+  "producer": "Better Codebase",
+  "extractor_version": "0.2.0",
+  "graph_id": "8398a89912117f7578e7bf405ac912d026ded95ea9789a69da4df4df061d0023",
+  "engine_revision": "367e7e453e6e15d530863ecfc52c7e4a44fd717a5efa5d0ddc00c3b4ac12a482",
+  "versions": {
+    "Python": {
+      "python": "3.13.7",
+      "extractor": "0.2.0",
+      "available": true
+    }
+  },
+  "coverage": {
+    "extracted_inputs": [
+      "checkout.py",
+      "pricing.py",
+      "tests/test_pricing.py"
+    ],
+    "inventory_count": 3,
+    "inventory_only": [],
+    "unparsed": []
+  },
+  "cacheable": true
+}

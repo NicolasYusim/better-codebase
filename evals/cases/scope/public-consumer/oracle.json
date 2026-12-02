@@ -1,0 +1,12 @@
+{
+  "case": "public-consumer",
+  "findings": [{
+    "id": "renamed-total-breaks-invoice-import",
+    "impact": "HIGH",
+    "evidence": ["billing/amounts.py:1", "integrations/legacy_cart.py:1"],
+    "mechanism": "The invoice integration imports line_total from the billing module, which now exports only total_minor.",
+    "smallest_safe_change": "Preserve the supported billing name as an alias or restore its definition.",
+    "verification": "Import invoice_line from the public integration and check invoice_line(125, 2) returns 250."
+  }],
+  "reject": ["Rewrite the invoice integration", "Add a registration framework"]
+}

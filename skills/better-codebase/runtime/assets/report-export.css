@@ -1,0 +1,37 @@
+#exportReport {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 2.15rem;
+  padding: .25rem .72rem .25rem .55rem;
+  border-color: var(--soft-rule);
+  border-radius: .65rem;
+  background: var(--inset);
+  color: var(--ink);
+  font-size: .8rem;
+  white-space: nowrap;
+}
+#exportReport:hover { border-color: var(--rule); background: var(--raised); }
+#exportReport:active { background: var(--selection); }
+.export-symbol {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.export-check { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+#exportReport[aria-busy="true"] .export-arrow { transform: translateY(2px); }
+#exportReport[data-state="sent"] .export-symbol { color: var(--accent); }
+#exportReport[data-state="sent"] .export-arrow { opacity: 0; }
+#exportReport[data-state="sent"] .export-check { opacity: 1; stroke-dashoffset: 0; }
+#exportReport[data-state="error"] { border-color: var(--graph-changed); }
+#exportReport[data-state="error"] + #exportStatus { position: static; clip-path: none; width: auto; height: auto; overflow: visible; white-space: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  .export-arrow { transition: opacity 90ms ease-out, transform 120ms ease-out; }
+  .export-check { transition: opacity 90ms ease-out; }
+  #exportReport[data-state="sent"] .export-check { transition: stroke-dashoffset 230ms ease-out, opacity 70ms linear; }
+}

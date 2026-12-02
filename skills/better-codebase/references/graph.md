@@ -1,0 +1,53 @@
+# Local structural graph
+
+Run the entry point inside the installed `better-codebase` skill. Set `BC` to its absolute `runtime/bc.py` path, `PROJECT` to the reviewed Git worktree and `RUN` to a directory outside that worktree.
+
+## Build and explore
+
+```sh
+python3 "$BC" map --repo "$PROJECT" --out "$RUN"
+python3 "$BC" review --repo "$PROJECT" --diff --base HEAD --graph auto --out "$RUN"
+python3 "$BC" query --report "$RUN/report.json" --operation find --term pricing
+python3 "$BC" query --report "$RUN/report.json" --operation dependencies --term pricing_total
+python3 "$BC" query --report "$RUN/report.json" --operation callers --term pricing_total
+python3 "$BC" query --report "$RUN/report.json" --operation references --term pricing_total
+python3 "$BC" query --report "$RUN/report.json" --operation path --term checkout_charge --target pricing_total
+python3 "$BC" query --report "$RUN/report.json" --operation impact --limit 40
+```
+
+Use node IDs from `find`. The example IDs come from the shipped pricing fixture. A file path selects all its indexed symbols. Dependencies follow outgoing edges. References follow incoming edges. Callers select incoming call relations. Impact follows incoming edges for up to two hops from changed paths or the requested path. Paths follow outgoing edges for up to four hops. Query results include source locations, uncertainty and truncation. The result budget is 1–500 nodes and up to four times as many edges. Search both revisions directly for deletions.
+
+Use `review --graph off` to skip extraction. Auto reuses an exact cache hit or builds a graph for up to 2,000 inventoried files. It skips empty or larger inventories. `map` and `review --graph build` always request a rebuild. `--timeout` sets the per-process timeout. Saved queries use the report's captured snapshot. Omit `--out` to emit JSON on stdout without a persistent cache.
+
+## Parsers and coverage
+
+Better Codebase owns the extraction rules, project index, directed multigraph, query traversal, cache and report. Each parser reads source text from a private copy of the captured bytes. The engine never imports the reviewed Python packages or loads application plugins. It uses local toolchains and needs no account, keys, graph database or service.
+
+| Language | Parser and local requirements | Extracted relationships and boundaries |
+| --- | --- | --- |
+| Python (`.py`, `.pyi`) | The running Python interpreter's standard-library `ast`. | Files, functions, nested functions, classes, explicit imports, aliases, package re-exports, references and candidate calls. Import lookup uses repository-root and conventional `src/` layouts. Runtime path modifications, wildcard imports, dynamic dispatch, transient lambda/comprehension scopes and third-party modules require direct inspection. |
+| JavaScript and TypeScript | Node.js and the supported local TypeScript 5.9.3 compiler. | The bundled extractor uses the compiler parser/checker on JS, JSX, TS, TSX and their module variants, with source-root-confined tsconfig/jsconfig aliases and extends. Module imports, re-exports, lexical bindings and call sites are source-backed. Dynamic resolution and external consumers need source confirmation. |
+| Ruby (`.rb`) | Ruby with the standard-library Ripper parser. | The bundled extractor indexes definitions, lexical containment, literal relative imports and candidate method calls. Dynamic dispatch and external load paths can leave targets unresolved. |
+
+Python works with the base runtime alone. To configure an explicit TypeScript installation outside the reviewed repository:
+
+```sh
+npm install --prefix "$TOOLS" --no-save --no-package-lock --ignore-scripts typescript@5.9.3
+export BETTER_CODEBASE_TYPESCRIPT="$TOOLS/node_modules/typescript/lib/typescript.js"
+```
+
+Set `TOOLS` to an external tools directory first. On Windows set the same environment variable to the absolute path of that file. The adapter can also discover a compatible external npm-layout `tsc` on PATH. It locates the compiler from that path without running the launcher. An explicit compiler path overrides discovery. The adapter verifies the compiler artifact it loads. Read `graph.versions` for the actual parsers used or reasons they were unavailable. Installations and project-local hooks are never added by the graph command.
+
+Compare `graph.coverage.extracted_inputs`, `unparsed` and `inventory_only`. The last group includes manifests, documentation and unsupported source languages. Parser failures mark incomplete coverage; available languages still contribute their rows. Searches, source reads and relevant checks remain available even with an empty graph. A file inventory alone is not a structural analysis.
+
+## Evidence and freshness
+
+Inspect [the graph contract](../runtime/graph.schema.json). Ordered edge records retain distinct relations and call sites, direction, origin, target resolution, path, available location, content fingerprint, producer, extractor version and snapshot. Syntax records describe observable structure. Static bindings can be resolved, possible, or unresolved. Confirm runtime behavior and requirements separately. A test importing a symbol, executing it in one run and asserting the relevant contract provide different evidence. An absence of incoming edges cannot establish dead code.
+
+The normalized cache is `graph-cache.json` under the explicit output directory. Its identity includes the source snapshot, engine files, schema and language versions. The snapshot binds the worktree, branch, index, working bytes, manifests, scope and exclusions. Each change rebuilds all included sources and revisits unchanged callers. An incompatible or foreign cache triggers fresh extraction. Changed bytes, parser failures and timeouts produce explicit diagnostics. Temporary input copies and parser scratch files are removed after the build. The saved report remains a historical observation until explicitly refreshed.
+
+Run the graph regression suite with the standard library:
+
+```sh
+python3 -m unittest discover -s tests -p 'test*graph*.py' -v
+```

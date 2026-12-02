@@ -59,9 +59,12 @@ Exercise at least these prompt classes:
 Forward tests should receive raw repositories, diffs, logs, or prompts—not the
 expected findings.
 
+Install PyYAML 6 for the repository validator or use the system Ruby Psych fallback. The installed review runtime uses the Python standard library and Git.
+
 For comparative runs, follow [evals/README.md](evals/README.md). Give the model
-only a case's `repo/` directory, keep `oracle.json` hidden until scoring, and
-publish both raw condition outputs before publishing summary numbers.
+only a case's `repo/` directory and keep `oracle.json` hidden until scoring.
+Keep the original captures privately. When publishing summary numbers, include
+the reviewed outputs from both conditions and identify any redactions.
 
 ## Validate the repository
 
@@ -79,6 +82,18 @@ python3 /path/to/skill-creator/scripts/quick_validate.py skills/<skill-name>
 For Claude Code plugin changes, run `claude plugin validate .` when Claude Code
 is installed. For Codex plugin changes, run the current plugin validator before
 publishing.
+
+Mistral Vibe and Google Antigravity both discover the eight skills from
+the root [Agent Plugins 1.0 manifest](plugin.json) and `skills/`. Keep the
+version in sync with the Claude and Codex manifests and the changelog.
+To exercise project installation with a local Skills CLI, run
+`python3 scripts/smoke_skills_install.py --skills-cli /path/to/node_modules/skills/bin/cli.mjs`
+under Node 24. The script uses a temporary profile, verifies the installed
+files and builds a cross-file graph through each client’s installation path.
+Run `python -I -B scripts/smoke_vibe_install.py` with a Python environment
+containing Mistral Vibe 3.2.0 to exercise Vibe’s native plugin loader offline.
+For Antigravity, run `python3 scripts/smoke_antigravity_install.py --agy /path/to/agy`.
+The CLI validates and installs the plugin under a temporary home and lists the skills it discovered.
 
 ## Pull requests
 

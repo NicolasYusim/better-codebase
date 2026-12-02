@@ -1,0 +1,2587 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Better Codebase report interface
+MIT License
+
+Copyright (c) 2026 Better Codebase contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rfpz10ZQpJoX75vhpL9IZymOnhAFOH71s+RLQLcJWPk='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Better Codebase · Review report</title>
+<style>:root {
+  color-scheme: light dark;
+  --page: #f5f5f7;
+  --panel: #ffffff;
+  --raised: #f1f1f3;
+  --input: #ffffff;
+  --rule: #c9c9ce;
+  --soft-rule: #dedee2;
+  --strong-border: #808086;
+  --ink: #1d1d1f;
+  --secondary: #414145;
+  --muted: #5d5d63;
+  /* Apple system tints for marks; small action labels use a stronger blue. */
+  --system-blue: #0088ff;
+  --system-green: #34c759;
+  --system-red: #ff383c;
+  --accent: #0059bc;
+  --on-accent: #ffffff;
+  --selection: #e5efff;
+  --shadow: rgb(0 0 0 / 16%);
+  --graph-bg: #fafafa;
+  --graph-edge: #737378;
+  --graph-edge-dim: #838389;
+  --graph-file: #008198;
+  --graph-symbol: var(--secondary);
+  --graph-changed: #c55300;
+  --graph-external: var(--muted);
+  --gutter: clamp(.875rem, 3vw, 3.5rem);
+  --panel-space: clamp(1rem, 1.4vw, 1.5rem);
+  --radius: 18px;
+  --rail: color-mix(in srgb, var(--panel) 55%, var(--raised));
+  --inset: color-mix(in srgb, var(--panel) 35%, var(--raised));
+  --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --caption-size: .78rem;
+  --control-size: .875rem;
+  font: 100%/1.5 var(--sans);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--ink);
+  background: var(--page);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #000000;
+    --panel: #121214;
+    --raised: #232326;
+    --input: #19191c;
+    --rule: #37373c;
+    --soft-rule: #29292d;
+    --strong-border: #696970;
+    --ink: #f5f5f7;
+    --secondary: #d1d1d6;
+    --muted: #a3a3ac;
+    --system-blue: #0091ff;
+    --system-green: #30d158;
+    --system-red: #ff4245;
+    --accent: #6cb1ff;
+    --on-accent: #101012;
+    --selection: #1b2e44;
+    --shadow: rgb(0 0 0 / 62%);
+    --graph-bg: #08080a;
+    --graph-card: #262629;
+    --graph-active-surface: #14375b;
+    --graph-active-border: #437fb9;
+    --graph-active-ink: #eef5ff;
+    --graph-active-glyph: #83bdff;
+    --graph-edge: #646771;
+    --graph-edge-dim: #5c5f68;
+    --graph-file: #68bfcb;
+    --graph-changed: #f6a45e;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --rule: var(--muted);
+    --soft-rule: var(--muted);
+    --strong-border: var(--ink);
+    --graph-edge: var(--secondary);
+    --graph-edge-dim: var(--muted);
+  }
+}
+@media (prefers-color-scheme: light) and (prefers-contrast: more) {
+  :root {
+    --ink: #101012;
+    --secondary: #303034;
+    --muted: #454549;
+    --accent: #004392;
+    --system-blue: #1e6ef4;
+    --system-green: #008932;
+    --system-red: #e9152d;
+    --graph-file: #08474f;
+    --graph-changed: #673900;
+  }
+}
+@media (prefers-color-scheme: dark) and (prefers-contrast: more) {
+  :root {
+    --ink: #ffffff;
+    --secondary: #ededf0;
+    --muted: #d5d5da;
+    --accent: #a6d1ff;
+    --graph-active-border: var(--accent);
+    --graph-active-ink: var(--ink);
+    --graph-active-glyph: var(--accent);
+    --system-blue: #5cb8ff;
+    --system-green: #4ad968;
+    --system-red: #ff6165;
+    --graph-file: #a7e7ec;
+    --graph-changed: #ffd39a;
+  }
+}
+@media (forced-colors: active) {
+  :root {
+    --page: Canvas;
+    --panel: Canvas;
+    --raised: ButtonFace;
+    --input: Field;
+    --rule: CanvasText;
+    --soft-rule: CanvasText;
+    --strong-border: ButtonText;
+    --ink: CanvasText;
+    --secondary: CanvasText;
+    --muted: CanvasText;
+    --accent: Highlight;
+    --system-blue: Highlight;
+    --system-green: CanvasText;
+    --system-red: CanvasText;
+    --on-accent: HighlightText;
+    --selection: Canvas;
+    --shadow: transparent;
+    --graph-bg: Canvas;
+    --graph-edge: CanvasText;
+    --graph-edge-dim: CanvasText;
+    --graph-file: CanvasText;
+    --graph-changed: CanvasText;
+  }
+  /* SVG icons and arrowheads use the system colors above and retain their shapes. */
+  .rg-svg { forced-color-adjust: none; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 0; }
+button, input, select { font: inherit; color: inherit; }
+button, select, summary { cursor: pointer; }
+a { color: var(--accent); }
+button, input, select {
+  border: 1px solid var(--strong-border);
+  border-radius: 8px;
+  background: var(--raised);
+}
+button { padding: .45rem .75rem; font-size: var(--control-size); font-weight: 500; line-height: 1.35; }
+button:hover { border-color: var(--accent); background: var(--selection); }
+button[aria-pressed="true"] { border-color: var(--accent); background: var(--selection); color: var(--ink); }
+button:disabled { cursor: default; color: var(--muted); }
+:where(a, button, input, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.skip { position: absolute; inset: .5rem auto auto .5rem; transform: translateY(-180%); z-index: 10; }
+.skip:focus { transform: none; background: var(--ink); color: var(--page); padding: .5rem .85rem; border-radius: 4px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.masthead { border-bottom: 1px solid var(--soft-rule); background: var(--panel); }
+.masthead-inner, .run, .review-window {
+  max-width: 106rem;
+  margin-inline: auto;
+  width: calc(100% - 2 * var(--gutter));
+}
+.masthead-inner {
+  display: flex; align-items: center; gap: 1.15rem; min-height: 3.5rem; padding-block: .55rem;
+}
+.brand { color: var(--ink); font-size: 1rem; font-weight: 600; letter-spacing: -.022em; white-space: nowrap; }
+#snapshot {
+  min-width: 0; border-left: 1px solid var(--rule); padding-left: 1.1rem;
+  color: var(--muted); font-size: var(--caption-size); overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+#exportReport { flex-shrink: 0; margin-left: auto; }
+.run { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding-block: clamp(1.4rem, 2.45vw, 2.65rem); }
+.run-heading { min-width: 0; }
+h1, h2, h3, h4, p, ul, dl, dd { margin: 0; }
+h1 { font-size: clamp(1.9rem, 3.25vw, 3.2rem); font-weight: 600; line-height: 1.08; letter-spacing: -.042em; overflow-wrap: anywhere; }
+#freshness { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .6rem; margin-top: .55rem; color: var(--muted); font-size: .83rem; }
+#freshness span + span::before { content: "·"; margin-right: .6rem; color: var(--muted); }
+#runMetrics { display: flex; gap: clamp(1rem, 2.35vw, 2.8rem); flex-shrink: 0; }
+#runMetrics > div { display: flex; align-items: flex-start; flex-direction: column-reverse; gap: .18rem; }
+#runMetrics dt { color: var(--muted); font-size: var(--caption-size); }
+#runMetrics dd { color: var(--ink); font-size: clamp(1.25rem, 1.75vw, 1.75rem); line-height: 1.08; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.review-window {
+  border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel);
+  margin-bottom: var(--gutter);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--shadow) 15%, transparent), 0 12px 35px color-mix(in srgb, var(--shadow) 15%, transparent);
+}
+.viewbar {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem;
+  padding: .65rem var(--panel-space); border-bottom: 1px solid var(--rule);
+}
+.panel-shortcuts, .back-to-view { display: none; }
+.limits-disclosure { position: relative; flex: none; color: var(--muted); font-size: .78rem; }
+.limits-disclosure summary { display: flex; align-items: center; gap: .42rem; min-height: 2rem; padding: .2rem .1rem; list-style: none; }
+.limits-disclosure summary::-webkit-details-marker { display: none; }
+.limits-disclosure summary::before { content: ""; width: .44rem; height: .44rem; border: 1px solid var(--graph-changed); border-radius: 50%; }
+.limits-disclosure summary::after { content: ""; width: .35rem; height: .35rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-1px) rotate(45deg); }
+.limits-disclosure[open] summary::after { transform: translateY(1px) rotate(225deg); }
+#limits { position: absolute; z-index: 5; right: 0; width: min(29rem, calc(100vw - 2 * var(--gutter))); max-height: 55vh; overflow: auto; margin-top: .45rem; padding: .85rem 1.2rem .85rem 2rem; border: 1px solid var(--strong-border); border-radius: 8px; color: var(--secondary); background: var(--raised); box-shadow: 0 14px 32px var(--shadow); }
+#limits li + li { margin-top: .4rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .limits-disclosure summary::after { transition: transform 180ms ease-out; }
+  @supports selector(::details-content) and (transition-behavior: allow-discrete) {
+    .limits-disclosure { z-index: 5; }
+    .limits-disclosure::details-content {
+      opacity: 0;
+      /* Keep native content painted until the closing transition finishes. */
+      transition: opacity 180ms ease-out, content-visibility 180ms allow-discrete;
+    }
+    .limits-disclosure[open]::details-content { opacity: 1; }
+    #limits { transform: translateY(-.25rem); transition: transform 180ms ease-out; }
+    .limits-disclosure[open] #limits { transform: none; }
+    .limits-disclosure:not([open]) #limits { pointer-events: none; }
+    @media (max-width: 740px) {
+      @supports (interpolate-size: allow-keywords) {
+        .limits-disclosure::details-content {
+          interpolate-size: allow-keywords; block-size: 0; overflow: clip;
+          transition: block-size 180ms ease-out, opacity 180ms ease-out, content-visibility 180ms allow-discrete;
+        }
+        .limits-disclosure[open]::details-content { block-size: auto; }
+      }
+    }
+  }
+}
+#workspace {
+  display: grid; grid-template-areas: "browse graph inspect";
+  grid-template-columns: clamp(11rem, 16.5vw, 16.25rem) minmax(0, 1fr) clamp(14.25rem, 20.25vw, 20rem);
+  align-items: stretch; min-width: 0;
+}
+#workspace:focus { outline: none; }
+.sidebar, .content, .detail { min-width: 0; }
+.content { grid-area: graph; }
+.sidebar { grid-area: browse; background: var(--rail); border-right: 1px solid var(--soft-rule); border-bottom-left-radius: calc(var(--radius) - 1px); }
+.detail { grid-area: inspect; border-left: 1px solid var(--soft-rule); }
+.panel-heading { padding: 1.15rem var(--panel-space) .85rem; }
+h2 { font-size: 1rem; font-weight: 600; line-height: 1.35; letter-spacing: -.015em; }
+.sidebar-heading, .detail-heading { display: flex; align-items: center; gap: .5rem; }
+.panel-icon, .search-block svg, .entry-icon { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.panel-icon { color: var(--muted); width: 1.12rem; height: 1.12rem; flex: none; }
+.check-status::before {
+  content: "";
+  display: inline-block;
+  width: .5em;
+  height: .5em;
+  margin-inline: .15em .45em;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.check-status[data-status="passed"]::before { background: var(--system-green); }
+.check-status[data-status="failed"]::before { background: var(--system-red); }
+.check-status[data-status="blocked"]::before { background: var(--graph-changed); }
+.view-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .55rem 1rem; padding: 1.25rem var(--panel-space) 1.15rem; }
+.view-intro { min-width: 0; }
+.view-heading h2 { font-size: clamp(1.35rem, 1.65vw, 1.85rem); line-height: 1.2; letter-spacing: -.028em; overflow-wrap: anywhere; }
+#caption { margin-top: .24rem; color: var(--muted); font-size: .84rem; }
+.search-block { position: relative; margin-inline: var(--panel-space); }
+.search-block svg { position: absolute; left: .7rem; top: 50%; transform: translateY(-50%); width: 1rem; height: 1rem; color: var(--muted); pointer-events: none; }
+input, select { display: block; min-width: 0; width: 100%; min-height: 2.25rem; padding: .38rem .65rem; background: var(--input); color: var(--ink); font-size: var(--control-size); }
+input::placeholder { color: var(--muted); }
+.search-block input { border-color: var(--rule); background: var(--panel); padding-left: 2.05rem; }
+.filter-fields { display: grid; gap: .7rem; padding: .85rem var(--panel-space) 1.2rem; }
+label:not(.sr-only) { display: block; color: var(--secondary); font-size: var(--caption-size); font-weight: 500; margin-bottom: .25rem; }
+#count { margin-inline: var(--panel-space); padding-block: .8rem .4rem; border-top: 1px solid var(--soft-rule); color: var(--muted); font-size: var(--caption-size); }
+#items { padding: .15rem .55rem 1rem; max-height: min(62vh, 45rem); overflow: auto; }
+.item { text-align: left; overflow-wrap: anywhere; }
+#items .item {
+  display: grid; align-items: center; column-gap: .55rem; grid-template-columns: 1.25rem minmax(0, 1fr);
+  width: 100%; min-height: 2.8rem; padding: .45rem .65rem; color: var(--ink);
+  text-align: left; border: 1px solid transparent; border-radius: 8px; background: transparent;
+}
+.entry-icon { display: block; width: 1.1rem; height: 1.1rem; color: var(--node-tone, var(--muted)); }
+#items .entry-icon { grid-row: span 2; justify-self: center; }
+.entry-name { font-size: .855rem; font-weight: 500; line-height: 1.35; }
+#items .item small { grid-column: 2; color: var(--muted); font: normal var(--caption-size)/1.35 var(--sans); }
+#items .item:hover { background: var(--raised); }
+#items .item[aria-pressed="true"] { background: var(--selection); color: var(--accent); }
+#canvas { min-height: 13rem; overflow: auto; padding: var(--panel-space); border-block: 1px solid var(--soft-rule); background: var(--panel); }
+#canvas:has(.rg-viewport) { padding: 0; }
+/* Back follows inspection history; the path stays anchored to the repository hierarchy. */
+.view-heading:has(#graphNavigation:not(:empty)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: .65rem;
+  padding-block-start: .75rem;
+}
+#graphNavigation {
+  --nav-target: 1.9rem;
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--rail);
+  box-shadow: inset 0 0 0 1px var(--soft-rule);
+  color: var(--secondary);
+  font: 500 .81rem/1.25 var(--sans);
+}
+#graphNavigation:empty, #controls:has(#graphTools:empty) { display: none; }
+#graphNavigation .graph-back, #graphNavigation .graph-crumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--nav-target);
+  min-width: 0;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 .45rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+#graphNavigation .graph-back { flex: 0 0 var(--nav-target); padding: 0; }
+.graph-back::before, .graph-crumbs li + li::before {
+  content: "";
+  flex: none;
+  width: .36rem;
+  height: .36rem;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+}
+.graph-back::before { width: .45rem; height: .45rem; transform: translateX(.1rem) rotate(-135deg); }
+#graphNavigation .graph-back:disabled { opacity: .4; }
+.graph-crumbs {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0 .2rem 0 0;
+  list-style: none;
+}
+.graph-crumbs::before {
+  content: "";
+  flex: none;
+  width: 1px;
+  height: .85rem;
+  margin-inline: .1rem .2rem;
+  background: var(--rule);
+}
+.graph-crumbs li { display: flex; align-items: center; min-width: 0; max-width: 24em; }
+.graph-crumbs li:first-child { flex: none; }
+.graph-crumbs li:not(:first-child):not(:last-child) { min-width: min(5.9em, 30%); }
+.graph-crumbs li + li::before {
+  width: .28rem; height: .28rem; margin-inline: .14rem;
+  border-width: 1px 1px 0 0; transform: rotate(45deg); color: var(--muted);
+}
+#graphNavigation .entry-icon {
+  order: -1;
+  flex: none;
+  width: .98rem;
+  height: .98rem;
+  margin-inline-end: .36rem;
+  color: var(--accent);
+}
+.graph-crumb-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#graphNavigation .graph-crumb[aria-current] { color: var(--ink); font-weight: 600; }
+#graphNavigation button:enabled:hover { background: var(--panel); color: var(--accent); box-shadow: 0 1px 3px var(--soft-rule); }
+#graphNavigation button:enabled:active { background: var(--selection); color: var(--accent); box-shadow: none; }
+#graphNavigation button:focus-visible { outline-offset: -2px; }
+#controls button { overflow-wrap: anywhere; max-width: 100%; }
+@media (max-width: 480px) {
+  #graphNavigation { --nav-target: 2.75rem; }
+  #graphNavigation .graph-crumb { padding-inline: .35rem; }
+  .graph-crumbs li + li::before { margin-inline: .07rem; }
+}
+@media (max-width: 360px) {
+  .graph-crumbs:has(li:nth-child(3)) li:first-child .graph-crumb { width: var(--nav-target); }
+  .graph-crumbs:has(li:nth-child(3)) li:first-child .graph-crumb-name {
+    position: absolute; width: 1px; height: 1px; clip-path: inset(50%);
+  }
+  #graphNavigation .graph-crumbs:has(li:nth-child(3)) .entry-icon { margin-inline-end: 0; }
+  #graphNavigation .graph-crumbs li + li .graph-crumb { padding-inline: .14rem; }
+  .graph-crumbs li:not(:first-child):not(:last-child) { flex-shrink: 3; }
+}
+@media (forced-colors: active) {
+  #graphNavigation { outline: 1px solid ButtonText; }
+  #graphNavigation button { color: ButtonText; }
+  #graphNavigation .graph-back:disabled { color: GrayText; opacity: 1; }
+}
+#graphLegend { display: none; flex-wrap: wrap; align-items: center; gap: .35rem 1.05rem; padding: .65rem var(--panel-space); color: var(--muted); font-size: .73rem; }
+.content:has(.rg-svg) #graphLegend { display: flex; }
+#graphLegend [data-tone] { display: inline-flex; align-items: center; gap: .38rem; }
+#graphLegend [data-tone]::before { content: ""; width: .47rem; height: .47rem; border-radius: 50%; background: var(--node-tone); }
+[data-tone="file"] { --node-tone: var(--graph-file); }
+[data-tone="symbol"] { --node-tone: var(--graph-symbol); }
+[data-tone="changed"] { --node-tone: var(--graph-changed); }
+[data-tone="external"] { --node-tone: var(--graph-external); }
+.rg-viewport { position: relative; isolation: isolate; min-width: 0; max-width: 100%; overflow: auto; overscroll-behavior-inline: contain; background: var(--graph-bg); }
+.rg-svg { display: block; margin-inline: auto; color: var(--ink); }
+.rg-node[role="button"] { cursor: pointer; outline: 0; }
+.rg-node:focus-visible .rg-focus-ring { stroke: var(--accent); stroke-width: 2; opacity: 1; }
+.rg-zoom { display: flex; position: absolute; z-index: 2; right: .7rem; top: .7rem; gap: 1px; padding: .22rem; border: 1px solid var(--rule); border-radius: 8px; color: var(--secondary); background: var(--panel); }
+.rg-zoom button { min-width: 2rem; min-height: 2rem; padding: .2rem .45rem; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--secondary); }
+.rg-zoom button:hover { border-color: var(--strong-border); background: var(--selection); color: var(--ink); }
+#canvas:has(.rg-svg) > p { margin: .45rem var(--panel-space); }
+#controls { padding: 1rem var(--panel-space); border-top: 1px solid var(--soft-rule); background: var(--panel); }
+.neighbor-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem 1rem; padding-bottom: .85rem; margin-bottom: .95rem; border-bottom: 1px solid var(--soft-rule); }
+.neighbor-tools p { color: var(--secondary); font-size: var(--caption-size); }
+#moreNeighbors, #groupMap { min-height: 2.1rem; padding: .3rem .7rem; background: var(--raised); border-color: var(--rule); color: var(--secondary); font-size: .81rem; }
+#moreNeighbors { display: inline-flex; align-items: center; gap: .35rem; }
+#moreNeighbors span { font-size: 1.1em; line-height: 1; }
+#moreNeighbors:hover, #groupMap:hover { border-color: var(--strong-border); color: var(--ink); }
+#groupMap[aria-pressed="true"] { background: var(--selection); color: var(--accent); border-color: var(--accent); }
+.path-form { display: grid; gap: .65rem; min-width: 0; }
+#pathTitle { margin: 0; color: var(--ink); font: 600 .98rem/1.3 var(--sans); letter-spacing: -.015em; }
+.path-origin { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .6rem; overflow-wrap: anywhere; color: var(--muted); font-size: var(--caption-size); }
+.path-origin, .path-destination { position: relative; padding-inline-start: 1rem; }
+.path-origin::before, .path-destination::before {
+  content: ""; position: absolute; inset-inline-start: 1px; top: .55rem;
+  width: 7px; height: 7px; box-sizing: border-box; transform: translateY(-50%);
+}
+.path-origin::before { border: 1.5px solid var(--muted); border-radius: 50%; }
+.path-origin::after {
+  content: ""; position: absolute; inset-inline-start: 4px; top: calc(.55rem + 4px);
+  bottom: calc(-1.2rem + 4px); border-inline-start: 1px solid var(--strong-border);
+}
+.path-destination::before { border-radius: 2px; border: 1px solid var(--secondary); background: var(--secondary); }
+.path-destination:focus-within::before { border-color: var(--accent); background: var(--accent); }
+.path-origin strong { color: var(--ink); font-weight: 550; }
+#pathOriginId { user-select: all; font: .72rem/1.45 var(--mono); }
+.path-destination { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem .55rem; }
+.path-destination label { grid-column: 1 / -1; margin: 0; color: var(--secondary); font-size: var(--caption-size); }
+#pathTarget, #findPath { min-height: 2.4rem; }
+#pathTarget { width: 100%; background: var(--input); }
+#pathTarget[aria-invalid="true"] { border-color: var(--system-red); }
+#findPath { padding-inline: 1rem; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+#findPath:hover { background: color-mix(in srgb, var(--accent) 86%, var(--ink)); }
+#pathFeedback { color: var(--secondary); font-size: .82rem; overflow-wrap: anywhere; }
+#pathFeedback:not(:empty) { margin-top: .55rem; }
+@media (max-width: 480px) {
+  #pathTarget, #findPath, #moreNeighbors, #groupMap { min-height: 44px; }
+  #findPath { padding-inline: .75rem; }
+}
+@media (forced-colors: active) {
+  #findPath { border-color: ButtonText; }
+  #groupMap[aria-pressed="true"] { outline: 1px solid Highlight; }
+}
+#detail { padding: .2rem var(--panel-space) var(--panel-space); max-height: max(28rem, 73vh); overflow: auto; }
+.inspected-node { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); align-items: center; column-gap: .7rem; padding: .5rem 0 1rem; border-bottom: 1px solid var(--soft-rule); }
+.inspected-node .entry-icon { grid-row: span 2; width: 2.25rem; height: 2.25rem; padding: .48rem; border-radius: .6rem; color: var(--accent); background: var(--selection); }
+#detail .inspected-kind { margin: 0; font-size: var(--caption-size); color: var(--muted); }
+#detail .inspected-node h3 { margin: 0; font-size: 1.05rem; font-weight: 600; letter-spacing: -.015em; }
+#detail .inspected-location { grid-column: 1 / -1; margin: .6rem 0 0; font: .77rem/1.5 var(--mono); color: var(--muted); }
+#detail:focus-visible { outline-offset: 0; }
+#detail:empty { display: none; }
+body:is([data-view="structure"], [data-view="impact"]) #detail > dl {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(2ch, auto); align-items: baseline;
+  gap: .45rem .65rem; margin: .95rem 0 0; padding: .9rem 0 .2rem;
+  border: 0; border-top: 1px solid var(--soft-rule); border-radius: 0; background: transparent;
+}
+body:is([data-view="structure"], [data-view="impact"]) #detail > dl dt { margin: 0; font-size: var(--caption-size); font-weight: 400; }
+body:is([data-view="structure"], [data-view="impact"]) #detail > dl dd { text-align: end; font-size: .84rem; font-variant-numeric: tabular-nums; }
+#detail > .item { padding-left: .55rem; }
+#detail > .item:hover { background: var(--raised); }
+#detail h3, #canvas h3 { margin-top: 1.1rem; font-size: .94rem; font-weight: 640; line-height: 1.35; letter-spacing: -.02em; overflow-wrap: anywhere; }
+#canvas > :first-child { margin-top: 0; }
+#canvas > button + button { margin-left: .35rem; }
+#detail p, #detail dd, #canvas p, #canvas dd, #canvas li { overflow-wrap: anywhere; color: var(--secondary); font-size: .87rem; }
+#detail p, #canvas p { margin-block: .35rem; }
+#detail dl, #canvas dl { display: grid; gap: .14rem .85rem; margin-block: .7rem; }
+#detail dt, #canvas dt { margin: .32rem 0 0; color: var(--muted); font-size: .73rem; font-weight: 600; }
+#canvas dl { grid-template-columns: minmax(7rem, .6fr) minmax(0, 2fr); row-gap: .55rem; }
+#canvas dt { margin: .08rem 0 0; }
+#detail > dl:first-child { background: var(--input); border: 1px solid var(--soft-rule); border-radius: 7px; padding: .55rem .7rem .7rem; }
+#detail .meta, #canvas .meta { color: var(--muted); font: .72rem/1.55 var(--mono); overflow-wrap: anywhere; }
+pre { max-width: 100%; max-height: 35rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin-block: .55rem .85rem; border: 1px solid var(--rule); border-radius: 6px; padding: .7rem; color: var(--ink); background: var(--input); font: .76rem/1.65 var(--mono); }
+#canvas ul { padding-inline-start: 1.25rem; margin-block: .6rem .85rem; }
+#canvas li + li { margin-top: .24rem; }
+.note { border-left: 2px solid var(--graph-changed); padding-inline-start: .65rem; }
+noscript { display: block; padding: var(--gutter); }
+@media (max-width: 1099px) {
+  #workspace { grid-template-areas: "browse graph" "browse inspect"; grid-template-columns: clamp(12rem, 22vw, 15rem) minmax(0, 1fr); }
+  .detail { border-left: 0; border-top: 1px solid var(--soft-rule); }
+  #detail { max-height: 36rem; }
+  .panel-shortcuts { display: flex; margin-left: auto; gap: .8rem; }
+  .panel-shortcuts a, .back-to-view { color: var(--accent); font-size: var(--caption-size); text-decoration: none; }
+  .panel-shortcuts a:hover, .back-to-view:hover { text-decoration: underline; }
+  .panel-shortcuts a[href="#browse"] { display: none; }
+  .detail-heading .back-to-view { display: block; margin-inline-start: auto; }
+  #browse, #detailTitle, #viewTitle { scroll-margin-top: 1rem; }
+}
+@media (max-width: 740px) {
+  :root { --gutter: .7rem; --panel-space: 1rem; --radius: 14px; }
+  .masthead-inner { gap: .2rem .7rem; min-height: 3rem; flex-wrap: wrap; }
+  .brand { font-size: .95rem; }
+  #snapshot { flex: 0 0 100%; order: 1; border: 0; padding: 0; font-size: .74rem; }
+  .run { flex-wrap: wrap; align-items: flex-start; gap: 1rem; padding-block: 1.4rem; }
+  #freshness { gap: .1rem .4rem; font-size: var(--caption-size); }
+  #freshness span + span::before { margin-right: .4rem; }
+  #runMetrics { max-width: 100%; gap: .4rem .9rem; flex-wrap: wrap; }
+  #runMetrics > div { flex-direction: row-reverse; align-items: baseline; gap: .3rem; }
+  #runMetrics dd { font-size: 1rem; }
+  #runMetrics dt { font-size: .74rem; text-transform: lowercase; }
+  .viewbar { flex-wrap: wrap; align-items: flex-start; gap: .15rem .6rem; padding: .5rem .65rem; }
+  .limits-disclosure { font-size: .75rem; }
+  .panel-shortcuts { margin-left: 0; }
+  .panel-shortcuts a, .back-to-view { padding-block: .4rem; }
+  .panel-shortcuts a[href="#browse"] { display: inline; }
+  .sidebar-heading .back-to-view { display: block; margin-inline-start: auto; }
+  .viewbar .limits-disclosure { margin-inline-start: auto; }
+  #limits { position: static; margin: .15rem 0 .5rem; width: min(28rem, calc(100vw - 3rem)); }
+  @supports selector(::details-content) {
+    /* The list takes up height below its trigger without widening its toolbar item. */
+    .limits-disclosure::details-content { contain: inline-size; overflow: visible clip; }
+    #limits { position: relative; inset-inline-start: 100%; translate: -100% 0; }
+  }
+  #workspace { grid-template-areas: "graph" "browse" "inspect"; grid-template-columns: minmax(0, 1fr); }
+  .sidebar { border-radius: 0; border-right: 0; border-top: 1px solid var(--soft-rule); }
+  .view-heading { padding-block: 1rem; }
+  .filter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  input, select { font-size: 1rem; }
+  #items { max-height: 17rem; }
+  #detail { max-height: none; }
+  #canvas dl { grid-template-columns: minmax(5rem, .7fr) minmax(0, 1.6fr); }
+}
+@media (max-width: 480px) {
+  .rg-shell { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .rg-zoom { position: static; justify-self: end; margin: .4rem .65rem; }
+  .rg-zoom button { min-width: 44px; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
+
+.rg-shell { position: relative; }
+.rg-shell .rg-viewport { background: var(--graph-bg); overflow: auto; overscroll-behavior: contain; }
+.rg-viewport[data-panning] { cursor: grabbing; user-select: none; }
+.rg-svg { display: block; max-width: none; }
+.rg-card { fill: var(--panel); stroke: var(--rule); stroke-width: 1; }
+.rg-node { --tile-icon: var(--node-tone, var(--secondary)); }
+.rg-node:hover .rg-card { stroke: var(--strong-border); }
+.rg-node .rg-label, .rg-node .rg-subtitle {
+  font-family: var(--sans, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+  text-anchor: start; pointer-events: none;
+}
+.rg-label { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.rg-subtitle { fill: var(--muted); font-size: 11.5px; font-weight: 400; }
+.rg-glyph { color: var(--tile-icon); pointer-events: none; }
+.rg-glyph path { stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.rg-icon-line { fill: none; }
+.rg-icon-body { fill: currentColor; }
+.rg-glyph .rg-icon-fold { fill: color-mix(in srgb,currentColor 48%,var(--panel)); stroke: none; }
+.rg-glyph .rg-icon-ink { fill: none; stroke: var(--panel); stroke-width: 1.4; }
+.rg-glyph .rg-folder-face { fill: color-mix(in srgb,currentColor 72%,var(--panel)); stroke: none; }
+.rg-glyph .rg-function-mark { fill: currentColor; stroke: none; }
+.rg-node[data-active="true"] {
+  --rg-fill: var(--accent);
+  --rg-border: var(--accent);
+  --rg-ink: var(--on-accent);
+  --rg-caption: var(--on-accent);
+  --rg-glyph: var(--on-accent);
+}
+.rg-node[data-active="true"] .rg-card { fill: var(--rg-fill); stroke: var(--rg-border); }
+.rg-node[data-active="true"] .rg-glyph { color: var(--rg-glyph); }
+.rg-node[data-active="true"] .rg-icon-ink { stroke: var(--rg-fill); }
+.rg-node[data-active="true"] .rg-icon-fold { fill: color-mix(in srgb,currentColor 50%,var(--rg-fill)); }
+.rg-node[data-active="true"] .rg-folder-face { fill: color-mix(in srgb,currentColor 75%,var(--rg-fill)); }
+.rg-node[data-active="true"] .rg-label { fill: var(--rg-ink); font-size: 14px; }
+.rg-node[data-active="true"] .rg-subtitle { fill: var(--rg-caption); }
+.rg-node[data-art="portrait"] .rg-label { font-size: 18px; font-weight: 640; }
+.rg-node[data-art="wide"] .rg-label { font-size: 16px; }
+.rg-node[data-art="portrait"] .rg-subtitle, .rg-node[data-art="wide"] .rg-subtitle { font-size: 12px; }
+.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-card { fill: var(--selection); stroke: var(--accent); }
+.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-label { fill: var(--ink); }
+.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-subtitle { fill: var(--secondary); }
+.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-glyph { color: var(--accent); }
+.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-icon-ink { stroke: var(--panel); }
+.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-icon-fold { fill: var(--selection); }
+.rg-focus-ring { opacity: 0; fill: none; stroke: var(--accent); stroke-width: 2; }
+.rg-node:focus-visible .rg-focus-ring { opacity: 1; }
+.rg-edge { stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-color-scheme: dark) and (forced-colors: none) {
+  .rg-node[data-active="false"] .rg-card { fill: var(--graph-card, var(--panel)); }
+  .rg-node[data-active="false"] .rg-icon-ink { stroke: var(--graph-card, var(--panel)); }
+  .rg-svg:not([data-mode="overview"]) .rg-node[data-active="true"] {
+    --rg-fill: var(--graph-active-surface, var(--accent));
+    --rg-border: var(--graph-active-border, var(--accent));
+    --rg-ink: var(--graph-active-ink, var(--on-accent));
+    --rg-caption: color-mix(in srgb, var(--rg-ink) 85%, var(--rg-fill));
+    --rg-glyph: var(--graph-active-glyph, var(--on-accent));
+  }
+}
+@media (forced-colors: active) {
+  .rg-card { fill: Canvas; stroke: CanvasText; }
+  .rg-node[data-active="true"] .rg-card { fill: Highlight; stroke: Highlight; }
+  .rg-node[data-active="true"] .rg-label, .rg-node[data-active="true"] .rg-subtitle { fill: HighlightText; }
+  .rg-node[data-active="true"] .rg-glyph { color: HighlightText; }
+  .rg-glyph .rg-icon-body { fill: currentColor; }
+  .rg-glyph .rg-icon-ink { stroke: Canvas; }
+  .rg-glyph .rg-icon-fold { fill: Canvas; }
+  .rg-node[data-active="true"] .rg-icon-ink { stroke: Highlight; }
+}
+
+#views { min-width: 0; max-width: 100%; }
+#viewTabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--soft-rule);
+  border-radius: 11px;
+  background: var(--rail);
+}
+#viewTabs button {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 2.15rem;
+  padding: .3rem clamp(.55rem, 1.3vw, 1.15rem) .42rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .84rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+#viewTabs button:hover { color: var(--ink); background: var(--raised); }
+#viewTabs button[aria-selected="true"] { color: var(--accent); background: var(--selection); }
+#viewTabs button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 3px;
+  margin-inline: auto;
+  width: 1.1rem;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0;
+  transform: translateY(2px);
+}
+#viewTabs button[aria-selected="true"]::after { opacity: 1; transform: translateY(0); }
+#viewTabs button:focus-visible { outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) {
+  #viewTabs button { transition: color 120ms ease-out, background-color 160ms ease-out; }
+  #viewTabs button::after { transition: opacity 140ms ease-out, transform 160ms ease-out; }
+}
+@media (max-width: 480px) {
+  #views { flex: 0 1 100%; }
+  #viewTabs button { padding-inline: .28rem; font-size: .81rem; }
+}
+@media (forced-colors: active) {
+  #viewTabs button[aria-selected="true"]::after { background: Highlight; forced-color-adjust: none; }
+}
+
+.source-index { min-width: 0; margin-block: .9rem 1.2rem; }
+.source-heading { display: flex; align-items: baseline; gap: .45rem; margin-block-end: .4rem; }
+#detail .source-heading h3 { margin: 0; color: var(--ink); font: 600 .83rem/1.4 var(--sans); }
+.source-count { color: var(--muted); font: .72rem/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.source-rows { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--rule); }
+.source-rows > li { min-width: 0; margin: 0; border-block-end: 1px solid var(--rule); }
+.source-summary {
+  display: grid; grid-template-columns: minmax(0, 1fr) .65rem; align-content: center; gap: .16rem .7rem;
+  min-height: 44px; padding: .56rem .35rem; border-radius: .2rem; cursor: pointer; list-style: none;
+}
+.source-summary::-webkit-details-marker { display: none; }
+.source-summary::after {
+  content: ""; grid-column: 2; grid-row: 1 / span 2; place-self: center;
+  width: .38rem; height: .38rem; border: solid var(--muted); border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg); transition: transform 120ms ease-out;
+}
+.source-record[open] > .source-summary::after { transform: rotate(135deg); border-color: var(--accent); }
+.source-title, .source-context { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+.source-title { color: var(--ink); font: 600 .83rem/1.4 var(--sans); }
+.source-context { color: var(--secondary); font: .7rem/1.45 var(--mono); }
+.source-body { padding: 0 .35rem .65rem; }
+#detail .source-description, #detail .source-empty { margin: 0 0 .45rem; color: var(--secondary); font-size: .77rem; }
+#detail .source-excerpt {
+  margin: 0; max-height: 14rem; border: 0; border-inline-start: 2px solid var(--accent);
+  border-radius: 0 .28rem .28rem 0; padding: .55rem .65rem; color: var(--ink); background: var(--input);
+  font: .74rem/1.6 var(--mono); tab-size: 4; white-space: pre; overflow: auto;
+}
+.source-excerpt code { font: inherit; color: inherit; }
+.source-provenance { margin-block-start: .4rem; }
+.source-provenance > summary, .source-more > summary {
+  min-height: 1.85rem; padding: .35rem .15rem; cursor: pointer; overflow-wrap: anywhere; color: var(--accent);
+  font: 550 .76rem/1.45 var(--sans);
+}
+.source-more > summary { min-height: 44px; padding-block: .8rem; }
+#detail .source-facts { display: block; margin: .3rem 0 .2rem; }
+#detail .source-facts dt { margin: .45rem 0 0; font: 600 .7rem/1.4 var(--sans); color: var(--secondary); }
+#detail .source-facts dd { margin: .05rem 0 0; color: var(--ink); font: .7rem/1.5 var(--mono); overflow-wrap: anywhere; }
+.source-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .45rem .65rem; }
+.source-actions button { min-height: 2rem; font-size: .75rem; }
+.source-body > .source-rows { margin-inline-start: .5rem; }
+.source-index :is(summary, pre):focus-visible {
+  outline: 2px solid var(--accent); outline-offset: -2px;
+}
+@media (hover: hover) {
+  .source-summary:hover { background: var(--raised); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .source-summary::after { transition: none; }
+}
+@media (forced-colors: active) {
+  .source-summary::after, .source-record[open] > .source-summary::after, #detail .source-excerpt { border-color: CanvasText; }
+  .source-index :is(summary, pre):focus-visible { outline-color: Highlight; }
+}
+
+.filter-native[hidden], .filter-menu[hidden] { display: none; }
+
+.filter-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+  width: 100%; min-width: 0; min-height: 2.25rem; padding: .45rem .7rem;
+  border: 1px solid var(--strong-border); border-radius: 7px; background: var(--input);
+  color: var(--ink); text-align: start; font-size: var(--control-size);
+}
+.filter-trigger > span, .filter-menu [role="option"] > span {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.filter-trigger::after {
+  content: ""; width: 0; height: 0; flex: none;
+  border-inline: .25rem solid transparent; border-top: .32rem solid currentColor;
+  color: var(--muted);
+}
+.filter-trigger[aria-expanded="true"] { border-color: var(--accent); }
+.filter-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.filter-menu {
+  position: fixed; z-index: 20; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+  list-style: none; margin: 0; padding: .25rem; border: 1px solid var(--strong-border);
+  border-radius: 8px; background: var(--raised); color: var(--ink);
+  box-shadow: 0 .35rem 1.2rem var(--shadow); font-size: var(--control-size);
+}
+.filter-menu [role="option"] {
+  display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+  min-height: 2.15rem; padding: .4rem .55rem; border-radius: 4px; cursor: pointer;
+}
+.filter-menu [aria-selected="true"] { font-weight: 600; }
+.filter-menu [aria-selected="true"]::after {
+  content: ""; width: .55rem; height: .32rem; flex: none; margin-inline-end: .1rem;
+  border-inline-start: 2px solid currentColor; border-block-end: 2px solid currentColor; transform: rotate(-45deg);
+}
+.filter-menu [data-active] { background: var(--selection); color: var(--ink); }
+.filter-menu [aria-disabled="true"] { color: var(--muted); cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  .filter-menu:not([hidden]) { animation: filter-panel-appear 125ms ease-out; }
+  .filter-menu[data-side="above"] { --filter-reveal: 3px; }
+  @keyframes filter-panel-appear {
+    from { opacity: .65; transform: translateY(var(--filter-reveal, -3px)); }
+    to { opacity: 1; transform: none; }
+  }
+}
+@media (pointer: coarse), (max-width: 480px) {
+  .filter-trigger, .filter-menu [role="option"] { min-height: 44px; }
+}
+@media (forced-colors: active) {
+  .filter-trigger, .filter-menu { color: ButtonText; border-color: ButtonText; background: Canvas; }
+  .filter-trigger::after { color: ButtonText; }
+  .filter-trigger:focus-visible { outline-color: Highlight; }
+  .filter-menu [data-active] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .filter-menu [aria-disabled="true"] { color: GrayText; }
+}
+
+#exportReport {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 2.15rem;
+  padding: .25rem .72rem .25rem .55rem;
+  border-color: var(--soft-rule);
+  border-radius: .65rem;
+  background: var(--inset);
+  color: var(--ink);
+  font-size: .8rem;
+  white-space: nowrap;
+}
+#exportReport:hover { border-color: var(--rule); background: var(--raised); }
+#exportReport:active { background: var(--selection); }
+.export-symbol {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.export-check { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+#exportReport[aria-busy="true"] .export-arrow { transform: translateY(2px); }
+#exportReport[data-state="sent"] .export-symbol { color: var(--accent); }
+#exportReport[data-state="sent"] .export-arrow { opacity: 0; }
+#exportReport[data-state="sent"] .export-check { opacity: 1; stroke-dashoffset: 0; }
+#exportReport[data-state="error"] { border-color: var(--graph-changed); }
+#exportReport[data-state="error"] + #exportStatus { position: static; clip-path: none; width: auto; height: auto; overflow: visible; white-space: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  .export-arrow { transition: opacity 90ms ease-out, transform 120ms ease-out; }
+  .export-check { transition: opacity 90ms ease-out; }
+  #exportReport[data-state="sent"] .export-check { transition: stroke-dashoffset 230ms ease-out, opacity 70ms linear; }
+}
+</style>
+</head>
+<body>
+<a href="#workspace" class="skip">Skip to results</a>
+<header>
+  <div class="masthead">
+    <div class="masthead-inner">
+      <span class="brand">Better Codebase</span>
+      <div id="snapshot"></div>
+      <button id="exportReport" type="button" title="Download report.html and report.json">
+        <svg class="export-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M3.5 15v4.5h17V15"/>
+          <path class="export-arrow" d="M12 3.5V14m-4-4 4 4 4-4"/>
+          <path class="export-check" pathLength="1" d="m6.5 10 3.5 3.5 7.5-8"/>
+        </svg>
+        Export ZIP
+      </button>
+      <span id="exportStatus" role="status" class="sr-only"></span>
+    </div>
+  </div>
+  <div class="run">
+    <div class="run-heading">
+      <h1 id="title">Review report</h1>
+      <p id="freshness"></p>
+    </div>
+    <dl id="runMetrics" aria-label="Snapshot metrics"></dl>
+  </div>
+</header>
+<main class="review-window">
+  <div class="viewbar">
+    <nav aria-label="Report views" id="views">
+      <div role="tablist" aria-label="Report views" id="viewTabs"></div>
+    </nav>
+    <nav class="panel-shortcuts" aria-label="Jump to panel">
+      <a href="#browse">Filters</a><a href="#detailTitle">Inspector</a>
+    </nav>
+    <details class="limits-disclosure">
+      <summary id="limitsLabel">Run limitations</summary>
+      <ul id="limits"></ul>
+    </details>
+  </div>
+<div id="workspace" role="tabpanel" aria-labelledby="view-tab-0" tabindex="-1">
+  <section class="content" aria-labelledby="viewTitle">
+    <div class="view-heading">
+      <nav id="graphNavigation" aria-label="Graph navigation"></nav>
+      <div class="view-intro">
+        <h2 id="viewTitle"></h2>
+        <p id="caption"></p>
+      </div>
+    </div>
+    <div id="canvas"></div>
+    <div id="graphLegend" aria-label="Graph color key" role="group"></div>
+    <div id="controls">
+      <div id="graphTools"></div>
+      <p id="pathFeedback" role="status" aria-atomic="true"></p>
+    </div>
+  </section>
+  <aside class="sidebar" aria-labelledby="browse">
+    <div class="panel-heading sidebar-heading">
+      <svg viewBox="0 0 20 20" aria-hidden="true" class="panel-icon"><path d="M2.5 6.5h15v9.7h-15zM2.5 6.5V4.2h5.3l2.1 2.3"/></svg>
+      <h2 id="browse" tabindex="-1">Navigator</h2>
+      <a class="back-to-view" href="#viewTitle">Back to view</a>
+    </div>
+    <div class="search-block">
+      <label for="search" class="sr-only">Search this view</label>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="4.9"/><path d="m12.2 12.2 4 4"/></svg>
+      <input id="search" type="search" placeholder="Search this view" autocomplete="off">
+    </div>
+    <div class="filter-fields">
+      <div><label for="group">Module</label><select id="group"></select></div>
+      <div><label for="filter" id="filterLabel">Relation</label><select id="filter"></select></div>
+    </div>
+    <p id="count" role="status"></p>
+    <div id="items"></div>
+  </aside>
+  <aside class="detail" aria-labelledby="detailTitle">
+    <div class="panel-heading detail-heading">
+      <svg viewBox="0 0 20 20" aria-hidden="true" class="panel-icon"><path d="M3 3.5h14v13H3zM10.8 3.5v13M5.4 7.4h2.8m-2.8 3.1h2.8"/></svg>
+      <h2 id="detailTitle" tabindex="-1">Inspection</h2>
+      <a class="back-to-view" href="#viewTitle">Back to view</a>
+    </div>
+    <div id="detail" tabindex="0" role="region" aria-labelledby="detailTitle"></div>
+  </aside>
+</div>
+</main>
+<noscript>Enable JavaScript for interactive inspection or open report.md.</noscript>
+<script type="application/json" id="data">{"schema_version":1,"tool_version":"0.2.0","snapshot":{"schema_version":1,"runtime_version":"0.2.0","root":"repo","head":"4c1bd367d6c1fd4befd7d51dc110b9b55ce376e1","base":"4c1bd367d6c1fd4befd7d51dc110b9b55ce376e1","branch":"refs/heads/master","overlay":"worktree","scope":["."],"exclude":[],"diff":true,"index":"c8f352351f344f5c63a3a5c312c78566821c98a11688f9a3e524d89e4cfcec3f","files":{"checkout.py":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","pricing.py":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","tests/test_pricing.py":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306"},"modes":{"checkout.py":"100644","pricing.py":"100644","tests/test_pricing.py":"100644"},"omitted":{},"changed":["pricing.py"],"selected":["pricing.py"],"id":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12"},"scope":["."],"depth":"quick","action":"review","coverage":{"testing":{"status":"reviewed","reason":"Read tests/test_pricing.py and exercised the external acceptance scripts through charge."},"architecture":{"status":"not_reviewed","reason":"Outside initial reconnaissance"},"maintainability":{"status":"not_reviewed","reason":"Outside initial reconnaissance"},"duplication":{"status":"not_reviewed","reason":"Outside initial reconnaissance"},"dependencies":{"status":"not_reviewed","reason":"Outside initial reconnaissance"},"performance":{"status":"not_reviewed","reason":"Outside initial reconnaissance"},"simplicity":{"status":"reviewed","reason":"pricing.py:1\u20138 and its only caller in checkout.py:5."}},"routing":{"testing":"Trace protected behavior and failure paths at pricing.py"},"conditions":{"created":"2026-12-02T19:01:19.053490+00:00","tools":[],"checks":[],"graph_mode":"auto"},"graph":{"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","status":"ready","nodes":[{"id":"checkout","label":"checkout.py","kind":"file","path":"checkout.py","line":1},{"id":"checkout_charge","label":"charge()","kind":"function","path":"checkout.py","line":4},{"id":"pricing","label":"pricing.py","kind":"file","path":"pricing.py","line":1},{"id":"pricing_total","label":"total()","kind":"function","path":"pricing.py","line":1},{"id":"pricing_validated_total","label":"_validated_total()","kind":"function","path":"pricing.py","line":5},{"id":"tests_test_pricing","label":"test_pricing.py","kind":"file","path":"tests/test_pricing.py","line":1},{"id":"tests_test_pricing_test_price","label":"test_price()","kind":"function","path":"tests/test_pricing.py","line":4},{"id":"py:unresolved:pricing_validated_total:calls:ValueError","label":"ValueError","kind":"unresolved","path":null,"line":null}],"edges":[{"source":"checkout","target":"checkout_charge","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"checkout.py","line":4,"location":"L4","fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"def charge(quantity):"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"pricing","target":"pricing_total","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"pricing.py","line":1,"location":"L1","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"def total(quantity):"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"pricing","target":"pricing_validated_total","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"pricing.py","line":5,"location":"L5","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"def _validated_total(quantity):"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"tests_test_pricing","target":"tests_test_pricing_test_price","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"tests/test_pricing.py","line":4,"location":"L4","fingerprint":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306","snippet":"def test_price():"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"checkout","target":"pricing","relation":"imports_from","origin":"static_resolution","resolution":"resolved","evidence":{"path":"checkout.py","line":1,"column":1,"location":"L1","fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"from pricing import total"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"checkout","target":"pricing_total","relation":"imports","origin":"static_resolution","resolution":"resolved","evidence":{"path":"checkout.py","line":1,"column":1,"location":"L1","fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"from pricing import total"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"checkout_charge","target":"pricing_total","relation":"calls","origin":"static_resolution","resolution":"possible","evidence":{"path":"checkout.py","line":5,"column":12,"location":"L5","fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"    return total(quantity)"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"pricing_total","target":"pricing_validated_total","relation":"calls","origin":"static_resolution","resolution":"possible","evidence":{"path":"pricing.py","line":2,"column":12,"location":"L2","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"    return _validated_total(quantity)"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"pricing_validated_total","target":"py:unresolved:pricing_validated_total:calls:ValueError","relation":"calls","origin":"static_resolution","resolution":"unresolved","evidence":{"path":"pricing.py","line":7,"column":15,"location":"L7","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"        raise ValueError(\"quantity must be positive\")"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"tests_test_pricing","target":"pricing","relation":"imports_from","origin":"static_resolution","resolution":"resolved","evidence":{"path":"tests/test_pricing.py","line":1,"column":1,"location":"L1","fingerprint":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306","snippet":"from pricing import total"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"tests_test_pricing","target":"pricing_total","relation":"imports","origin":"static_resolution","resolution":"resolved","evidence":{"path":"tests/test_pricing.py","line":1,"column":1,"location":"L1","fingerprint":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306","snippet":"from pricing import total"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"tests_test_pricing_test_price","target":"pricing_total","relation":"calls","origin":"static_resolution","resolution":"possible","evidence":{"path":"tests/test_pricing.py","line":5,"column":12,"location":"L5","fingerprint":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306","snippet":"    assert total(3) == 6"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"}],"changed":["pricing.py"],"limitations":["Structural candidates only. Dynamic calls, registrations, configuration and external consumers may be missing.","Calls are potential bindings. Shadowed names, alias chains and overloads need source confirmation.","A static test import, execution under coverage and an assertion of a requirement are separate observations."],"metrics":{"mode":"full rebuild","seconds":0.05367975000990555},"producer":"Better Codebase","extractor_version":"0.2.0","graph_id":"8398a89912117f7578e7bf405ac912d026ded95ea9789a69da4df4df061d0023","engine_revision":"367e7e453e6e15d530863ecfc52c7e4a44fd717a5efa5d0ddc00c3b4ac12a482","versions":{"Python":{"python":"3.13.7","extractor":"0.2.0","available":true}},"coverage":{"extracted_inputs":["checkout.py","pricing.py","tests/test_pricing.py"],"inventory_count":3,"inventory_only":[],"unparsed":[]},"cacheable":true},"impact":{"operation":"impact","status":"ready","snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","depth":2,"truncated":false,"limitations":["Structural candidates only. Dynamic calls, registrations, configuration and external consumers may be missing.","Calls are potential bindings. Shadowed names, alias chains and overloads need source confirmation.","A static test import, execution under coverage and an assertion of a requirement are separate observations."],"nodes":[{"id":"pricing","label":"pricing.py","kind":"file","path":"pricing.py","line":1},{"id":"pricing_total","label":"total()","kind":"function","path":"pricing.py","line":1},{"id":"pricing_validated_total","label":"_validated_total()","kind":"function","path":"pricing.py","line":5},{"id":"checkout","label":"checkout.py","kind":"file","path":"checkout.py","line":1},{"id":"tests_test_pricing","label":"test_pricing.py","kind":"file","path":"tests/test_pricing.py","line":1},{"id":"checkout_charge","label":"charge()","kind":"function","path":"checkout.py","line":4},{"id":"tests_test_pricing_test_price","label":"test_price()","kind":"function","path":"tests/test_pricing.py","line":4}],"edges":[{"source":"checkout","target":"pricing","relation":"imports_from","origin":"static_resolution","resolution":"resolved","evidence":{"path":"checkout.py","line":1,"column":1,"location":"L1","fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"from pricing import total"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"tests_test_pricing","target":"pricing","relation":"imports_from","origin":"static_resolution","resolution":"resolved","evidence":{"path":"tests/test_pricing.py","line":1,"column":1,"location":"L1","fingerprint":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306","snippet":"from pricing import total"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"pricing","target":"pricing_total","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"pricing.py","line":1,"location":"L1","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"def total(quantity):"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"checkout","target":"pricing_total","relation":"imports","origin":"static_resolution","resolution":"resolved","evidence":{"path":"checkout.py","line":1,"column":1,"location":"L1","fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"from pricing import total"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"checkout_charge","target":"pricing_total","relation":"calls","origin":"static_resolution","resolution":"possible","evidence":{"path":"checkout.py","line":5,"column":12,"location":"L5","fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"    return total(quantity)"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"tests_test_pricing","target":"pricing_total","relation":"imports","origin":"static_resolution","resolution":"resolved","evidence":{"path":"tests/test_pricing.py","line":1,"column":1,"location":"L1","fingerprint":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306","snippet":"from pricing import total"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"tests_test_pricing_test_price","target":"pricing_total","relation":"calls","origin":"static_resolution","resolution":"possible","evidence":{"path":"tests/test_pricing.py","line":5,"column":12,"location":"L5","fingerprint":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306","snippet":"    assert total(3) == 6"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"pricing","target":"pricing_validated_total","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"pricing.py","line":5,"location":"L5","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"def _validated_total(quantity):"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"pricing_total","target":"pricing_validated_total","relation":"calls","origin":"static_resolution","resolution":"possible","evidence":{"path":"pricing.py","line":2,"column":12,"location":"L2","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"    return _validated_total(quantity)"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"checkout","target":"checkout_charge","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"checkout.py","line":4,"location":"L4","fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"def charge(quantity):"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"tests_test_pricing","target":"tests_test_pricing_test_price","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"tests/test_pricing.py","line":4,"location":"L4","fingerprint":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306","snippet":"def test_price():"},"schema_version":1,"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","producer":"Better Codebase Python","extractor_version":"0.2.0"}],"seconds":5.8250006986781955e-05},"diet":{"schema_version":1,"max_attempts":3,"max_checks":40,"timeout":60,"checks_used":6,"source":{"root":"repo","head":"4c1bd367d6c1fd4befd7d51dc110b9b55ce376e1","branch":"master","index":"30f9278552822defeae2b27c06337c0fbc9de5b846cfbaef547b601f9fc3d00b","tree":"89a36173ea03b9da5094159ca181c86203262958"},"base":"4c1bd367d6c1fd4befd7d51dc110b9b55ce376e1","original_snapshot":"89a36173ea03b9da5094159ca181c86203262958","selected_snapshot":"56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6","index_snapshot":"bfed04c0798b47fc076de2f347fe224cb255f029","asset_digests":{"check.py":"ac603c8f3dc6c4eeb82efe1189272728b2de5d52e9ba11d5fce0d72075bfd215"},"contract":{"task":"Reject nonpositive quantities at checkout.","intended_behavior":"Raise ValueError for a nonpositive quantity and preserve the existing charge calculation.","criteria":{"invalid":"Reject zero with the specified message."},"contracts":{"public":"The existing checkout caller can charge positive quantities."},"scope":["pricing.py"],"protected":["tests/test_pricing.py"],"consumers":["checkout.py"],"assets":["check.py"],"checks":[{"id":"public","covers":["public"],"argv":["{python}","-I","{checks}/check.py","public"]},{"id":"invalid","covers":["invalid"],"argv":["{python}","-I","{checks}/check.py","invalid"]}]},"review_snapshot_id":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","impact":{"operation":"impact","status":"ready","snapshot":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","depth":2,"truncated":false,"limitations":["Structural candidates only. Dynamic calls, registrations, configuration and external consumers may be missing.","Calls are potential bindings. Shadowed names, alias chains and overloads need source confirmation.","A static test import, execution under coverage and an assertion of a requirement are separate observations."],"nodes":[{"id":"pricing","label":"pricing.py","kind":"file","path":"pricing.py","line":1},{"id":"pricing_total","label":"total()","kind":"function","path":"pricing.py","line":1},{"id":"pricing_validated_total","label":"_validated_total()","kind":"function","path":"pricing.py","line":5},{"id":"checkout","label":"checkout.py","kind":"file","path":"checkout.py","line":1},{"id":"tests_test_pricing","label":"test_pricing.py","kind":"file","path":"tests/test_pricing.py","line":1},{"id":"checkout_charge","label":"charge()","kind":"function","path":"checkout.py","line":4},{"id":"tests_test_pricing_test_price","label":"test_price()","kind":"function","path":"tests/test_pricing.py","line":4}],"edges":[{"source":"checkout","target":"pricing","relation":"imports_from","origin":"static_resolution","resolution":"resolved","evidence":{"path":"checkout.py","line":1,"column":1,"location":"L1","fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"from pricing import total"},"schema_version":1,"snapshot":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"tests_test_pricing","target":"pricing","relation":"imports_from","origin":"static_resolution","resolution":"resolved","evidence":{"path":"tests/test_pricing.py","line":1,"column":1,"location":"L1","fingerprint":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306","snippet":"from pricing import total"},"schema_version":1,"snapshot":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"pricing","target":"pricing_total","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"pricing.py","line":1,"location":"L1","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"def total(quantity):"},"schema_version":1,"snapshot":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"checkout","target":"pricing_total","relation":"imports","origin":"static_resolution","resolution":"resolved","evidence":{"path":"checkout.py","line":1,"column":1,"location":"L1","fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"from pricing import total"},"schema_version":1,"snapshot":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"checkout_charge","target":"pricing_total","relation":"calls","origin":"static_resolution","resolution":"possible","evidence":{"path":"checkout.py","line":5,"column":12,"location":"L5","fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"    return total(quantity)"},"schema_version":1,"snapshot":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"tests_test_pricing","target":"pricing_total","relation":"imports","origin":"static_resolution","resolution":"resolved","evidence":{"path":"tests/test_pricing.py","line":1,"column":1,"location":"L1","fingerprint":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306","snippet":"from pricing import total"},"schema_version":1,"snapshot":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"tests_test_pricing_test_price","target":"pricing_total","relation":"calls","origin":"static_resolution","resolution":"possible","evidence":{"path":"tests/test_pricing.py","line":5,"column":12,"location":"L5","fingerprint":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306","snippet":"    assert total(3) == 6"},"schema_version":1,"snapshot":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"pricing","target":"pricing_validated_total","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"pricing.py","line":5,"location":"L5","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"def _validated_total(quantity):"},"schema_version":1,"snapshot":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"pricing_total","target":"pricing_validated_total","relation":"calls","origin":"static_resolution","resolution":"possible","evidence":{"path":"pricing.py","line":2,"column":12,"location":"L2","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"    return _validated_total(quantity)"},"schema_version":1,"snapshot":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"checkout","target":"checkout_charge","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"checkout.py","line":4,"location":"L4","fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"def charge(quantity):"},"schema_version":1,"snapshot":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"tests_test_pricing","target":"tests_test_pricing_test_price","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"tests/test_pricing.py","line":4,"location":"L4","fingerprint":"6544812d6da18dc2c8233042acb4a15e43aab940550fa466bea09a7e882b7306","snippet":"def test_price():"},"schema_version":1,"snapshot":"6f4f3ee3c257775b198a11f973a58ac64b9a247ec8befd96a7a3747b392fb8d2","producer":"Better Codebase Python","extractor_version":"0.2.0"}],"seconds":4.4500004150904715e-05},"decisions":[{"id":"candidate-1","parent_snapshot":"89a36173ea03b9da5094159ca181c86203262958","proposal":{"purpose":"Give the validation branch its own private entry point.","reduction":"Inline the only call to the private helper.","challenger":"checkout.py calls total; its signature, calculation and error must survive.","requirements":["invalid","public"],"verdict":"try","patch_sha256":"720192690b1176f481d343d09dbc54c20779cacd14248229ec9941bc31049673"},"checks":[{"id":"public","covers":["public"],"argv":["{python}","-I","{checks}/check.py","public"],"snapshot":"56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6","status":"passed","exit_code":0,"output":"","truncated":false,"seconds":0.108},{"id":"invalid","covers":["invalid"],"argv":["{python}","-I","{checks}/check.py","invalid"],"snapshot":"56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6","status":"passed","exit_code":0,"output":"","truncated":false,"seconds":0.0968}],"snapshot":"56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6","status":"accepted","changed":["pricing.py"],"unverified":[],"reason":"Inline the only call to the private helper."},{"id":"candidate-2","parent_snapshot":"56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6","proposal":{"purpose":"Reject zero at the boundary.","reduction":"Remove the guard.","challenger":"Exercise the documented ValueError through the public caller.","requirements":["invalid"],"verdict":"try","patch_sha256":"8d9c881418d8f65c310e68401cf14c455c4f386fd35e6167c51d357095965326"},"checks":[{"id":"public","covers":["public"],"argv":["{python}","-I","{checks}/check.py","public"],"snapshot":"bfed04c0798b47fc076de2f347fe224cb255f029","status":"passed","exit_code":0,"output":"","truncated":false,"seconds":0.1096},{"id":"invalid","covers":["invalid"],"argv":["{python}","-I","{checks}/check.py","invalid"],"snapshot":"bfed04c0798b47fc076de2f347fe224cb255f029","status":"failed","exit_code":1,"output":"checkout accepted an invalid quantity\n","truncated":false,"seconds":0.1482}],"snapshot":"bfed04c0798b47fc076de2f347fe224cb255f029","status":"rejected","changed":["pricing.py"],"unverified":["invalid"],"reason":"candidate failed an agreed check"}],"limitations":[],"baseline":[{"id":"public","covers":["public"],"argv":["{python}","-I","{checks}/check.py","public"],"snapshot":"89a36173ea03b9da5094159ca181c86203262958","status":"passed","exit_code":0,"output":"","truncated":false,"seconds":0.1538},{"id":"invalid","covers":["invalid"],"argv":["{python}","-I","{checks}/check.py","invalid"],"snapshot":"89a36173ea03b9da5094159ca181c86203262958","status":"passed","exit_code":0,"output":"","truncated":false,"seconds":0.1407}],"baseline_unverified":[],"structural_comparison":{"original_snapshot":"89a36173ea03b9da5094159ca181c86203262958","selected_snapshot":"56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6","status":"ready","limitations":["Structural candidates only. Dynamic calls, registrations, configuration and external consumers may be missing.","Calls are potential bindings. Shadowed names, alias chains and overloads need source confirmation.","A static test import, execution under coverage and an assertion of a requirement are separate observations."],"removed":{"node_count":1,"edge_count":3,"nodes":[{"id":"pricing_validated_total","label":"_validated_total()","kind":"function","path":"pricing.py","line":5}],"edges":[{"source":"pricing","target":"pricing_validated_total","relation":"contains","origin":"syntax","resolution":"resolved","evidence":{"path":"pricing.py","line":5,"location":"L5","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"def _validated_total(quantity):"},"schema_version":1,"snapshot":"89a36173ea03b9da5094159ca181c86203262958","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"pricing_total","target":"pricing_validated_total","relation":"calls","origin":"static_resolution","resolution":"possible","evidence":{"path":"pricing.py","line":2,"column":12,"location":"L2","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"    return _validated_total(quantity)"},"schema_version":1,"snapshot":"89a36173ea03b9da5094159ca181c86203262958","producer":"Better Codebase Python","extractor_version":"0.2.0"},{"source":"pricing_validated_total","target":"py:unresolved:pricing_validated_total:calls:ValueError","relation":"calls","origin":"static_resolution","resolution":"unresolved","evidence":{"path":"pricing.py","line":7,"column":15,"location":"L7","fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"        raise ValueError(\"quantity must be positive\")"},"schema_version":1,"snapshot":"89a36173ea03b9da5094159ca181c86203262958","producer":"Better Codebase Python","extractor_version":"0.2.0"}],"truncated":false},"added":{"node_count":0,"edge_count":1,"nodes":[],"edges":[{"source":"pricing_total","target":"py:unresolved:pricing_total:calls:ValueError","relation":"calls","origin":"static_resolution","resolution":"unresolved","evidence":{"path":"pricing.py","line":3,"column":15,"location":"L3","fingerprint":"3158a03791d544ef1f86ebdd46470fbe9112033aab6e172c61083f9c99ae1344","snippet":"        raise ValueError(\"quantity must be positive\")"},"schema_version":1,"snapshot":"56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6","producer":"Better Codebase Python","extractor_version":"0.2.0"}],"truncated":false}},"structure":{"original_files":["pricing.py"],"reduced_files":["pricing.py"]},"original_patch":"diff --git a/pricing.py b/pricing.py\nindex ade0a77b5bf907609c4a4169f23686f97350d217..c24391b7057b5b79bb1e563ebdad65371dc0c062 100644\n--- a/pricing.py\n+++ b/pricing.py\n@@ -1,2 +1,8 @@\n def total(quantity):\n+    return _validated_total(quantity)\n+\n+\n+def _validated_total(quantity):\n+    if quantity \u003c 1:\n+        raise ValueError(\"quantity must be positive\")\n     return quantity * 2\n","reduced_patch":"diff --git a/pricing.py b/pricing.py\nindex ade0a77b5bf907609c4a4169f23686f97350d217..f78d401b09c972fa5ad861e5cf81e06c16d86d83 100644\n--- a/pricing.py\n+++ b/pricing.py\n@@ -1,2 +1,4 @@\n def total(quantity):\n+    if quantity \u003c 1:\n+        raise ValueError(\"quantity must be positive\")\n     return quantity * 2\n"},"findings":[{"key":"pricing/one-use-validation-forwarder","owner":"simplicity","strength":"SUPPORTED","mechanism":"total forwards its only argument to a private helper that is used once.","consequence":"Reading the quantity validation and calculation requires following a second entry point.","smallest_change":"Move the existing guard and calculation into total and drop _validated_total.","challenge":"The guard enforces the checkout requirement. Inlining its one call preserves the public total signature.","impact":"MEDIUM","reach":"LOCAL","confidence":"HIGH","change_risk":"LOW","verification":"Call charge(3) and assert 6. Call charge(0) and assert ValueError with the specified message.","evidence":[{"path":"pricing.py","line":1,"end_line":8,"fingerprint":"410ca8bce1235f01f3de009233d58188072413740edee59357697ed1689c06ab","snippet":"def total(quantity):\n    return _validated_total(quantity)\n\n\ndef _validated_total(quantity):\n    if quantity \u003c 1:\n        raise ValueError(\"quantity must be positive\")\n    return quantity * 2"},{"path":"checkout.py","line":4,"end_line":5,"fingerprint":"2348e965677cfd42afcb01d20955ba3d64000c124cbe28a6aff200c5f71a2f03","snippet":"def charge(quantity):\n    return total(quantity)"}],"snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12","status":"open","id":"BC-e9248c3a42d63abb"}],"checks":[],"baseline":[{"command":"python3 -I -B ../check.py public","status":"passed","result":"Exit 0","snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12"},{"command":"python3 -I -B ../check.py invalid","status":"passed","result":"Exit 0","snapshot":"4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12"}],"needs_verification":[],"rejected":[{"item":"Remove the nonpositive quantity guard.","reason":"Candidate 2 accepted an invalid quantity and failed its independent acceptance check."}],"limitations":["Structural candidates only. Dynamic calls, registrations, configuration and external consumers may be missing.","Calls are potential bindings. Shadowed names, alias chains and overloads need source confirmation.","A static test import, execution under coverage and an assertion of a requirement are separate observations.","Example fixture. The verified public checkout caller and the specified quantity cases define this review."],"sequence":[],"recommendation":"Implement now"}</script>
+<script>"use strict";
+
+function createReportTabs(list, panel, labels, activate) {
+  const tabs = labels.map((label, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "view-tab-" + index;
+    button.textContent = label;
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-controls", panel.id);
+    button.addEventListener("click", () => {
+      if (button.getAttribute("aria-selected") !== "true") activate(index);
+    });
+    list.append(button);
+    return button;
+  });
+
+  list.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const current = tabs.indexOf(event.target);
+    if (current < 0) return;
+    let next;
+    switch (event.key) {
+      case "Home": next = 0; break;
+      case "End": next = tabs.length - 1; break;
+      case "ArrowLeft": next = (current + tabs.length - 1) % tabs.length; break;
+      case "ArrowRight": next = (current + 1) % tabs.length; break;
+      default: return;
+    }
+    event.preventDefault();
+    tabs[next].focus();
+    tabs[next].click();
+  });
+
+  return {
+    select(index) {
+      tabs.forEach((tab, i) => {
+        tab.setAttribute("aria-selected", String(i === index));
+        tab.tabIndex = i === index ? 0 : -1;
+      });
+      panel.setAttribute("aria-labelledby", tabs[index].id);
+    }
+  };
+}
+
+"use strict";
+
+function createReportDropdown(select) {
+  const label = select.labels[0];
+  if (!label || select.multiple || select.size > 1) return {sync() {}};
+
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.id = select.id + "Trigger";
+  trigger.className = "filter-trigger";
+  const value = document.createElement("span");
+  trigger.append(value);
+
+  const menu = document.createElement("ul");
+  menu.id = select.id + "List";
+  menu.className = "filter-menu";
+  menu.hidden = true;
+  menu.setAttribute("role", "listbox");
+  label.id ||= select.id + "Label";
+  menu.setAttribute("aria-labelledby", label.id);
+  trigger.setAttribute("role", "combobox");
+  trigger.setAttribute("aria-labelledby", label.id);
+  trigger.setAttribute("aria-controls", menu.id);
+  trigger.setAttribute("aria-haspopup", "listbox");
+  trigger.setAttribute("aria-expanded", "false");
+
+  let entries = [], active = -1, prefix = "", previousKeyTime = 0;
+
+  function close() {
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.removeAttribute("aria-activedescendant");
+    prefix = "";
+  }
+
+  function sync() {
+    const selected = select.selectedOptions[0];
+    value.textContent = selected?.label || "";
+    trigger.title = value.textContent;
+    trigger.disabled = select.disabled || select.options.length === 0;
+    if (!menu.hidden) close();
+  }
+
+  function place() {
+    const anchor = trigger.getBoundingClientRect();
+    const screen = window.visualViewport;
+    const left = (screen?.offsetLeft || 0) + 4, top = (screen?.offsetTop || 0) + 4;
+    const right = left + (screen?.width || innerWidth) - 8;
+    const bottom = top + (screen?.height || innerHeight) - 8;
+    if (anchor.bottom <= top || anchor.top >= bottom || anchor.right <= left || anchor.left >= right) {
+      close();
+      return;
+    }
+    const width = Math.min(Math.max(anchor.width, 160), right - left);
+    const below = bottom - anchor.bottom - 4;
+    const above = anchor.top - top - 4;
+    const upward = below < Math.min(menu.scrollHeight + 2, 320) && above > below;
+    menu.dataset.side = upward ? "above" : "below";
+    menu.style.width = width + "px";
+    menu.style.maxHeight = Math.max(0, Math.min(320, upward ? above : below)) + "px";
+    menu.style.left = Math.max(left, Math.min(anchor.left, right - width)) + "px";
+    menu.style.top = (upward ? anchor.top - 4 - menu.offsetHeight : anchor.bottom + 4) + "px";
+  }
+
+  function highlight(index, scroll = true) {
+    const option = entries[index];
+    if (!option || option.disabled) return;
+    if (active >= 0) menu.children[active].removeAttribute("data-active");
+    active = index;
+    const item = menu.children[index];
+    item.dataset.active = "";
+    trigger.setAttribute("aria-activedescendant", item.id);
+    if (!scroll) return;
+    const start = item.offsetTop, end = start + item.offsetHeight;
+    if (start < menu.scrollTop) menu.scrollTop = start;
+    else if (end > menu.scrollTop + menu.clientHeight) menu.scrollTop = end - menu.clientHeight;
+  }
+
+  function open() {
+    if (trigger.disabled || !menu.hidden) return;
+    entries = Array.from(select.options);
+    const rows = document.createDocumentFragment();
+    entries.forEach((option, index) => {
+      const row = document.createElement("li");
+      row.id = menu.id + "-" + index;
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", String(option.selected));
+      if (option.disabled) row.setAttribute("aria-disabled", "true");
+      row.dataset.index = String(index);
+      const text = document.createElement("span");
+      text.textContent = option.label;
+      row.append(text);
+      row.title = option.label;
+      rows.append(row);
+    });
+    menu.replaceChildren(rows);
+    active = -1;
+    menu.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    place();
+    if (!menu.hidden) highlight(entries[select.selectedIndex]?.disabled || select.selectedIndex < 0
+      ? entries.findIndex(option => !option.disabled) : select.selectedIndex);
+  }
+
+  function choose(index) {
+    if (!entries[index] || entries[index].disabled) return;
+    close();
+    if (select.selectedIndex === index) return;
+    select.selectedIndex = index;
+    sync();
+    select.dispatchEvent(new Event("input", {bubbles: true}));
+    select.dispatchEvent(new Event("change", {bubbles: true}));
+  }
+
+  function move(start, step) {
+    for (let i = start; i >= 0 && i < entries.length; i += step) {
+      if (!entries[i].disabled) { highlight(i); return; }
+    }
+  }
+
+  function typeahead(key) {
+    const now = performance.now(), letter = key.toLocaleLowerCase();
+    if (now - previousKeyTime > 800) prefix = "";
+    const cycle = prefix === "" || prefix === letter;
+    prefix = cycle ? letter : prefix + letter;
+    previousKeyTime = now;
+    for (let n = 0; n < entries.length; n++) {
+      const i = (Math.max(0, active + Number(cycle)) + n) % entries.length;
+      if (!entries[i].disabled && entries[i].label.trim().toLocaleLowerCase().startsWith(prefix)) {
+        highlight(i);
+        break;
+      }
+    }
+  }
+
+  trigger.addEventListener("click", () => { if (menu.hidden) open(); else close(); });
+  trigger.addEventListener("keydown", event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    const key = event.key;
+    if (key === "Tab") { close(); return; }
+    if (key === "Escape") {
+      if (menu.hidden) return;
+      event.preventDefault();
+      close();
+      return;
+    }
+    const closed = menu.hidden;
+    if (key === "Enter" || key === " ") {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (closed) open();
+      else choose(active);
+      return;
+    }
+    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(key) && key.length !== 1) return;
+    event.preventDefault();
+    if (closed) open();
+    if (menu.hidden) return;
+    if (key === "Home") move(0, 1);
+    else if (key === "End") move(entries.length - 1, -1);
+    else if (key === "ArrowDown") { if (!closed) move(active + 1, 1); }
+    else if (key === "ArrowUp") { if (!closed) move(active - 1, -1); }
+    else typeahead(key);
+  });
+
+  menu.addEventListener("pointermove", event => {
+    const row = event.target.closest("[role=option]");
+    if (event.pointerType === "mouse" && row && Number(row.dataset.index) !== active) {
+      highlight(Number(row.dataset.index), false);
+    }
+  });
+  menu.addEventListener("mousedown", event => {
+    if (event.target.closest("[role=option]")) event.preventDefault();
+  });
+  menu.addEventListener("click", event => {
+    const row = event.target.closest("[role=option]");
+    if (!row) return;
+    choose(Number(row.dataset.index));
+    trigger.focus({preventScroll: true});
+  });
+  function dismissOutside(event) {
+    if (!menu.hidden && !trigger.contains(event.target) && !menu.contains(event.target)) close();
+  }
+  function reposition(event) {
+    if (!menu.hidden && event.target !== menu) place();
+  }
+  document.addEventListener("pointerdown", dismissOutside);
+  document.addEventListener("focusin", dismissOutside);
+  document.addEventListener("scroll", reposition, true);
+  window.addEventListener("resize", reposition);
+  window.visualViewport?.addEventListener("resize", reposition);
+  window.visualViewport?.addEventListener("scroll", reposition);
+  select.addEventListener("change", sync);
+
+  // Keep the native control available until the enhanced control is in the document.
+  document.body.append(menu);
+  select.after(trigger);
+  label.htmlFor = trigger.id;
+  select.classList.add("filter-native");
+  select.hidden = true;
+  sync();
+  return {sync};
+}
+
+"use strict";
+
+function initReportExport() {
+  const button = document.getElementById("exportReport");
+  const status = document.getElementById("exportStatus");
+  // The parser is executing the original bundled script. Capture before adding any
+  // controls, graph nodes or user-entered text, including on a reopened export.
+  const html = "<!doctype html>\n" + document.documentElement.outerHTML + "\n";
+  const json = document.getElementById("data").textContent + "\n";
+  let resetFeedback;
+  let objectURL = "";
+  let preparing = false;
+
+  button.addEventListener("click", async () => {
+    if (preparing) return;
+    preparing = true;
+    clearTimeout(resetFeedback);
+    button.dataset.state = "preparing";
+    button.setAttribute("aria-busy","true");
+    status.textContent = "Preparing report ZIP.";
+    try {
+      if (!objectURL) {
+        const archive = await buildReportZip([["report.html",html],["report.json",json]]);
+        objectURL = URL.createObjectURL(archive);
+      }
+      const link = document.createElement("a");
+      link.href = objectURL;
+      link.download = "better-codebase-report.zip";
+      link.hidden = true;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      status.textContent = "Download started. The ZIP contains report.html and report.json.";
+      button.dataset.state = "sent";
+      resetFeedback = setTimeout(() => { delete button.dataset.state; }, 1800);
+    } catch (error) {
+      button.dataset.state = "error";
+      status.textContent = "Could not export the report. " + error.message;
+    } finally {
+      preparing = false;
+      button.removeAttribute("aria-busy");
+    }
+  });
+}
+
+// Two UTF-8 entries in a single-disk ZIP32 archive. A fixed legal DOS date
+// (1980-01-01) keeps re-exports independent of the computer's clock.
+async function buildReportZip(files) {
+  const encoder = new TextEncoder();
+  const crcTable = Uint32Array.from({length:256}, (_,value) => {
+    for (let bit=0; bit<8; bit++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0);
+    return value;
+  });
+  const localParts = [], directoryParts = [];
+  let offset = 0, directorySize = 0;
+  for (const [name,text] of files) {
+    const filename = encoder.encode(name);
+    const plain = encoder.encode(text);
+    let crc = 0xffffffff;
+    for (const byte of plain) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 0xff];
+
+    let method = 0, payload = new Blob([plain]);
+    let compressor;
+    if (typeof CompressionStream === "function") {
+      try { compressor = new CompressionStream("deflate-raw"); }
+      catch (error) { if (!(error instanceof TypeError)) throw error; }
+    }
+    if (compressor) {
+      const compressed = await new Response(payload.stream().pipeThrough(compressor)).blob();
+      if (compressed.size < payload.size) { method = 8; payload = compressed; }
+    }
+    if (plain.length >= 0xffffffff || offset + 30 + filename.length + payload.size >= 0xffffffff) {
+      throw new Error("Report exceeds the supported ZIP size.");
+    }
+
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0,0x04034b50,true);
+    local.setUint16(4,20,true);
+    local.setUint16(6,0x0800,true); // UTF-8 names
+    local.setUint16(8,method,true);
+    local.setUint16(12,0x0021,true);
+    local.setUint32(14,~crc,true);
+    local.setUint32(18,payload.size,true);
+    local.setUint32(22,plain.length,true);
+    local.setUint16(26,filename.length,true);
+    localParts.push(local.buffer,filename,payload);
+
+    const central = new DataView(new ArrayBuffer(46));
+    central.setUint32(0,0x02014b50,true);
+    central.setUint16(4,20,true);
+    // ZIP central headers share the version-through-extra-length fields with local headers.
+    new Uint8Array(central.buffer).set(new Uint8Array(local.buffer,4),6);
+    central.setUint32(42,offset,true);
+    directoryParts.push(central.buffer,filename);
+    offset += local.byteLength + filename.length + payload.size;
+    directorySize += central.byteLength + filename.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);
+  end.setUint16(8,files.length,true);
+  end.setUint16(10,files.length,true);
+  end.setUint32(12,directorySize,true);
+  end.setUint32(16,offset,true);
+  return new Blob([...localParts,...directoryParts,end.buffer],{type:"application/zip"});
+}
+
+"use strict";
+
+const renderEvidenceList = (() => {
+  const previewCount = 5;
+  let sequence = 0;
+
+  function add(parent, tag, css, text) {
+    const element = document.createElement(tag);
+    if (css) element.className = css;
+    if (text !== undefined) element.textContent = text;
+    parent.append(element);
+    return element;
+  }
+
+  function location(evidence) {
+    if (!evidence) return "";
+    const base = evidence.side === "base" ? "Base " + String(evidence.revision || "").slice(0,12) + " · " : "";
+    const range = evidence.end_line && evidence.end_line !== evidence.line ? "–" + evidence.end_line : "";
+    return base + evidence.path + ":" + (evidence.line || evidence.location || "?") + range;
+  }
+
+  // The browser owns the disclosure state. Materialize long excerpts only when requested.
+  function populateOnOpen(disclosure, render, initiallyOpen = false) {
+    if (initiallyOpen) {
+      render();
+      disclosure.open = true;
+      return;
+    }
+    function populate() {
+      if (!disclosure.open) return;
+      disclosure.removeEventListener("toggle", populate);
+      render();
+    }
+    disclosure.addEventListener("toggle", populate);
+  }
+
+  function displayRecord(list, record, initiallyOpen) {
+    const item = add(list, "li");
+    const details = add(item, "details", "source-record");
+    const summary = add(details, "summary", "source-summary");
+    const address = location(record.evidence);
+    const citation = record.kind === "source" && address;
+    add(summary, "span", "source-title", citation || record.title);
+    const context = citation ? "" : [record.meta, address].filter(Boolean).join(" · ");
+    if (context) add(summary, "span", "source-context", context);
+
+    populateOnOpen(details, () => {
+      const body = add(details, "div", "source-body");
+      if (record.detail) add(body, "p", "source-description", record.detail);
+      if (record.related) {
+        if (record.actions?.length) {
+          const actions = add(body, "div", "source-actions");
+          for (const action of record.actions) {
+            const button = add(actions, "button", "", action.label);
+            button.type = "button";
+            button.addEventListener("click", action.run);
+          }
+        }
+        appendList(body, record.related(), "relationships", true);
+        return;
+      }
+      if (record.evidence?.snippet) {
+        const excerpt = add(body, "pre", "source-excerpt");
+        excerpt.tabIndex = 0;
+        excerpt.setAttribute("role", "group");
+        excerpt.setAttribute("aria-label", "Source excerpt at " + address);
+        add(excerpt, "code", "", record.evidence.snippet);
+      }
+      const fields = (record.provenance || []).filter(([,value]) => value);
+      if (record.evidence?.side === "base" && record.evidence.revision) fields.push(["Base revision",record.evidence.revision]);
+      if (record.evidence?.fingerprint) fields.push(["File SHA-256",record.evidence.fingerprint]);
+      if (fields.length) {
+        const provenance = add(body, "details", "source-provenance");
+        add(provenance, "summary", "", "Provenance");
+        populateOnOpen(provenance, () => {
+          const facts = add(provenance, "dl", "source-facts");
+          for (const [key,value] of fields) {
+            add(facts, "dt", "", key);
+            add(facts, "dd", "", value);
+          }
+        });
+      }
+    }, initiallyOpen);
+  }
+
+  function appendList(parent, records, noun, openFirst) {
+    const list = add(parent, "ol", "source-rows");
+    for (const [index,record] of records.slice(0,previewCount).entries()) {
+      displayRecord(list, record, index === 0 && openFirst);
+    }
+    if (records.length <= previewCount) return;
+    const more = add(parent, "details", "source-more");
+    const count = records.length - previewCount;
+    add(more, "summary", "", count + " more " + (count === 1 ? noun.replace(/s$/, "") : noun));
+    populateOnOpen(more, () => {
+      const remainder = add(more, "ol", "source-rows");
+      remainder.start = previewCount + 1;
+      for (const record of records.slice(previewCount)) displayRecord(remainder, record, false);
+    });
+  }
+
+  return (parent, {label, records, empty = "No source records in this selection."}) => {
+    const section = add(parent, "section", "source-index");
+    const heading = add(section, "div", "source-heading");
+    const title = add(heading, "h3", "", label);
+    title.id = "source-index-" + ++sequence;
+    section.setAttribute("aria-labelledby", title.id);
+    add(heading, "span", "source-count", String(records.length));
+    if (!records.length) add(section, "p", "source-empty", empty);
+    else {
+      const noun = records[0].related ? "module pairs" : records[0].kind === "source" ? "citations" : "relationships";
+      appendList(section, records, noun, !records[0].related);
+    }
+    return section;
+  };
+})();
+
+function relationshipEvidence(edge, nodeIndex) {
+  return {kind:edge.relation, meta:edge.relation.replaceAll("_"," "),
+    title:(nodeIndex.get(edge.source)?.label || edge.source) + " → " + (nodeIndex.get(edge.target)?.label || edge.target),
+    detail:[edge.origin,edge.resolution].filter(Boolean).join(" · ").replaceAll("_"," "), evidence:edge.evidence,
+    provenance:[["Relationship",edge.relation],["Source node",edge.source],["Target node",edge.target],
+      ["Origin",edge.origin],["Resolution",edge.resolution],["Extractor",[edge.producer,edge.extractor_version].filter(Boolean).join(" ")],
+      ["Snapshot",edge.snapshot]].filter(([,value]) => value)};
+}
+
+"use strict";
+
+// A single graph scene is retained per canvas so a selected symbol can move between depths.
+const drawReportGraph = (() => {
+  const namespace = "http://www.w3.org/2000/svg";
+  const scenes = new WeakMap();
+  const tones = new Set(["file","symbol","changed","external"]);
+  const maxPoints = 48;
+  const maxEdges = 220;
+  let sequence = 0;
+
+  function svgElement(tag, attributes, parent, text) {
+    const item = document.createElementNS(namespace, tag);
+    for (const [name, value] of Object.entries(attributes)) item.setAttribute(name, String(value));
+    if (text !== undefined) item.textContent = text;
+    parent.append(item);
+    return item;
+  }
+
+  function nodeTone(p) {
+    if (tones.has(p.tone)) return p.tone;
+    if (p.kind === "unresolved" || p.kind === "external") return "external";
+    if (p.changed) return "changed";
+    if (/^(file|module|directory|inventory)$/.test(p.kind)) {
+      return "file";
+    }
+    return "symbol";
+  }
+
+  function edgeDash(relation) {
+    if (/import|export/.test(relation)) return "6 3";
+    if (relation === "contains") return "2 4";
+    return "none";
+  }
+
+  function network(points, edges, anchor, mode) {
+    const all = new Map(points.map(p => [p.id, p]));
+    const adjacent = new Map([...all.keys()].map(id => [id, new Set()]));
+    const byRelation = new Map();
+    let records = 0;
+    for (const edge of edges) {
+      if (!all.has(edge.source) || !all.has(edge.target)) continue;
+      const count = Math.max(1, Number(edge.count) || 1);
+      const key = JSON.stringify([edge.source, edge.target, edge.relation]);
+      let group = byRelation.get(key);
+      if (!group) {
+        group = {...edge, count:0};
+        byRelation.set(key, group);
+      }
+      records += count;
+      group.count += count;
+      if (edge.target !== edge.source) {
+        adjacent.get(edge.source).add(edge.target);
+        adjacent.get(edge.target).add(edge.source);
+      }
+    }
+    const degree = id => adjacent.get(id).size;
+    const ranked = [...all.keys()].sort((a,b) => degree(b) - degree(a) || a.localeCompare(b));
+    const hub = all.has(anchor) ? anchor : ranked[0];
+    const chosen = [];
+    if (mode === "path") {
+      chosen.push(...[...all.keys()].slice(0, maxPoints));
+    } else {
+      // Walk connected components before moving to another one. Isolated nodes have no links.
+      const visited = new Set();
+      for (const start of [hub, ...ranked]) {
+        if (start === undefined || visited.has(start) || chosen.length >= maxPoints) continue;
+        const queue = [start];
+        visited.add(start);
+        for (let i = 0; i < queue.length && chosen.length < maxPoints; i++) {
+          const id = queue[i];
+          chosen.push(id);
+          const neighbors = [...adjacent.get(id)].sort((a,b) => degree(b) - degree(a) || a.localeCompare(b));
+          for (const next of neighbors) if (!visited.has(next)) { visited.add(next); queue.push(next); }
+        }
+      }
+    }
+    const kept = new Set(chosen);
+    const links = [...byRelation.values()].filter(e => kept.has(e.source) && kept.has(e.target))
+      .sort((a,b) => Number(b.source === hub || b.target === hub) - Number(a.source === hub || a.target === hub)
+                       || b.count - a.count).slice(0, maxEdges);
+    const pairs = new Map();
+    for (const edge of links) {
+      const key = JSON.stringify([edge.source, edge.target].sort());
+      if (!pairs.has(key)) pairs.set(key, []);
+      pairs.get(key).push(edge);
+    }
+    for (const group of pairs.values()) {
+      group.sort((a,b) => a.source.localeCompare(b.source) || a.relation.localeCompare(b.relation));
+      group.forEach((e,i) => { e.lane = i - (group.length - 1) / 2; e.slot = i; });
+    }
+    return {points:chosen.map(id => all.get(id)), links, hub, degree, total:all.size,
+            hiddenEdges:records - links.reduce((sum,e) => sum + e.count, 0)};
+  }
+
+  function shortLabel(value, limit, measure) {
+    const text = String(value);
+    if (text.length < 160 && measure(text) <= limit) return text;
+    const chars = Array.from(text.slice(0,160));
+    let low = 0, high = chars.length;
+    while (low < high) {
+      const mid = Math.ceil((low+high)/2);
+      if (measure(chars.slice(0,mid).join("")+"…") <= limit) low = mid;
+      else high = mid-1;
+    }
+    return chars.slice(0,low).join("")+"…";
+  }
+
+  function kindOf(node) {
+    if (["directory","module"].includes(node.kind)) return "folder";
+    if (["file","inventory"].includes(node.kind)) return "document";
+    if (["external","unresolved"].includes(node.kind)) return "external";
+    if (node.kind === "class") return "class";
+    return "function";
+  }
+
+  function addGlyph(parent,kind) {
+    const g = svgElement("g",{class:"rg-glyph","data-glyph":kind,"aria-hidden":"true"},parent);
+    // Draw at the native 24px icon scale. File folds, folder tabs, and the function
+    // sign have distinct silhouettes even when all system colors are identical.
+    const path = (d,body=false) => svgElement("path",{d,class:body ? "rg-icon-body" : "rg-icon-line"},g);
+    if (kind === "document") {
+      path("M5.5 1.5h8.2L20 8v12.5a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-17a2 2 0 0 1 1.5-2z",true);
+      svgElement("path",{class:"rg-icon-fold",d:"M13.7 1.5V6.8c0 .7.5 1.2 1.2 1.2H20z"},g);
+      svgElement("path",{class:"rg-icon-ink",d:"M7.6 12.1h8.3m-8.3 3.4h6.1"},g);
+    } else if (kind === "folder") {
+      path("M1 7V4.5a2 2 0 0 1 2-2h6.2l2.5 2.8H20a2.5 2.5 0 0 1 2.5 2.5v10.7A2 2 0 0 1 20.5 21h-17A2.5 2.5 0 0 1 1 18.5z",true);
+      svgElement("path",{class:"rg-folder-face",d:"M1.5 9c0-1 .7-1.7 1.7-1.7h17A1.8 1.8 0 0 1 22 9v9.5a2 2 0 0 1-2 2H4a2.5 2.5 0 0 1-2.5-2.5z"},g);
+    } else if (kind === "external") {
+      path("M13.5 4.5H6a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h11.5a2 2 0 0 0 2-2v-7M12 12 21 3m-6 0h6v6");
+    } else if (kind === "class") {
+      path("m12 2 8.5 4.7v10L12 22l-8.5-5.3v-10z",true);
+      path("m3.8 7 8.2 4.8L20 7m-8 5v9");
+    } else {
+      svgElement("path",{class:"rg-function-mark",d:"M16 3.4c-1.7-1.6-4.7-1.7-6.3.1-1.1 1.2-1.5 3.1-1.8 4.9H5.3l-.4 2.1h2.6l-1.4 7.2c-.3 1.5-.8 2.4-1.7 2.4-.6 0-1-.2-1.4-.5l-1 1.8c.8.6 1.7.9 2.7.9 2.4 0 3.9-1.7 4.5-4.7l1.4-7.1H14l.4-2.1H11c.2-1.1.4-2.5 1-3.2.5-.7 1.6-1 2.8-.1z M14.7 12h2.4l1.3 2.7 2.2-2.7h2.6l-3.7 4.3 2 4.2h-2.4l-1.2-2.7-2.2 2.7h-2.6l3.7-4.3z"},g);
+    }
+    return g;
+  }
+
+  function measureBox(pane,hero,mode,count) {
+    const compact = pane < 480;
+    const width = compact ? Math.max(114,Math.min(152,(pane-42)/2)) : Math.min(188,Math.max(150,(pane-126)/3));
+    const inspector=hero && (mode==="neighborhood" || mode==="module");
+    if (inspector && compact) return {w:Math.min(pane-28,222),h:78,art:"wide"};
+    if (inspector) return {w:Math.round(width+(count<=4 ? 50 : 27)),h:count<=4 ? 128 : 112,art:"portrait"};
+    return {w:Math.round(width+(hero && !compact ? 12 : 0)),h:hero ? 67 : 52,art:"row"};
+  }
+
+  function layout(data,mode,pane,stageHeight,boxes) {
+    const positions = new Map();
+    const points = data.points;
+    const pad = pane < 480 ? 11 : 25;
+    const width = Math.max(pane,2*pad + Math.max(0,...[...boxes.values()].map(b=>b.w)));
+    const maxW = Math.max(1,...[...boxes.values()].filter(b=>b.art==="row").map(b=>b.w));
+    const compact = pane < 480;
+    const gap = compact ? 14 : 43;
+    const cols = Math.max(1,Math.min(4,Math.floor((width - 2*pad + gap)/(maxW + gap))));
+    const maxH = Math.max(0,...[...boxes.values()].map(b=>b.h));
+    const rowStep = Math.max(compact ? 81 : 88,(maxH+52)/2+24);
+    const headroom = Math.max(compact ? 42 : 59,maxH/2+19);
+    let extent = headroom;
+    const put = (id,x,y) => {
+      positions.set(id,{x,y});
+      extent = Math.max(extent,y+boxes.get(id).h/2+26);
+    };
+    const evenly = (col,total) => pad+(width-2*pad)*(col+.5)/total;
+
+    if (mode === "path") {
+      const across = Math.min(points.length,compact ? 1 : cols);
+      points.forEach((p,i)=>{
+        const row = Math.floor(i/across), column = i%across;
+        put(p.id,evenly(row%2 ? across-1-column : column,across),headroom+row*rowStep);
+      });
+    } else if (mode === "neighborhood" && points.length > 1) {
+      const outgoing = new Set(data.links.filter(e=>e.source===data.hub).map(e=>e.target));
+      const before = points.slice(1).filter(p=>!outgoing.has(p.id));
+      const after = points.slice(1).filter(p=>outgoing.has(p.id));
+      const columns = 1+Number(Boolean(before.length))+Number(Boolean(after.length));
+      if (!compact && width >= maxW*(columns-1)+boxes.get(data.hub).w+(columns-1)*26+2*pad) {
+        const centre = headroom+(Math.max(before.length,after.length)-1)*rowStep/2;
+        put(data.hub,evenly(before.length ? 1 : 0,columns),centre);
+        for (const [column,band] of [[0,before],[columns-1,after]]) {
+          band.forEach((p,i)=>put(p.id,evenly(column,columns),centre+(i-(band.length-1)/2)*rowStep));
+        }
+      } else {
+        // The same direction reads from top to bottom on narrower surfaces.
+        let row = 0;
+        for (const band of [before,[points[0]],after]) {
+          const across = Math.min(band.length,cols);
+          band.forEach((p,i)=>put(p.id,evenly(i%across,across),headroom+(row+Math.floor(i/across))*rowStep));
+          if (across) row += Math.ceil(band.length/across);
+        }
+      }
+    } else {
+      // Keep definitions in the same file column. A target outside the checkout
+      // is placed with its local caller, while disconnected nodes stand alone.
+      const fileFor = new Map(points.filter(p=>p.path).map(p=>[p.id,p.path]));
+      for (const edge of data.links) {
+        const a = fileFor.get(edge.source), b = fileFor.get(edge.target);
+        if (a && !b) fileFor.set(edge.target,a);
+        if (b && !a) fileFor.set(edge.source,b);
+      }
+      const files = new Map();
+      for (const p of points) {
+        const key = p.kind === "module" ? p.id : fileFor.get(p.id) || p.id;
+        if (!files.has(key)) files.set(key,[]);
+        files.get(key).push(p);
+      }
+      const priority = p => ["document","folder"].includes(kindOf(p)) ? 0 : kindOf(p)==="external" ? 2 : 1;
+      const lanes = [...files.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([,members])=>
+        members.sort((a,b)=>priority(a)-priority(b) || (a.line||0)-(b.line||0) || a.id.localeCompare(b.id)));
+      // A single owning file with numerous declarations fans into rows below its file.
+      if (lanes.length === 1 && lanes[0].length>1 && cols>1) {
+        const [root,...rest] = lanes[0];
+        put(root.id,width/2,headroom);
+        rest.forEach((p,i)=>{
+          const members = Math.min(cols,rest.length);
+          put(p.id,evenly(i%members,members),headroom+(1+Math.floor(i/members))*rowStep);
+        });
+      } else {
+        const across = Math.min(cols,lanes.length);
+        const nextRow = Array(across).fill(0);
+        for (const lane of lanes) {
+          const column = nextRow.indexOf(Math.min(...nextRow));
+          lane.forEach((p,i)=>put(p.id,evenly(column,across),headroom+(nextRow[column]+i)*rowStep));
+          nextRow[column] += lane.length+.24;
+        }
+      }
+    }
+    const height = Math.max(stageHeight,extent);
+    // Leave an equal margin above and below short diagrams.
+    const shift = Math.max(0,(stageHeight-extent)/2);
+    for (const pos of positions.values()) pos.y += shift;
+    return {width,height,positions};
+  }
+
+  const directions = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+  const length = (p,q) => Math.abs(p.x-q.x)+Math.abs(p.y-q.y);
+
+  function simplify(points) {
+    const result=[];
+    for (const p of points) {
+      if (result.length && length(p,result.at(-1))<.01) continue;
+      if (result.length>=2) {
+        const a=result.at(-2), b=result.at(-1);
+        if ((b.x===a.x && b.x===p.x && (b.y-a.y)*(p.y-b.y)>=0) ||
+            (b.y===a.y && b.y===p.y && (b.x-a.x)*(p.x-b.x)>=0)) result.pop();
+      }
+      result.push(p);
+    }
+    return result;
+  }
+
+  function route(edge,shape,boxes,obstacles,pins) {
+    const {positions,width,height}=shape;
+    const a=positions.get(edge.source), b=positions.get(edge.target);
+    const sizeA=boxes.get(edge.source), sizeB=boxes.get(edge.target);
+    const lane=Math.max(-11,Math.min(11,edge.lane*5));
+    const port=(p,size,d,extra,offset) => ({x:p.x+d.x*(size.w/2+extra)+(d.y ? offset : 0),
+                                           y:p.y+d.y*(size.h/2+extra)+(d.x ? offset : 0)});
+    const startOffset=pins?.source.offset ?? lane, endOffset=pins?.target.offset ?? lane;
+    if (edge.source===edge.target) {
+      const horizontal=a.x<width/2 ? directions[0] : directions[1];
+      const vertical=a.y<height/2 ? directions[2] : directions[3];
+      const side=port(a,sizeA,horizontal,0,startOffset), other=port(a,sizeA,vertical,2,endOffset);
+      const k=13+Math.sqrt(edge.slot)*6;
+      return [side,{x:side.x+k*horizontal.x,y:side.y},{x:side.x+k*horizontal.x,y:other.y+k*vertical.y},
+        {x:other.x,y:other.y+k*vertical.y},other];
+    }
+    let best=null, bestScore=Infinity;
+    for (const u of pins ? [pins.source.direction] : directions) for (const v of pins ? [pins.target.direction] : directions) {
+      const start=port(a,sizeA,u,0,startOffset), end=port(b,sizeB,v,2,endOffset);
+      const facing=(u.x && v.x===-u.x) || (u.y && v.y===-u.y);
+      const span=(end.x-start.x)*u.x+(end.y-start.y)*u.y;
+      const lead=facing && span>0 ? Math.min(12+Math.abs(lane),span*.37) : 12+Math.abs(lane);
+      const inside=(p,d)=>({x:Math.max(4,Math.min(width-4,p.x+d.x*lead)),y:Math.max(4,Math.min(height-4,p.y+d.y*lead))});
+      const s=inside(start,u), t=inside(end,v);
+      let turns;
+      if (u.x && v.x) {
+        const mx = u.x===v.x ? (u.x>0 ? Math.max(s.x,t.x)+6 : Math.min(s.x,t.x)-6) : (s.x+t.x)/2+lane+(startOffset+endOffset)*.3;
+        const x=Math.max(3,Math.min(width-3,mx));
+        turns=[{x,y:s.y},{x,y:t.y}];
+      } else if (u.y && v.y) {
+        const my = u.y===v.y ? (u.y>0 ? Math.max(s.y,t.y)+6 : Math.min(s.y,t.y)-6) : (s.y+t.y)/2+lane+(startOffset+endOffset)*.3;
+        const y=Math.max(3,Math.min(height-3,my));
+        turns=[{x:s.x,y},{x:t.x,y}];
+      } else turns=[u.x ? {x:t.x,y:s.y} : {x:s.x,y:t.y}];
+      const pts=simplify([start,s,...turns,t,end]);
+      let score=pts.length*6;
+      for (let i=1;i<pts.length;i++) {
+        const p=pts[i-1], q=pts[i];
+        score+=length(p,q);
+        for (const [id,box] of obstacles) {
+          if ((i===1 && id===edge.source) || (i===pts.length-1 && id===edge.target)) continue;
+          if (Math.max(p.x,q.x)>box.left && Math.min(p.x,q.x)<box.right &&
+              Math.max(p.y,q.y)>box.top && Math.min(p.y,q.y)<box.bottom) score+=2000;
+        }
+      }
+      // Penalize a U-turn immediately outside a tile; its arrow must face its actual port.
+      if (pts.length>1) {
+        if ((pts[1].x-start.x)*u.x+(pts[1].y-start.y)*u.y<=0) score+=500;
+        if ((pts.at(-2).x-end.x)*v.x+(pts.at(-2).y-end.y)*v.y<=0) score+=500;
+      }
+      if (score<bestScore) { bestScore=score;best=pts; }
+    }
+    return best;
+  }
+
+  function distributePorts(routes,shape,boxes,obstacles) {
+    const sides=new Map(), pins=new Map();
+    for (const [edge,line] of routes) {
+      const ends={};
+      pins.set(edge,ends);
+      for (const [name,opposite,point] of [["source","target",line[0]],["target","source",line.at(-1)]]) {
+        const id=edge[name], centre=shape.positions.get(id), box=boxes.get(id);
+        const dx=point.x-centre.x,dy=point.y-centre.y;
+        const horizontal=Math.abs(Math.abs(dx)-box.w/2)<Math.abs(Math.abs(dy)-box.h/2);
+        const direction=horizontal ? directions[dx>0?0:1] : directions[dy>0?2:3];
+        const other=shape.positions.get(edge[opposite]);
+        const pin={direction,offset:horizontal?dy:dx,order:horizontal?other.y:other.x};
+        ends[name]=pin;
+        const key=JSON.stringify([id,direction.x,direction.y]);
+        if (!sides.has(key)) sides.set(key,{span:(horizontal?box.h:box.w)-20,pins:[]});
+        sides.get(key).pins.push(pin);
+      }
+    }
+    for (const side of sides.values()) {
+      if (side.pins.length<2) continue;
+      side.pins.sort((a,b)=>a.order-b.order);
+      const gap=Math.min(8,side.span/(side.pins.length-1));
+      side.pins.forEach((p,i)=>{ p.offset=(i-(side.pins.length-1)/2)*gap; });
+    }
+    for (const [edge,ends] of pins) routes.set(edge,route(edge,shape,boxes,obstacles,ends));
+  }
+
+  function roundedPath(points) {
+    let path="M"+points[0].x+" "+points[0].y;
+    for (let i=1;i<points.length-1;i++) {
+      const a=points[i-1], b=points[i], c=points[i+1];
+      const l1=Math.hypot(a.x-b.x,a.y-b.y),l2=Math.hypot(c.x-b.x,c.y-b.y);
+      if (!l1 || !l2) continue;
+      const r=Math.min(7,l1/2,l2/2);
+      path+=" L"+(b.x+(a.x-b.x)*r/l1)+" "+(b.y+(a.y-b.y)*r/l1)+" Q"+b.x+" "+b.y+" "+
+        (b.x+(c.x-b.x)*r/l2)+" "+(b.y+(c.y-b.y)*r/l2);
+    }
+    const tail=points.at(-1);
+    return path+" L"+tail.x+" "+tail.y;
+  }
+
+  function draw(canvas,{points=[],edges=[],anchor,mode="overview",onSelect,focusId}={}) {
+    const previous = scenes.get(canvas);
+    if (previous) { cancelAnimationFrame(previous.frame); previous.observer?.disconnect(); previous.shell.remove(); }
+    const data = network(points,edges,anchor && typeof anchor==="object" ? anchor.id : anchor,mode);
+    const shell = document.createElement("div");
+    shell.className = "rg-shell";
+    const viewport = document.createElement("div");
+    viewport.className = "rg-viewport";
+    viewport.setAttribute("role","region");
+    viewport.setAttribute("aria-label","Dependency graph viewport");
+    viewport.tabIndex=0;
+    shell.append(viewport);
+    canvas.append(shell);
+    const svg=svgElement("svg",{class:"rg-svg","data-mode":mode,role:"group",
+      "aria-label":mode==="path" ? "Directed source path" : "Directed source relationships"},viewport);
+    const defs=svgElement("defs",{},svg), uid="rg-"+(++sequence)+"-";
+    const colors={normal:"var(--graph-edge)",selected:"var(--accent)",dimmed:"var(--graph-edge-dim)"};
+    for (const [name,color] of Object.entries(colors)) {
+      const marker=svgElement("marker",{id:uid+name,viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,
+        markerHeight:7,orient:"auto",markerUnits:"userSpaceOnUse"},defs);
+      svgElement("path",{d:"M1 1L7 4L1 7",fill:"none",stroke:color,"stroke-width":1.4,
+        "stroke-linejoin":"round","stroke-linecap":"round"},marker);
+    }
+    const edgeLayer=svgElement("g",{class:"rg-edges"},svg),tiles=svgElement("g",{class:"rg-nodes"},svg);
+    const tools=document.createElement("div");
+    tools.className="rg-zoom";
+    tools.setAttribute("role","group");
+    tools.setAttribute("aria-label","Graph zoom");
+    shell.append(tools);
+    const nodes=new Map(), paths=new Map(), boxes=new Map(), routes=new Map();
+    const scene={shell,frame:0,observer:null,positions:new Map(),shape:null,lastSelection:null,pendingFocus:null,
+                 zoom:previous?.zoom||1};
+    scenes.set(canvas,scene);
+    function accent(id) {
+      for (const [edge,path] of paths) {
+        const near=id && (edge.source===id || edge.target===id);
+        const selected=mode==="path" || near || (!id && mode==="neighborhood" && edge.source===data.hub);
+        const tone=selected ? "selected" : id ? "dimmed" : "normal";
+        path.setAttribute("stroke",colors[tone]);
+        path.setAttribute("stroke-width",selected ? 1.8 : 1.25);
+        path.setAttribute("marker-end","url(#"+uid+tone+")");
+      }
+    }
+    for (const edge of data.links) {
+      const path=svgElement("path",{class:"rg-edge","data-source":edge.source,"data-target":edge.target,
+        "data-relation":edge.relation,"data-count":edge.count,fill:"none","stroke-dasharray":edgeDash(edge.relation)},edgeLayer);
+      svgElement("title",{},path,edge.source+" → "+edge.target+" · "+edge.relation+" ("+edge.count+")");
+      paths.set(edge,path);
+    }
+    for (const point of data.points) {
+      const title=(point.path ? point.label+" · "+point.path : point.label)+(point.changed?" · changed":"");
+      const group=svgElement("g",{class:"rg-node",role:"button",tabindex:0,"data-node-id":point.id,
+        "data-active":String(point.id===data.hub),"data-tone":nodeTone(point),"aria-label":title},tiles);
+      svgElement("title",{},group,title);
+      const core=svgElement("rect",{class:"rg-core rg-card",rx:11},group);
+      const ring=svgElement("rect",{class:"rg-focus-ring",rx:14,fill:"none","pointer-events":"none"},group);
+      const glyph=addGlyph(group,kindOf(point));
+      const label=svgElement("text",{class:"rg-label"},group);
+      const subtitle=svgElement("text",{class:"rg-subtitle"},group);
+      function select(keyboard) {
+        scene.lastSelection=point.id;
+        scene.pendingFocus=keyboard ? point.id : null;
+        if (onSelect) onSelect(point.id);
+      }
+      group.addEventListener("click",e=>select(e.detail===0));
+      group.addEventListener("keydown",e=>{
+        if (e.key==="Enter"||e.key===" ") { e.preventDefault(); if (!e.repeat) select(true); }
+      });
+      group.addEventListener("pointerenter",()=>accent(point.id));
+      group.addEventListener("pointerleave",()=>accent(null));
+      group.addEventListener("focus",()=>accent(point.id));
+      group.addEventListener("blur",()=>accent(null));
+      nodes.set(point.id,{group,core,ring,glyph,label,subtitle});
+    }
+    accent(null);
+    const zoomButtons={};
+    function sizeSvg() {
+      const {width,height}=scene.shape;
+      svg.setAttribute("viewBox","0 0 "+width+" "+height);
+      svg.setAttribute("data-zoom",String(scene.zoom));
+      svg.style.width=svg.style.minWidth=width*scene.zoom+"px";
+      svg.style.height=height*scene.zoom+"px";
+      zoomButtons["Reset zoom"].textContent=Math.round(scene.zoom*100)+"%";
+      zoomButtons["Zoom in"].disabled=scene.zoom>=2;
+      zoomButtons["Zoom out"].disabled=scene.zoom<=.75;
+    }
+    for (const [name,caption,step] of [["Zoom out","−",-.25],["Reset zoom","100%",0],["Zoom in","+",.25]]) {
+      const b=document.createElement("button");
+      b.type="button"; b.textContent=caption; b.title=name; b.setAttribute("aria-label",name);
+      b.addEventListener("click",()=>{
+        const x=(viewport.scrollLeft+viewport.clientWidth/2)/scene.zoom;
+        const y=(viewport.scrollTop+viewport.clientHeight/2)/scene.zoom;
+        scene.zoom=step ? Math.max(.75,Math.min(2,scene.zoom+step)) : 1;
+        sizeSvg();
+        viewport.scrollLeft=x*scene.zoom-viewport.clientWidth/2;
+        viewport.scrollTop=y*scene.zoom-viewport.clientHeight/2;
+      });
+      tools.append(b);
+      zoomButtons[name]=b;
+    }
+    let drag=null;
+    viewport.addEventListener("pointerdown",e=>{
+      if (e.pointerType!=="mouse" || e.button!==0 || e.target.closest(".rg-node") ||
+          (viewport.scrollWidth<=viewport.clientWidth && viewport.scrollHeight<=viewport.clientHeight)) return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};
+      viewport.setPointerCapture(e.pointerId);
+      viewport.dataset.panning="true";
+      e.preventDefault();
+    });
+    viewport.addEventListener("pointermove",e=>{
+      if (!drag || drag.id!==e.pointerId) return;
+      viewport.scrollLeft=drag.left+drag.x-e.clientX;
+      viewport.scrollTop=drag.top+drag.y-e.clientY;
+    });
+    viewport.addEventListener("lostpointercapture",()=>{ drag=null; delete viewport.dataset.panning; });
+    const context=document.createElement("canvas").getContext("2d");
+    function prepareTiles(pane) {
+      for (const p of data.points) {
+        const view=nodes.get(p.id),hero=p.id===data.hub, box=measureBox(pane,hero,mode,data.points.length);
+        boxes.set(p.id,box);
+        view.group.dataset.art=box.art;
+        for (const [rect,outset] of [[view.core,0],[view.ring,3]]) {
+          rect.setAttribute("x",-box.w/2-outset); rect.setAttribute("y",-box.h/2-outset);
+          rect.setAttribute("width",box.w+2*outset); rect.setAttribute("height",box.h+2*outset);
+        }
+        const inset=box.art==="portrait" ? 18 : box.art==="wide" ? 15 : pane<480 ? 9 : 13;
+        const scale=box.art==="portrait" ? 1.5 : box.art==="wide" ? 1.4 : hero ? 1.2 : .99;
+        const iconLeft=-box.w/2+inset;
+        const iconTop=box.art==="portrait" ? -box.h/2+14 : -12*scale;
+        view.glyph.setAttribute("transform","translate("+iconLeft+" "+iconTop+") scale("+scale+")");
+        const left=box.art==="portrait" ? iconLeft : iconLeft+24*scale+(pane<480?6:9);
+        const available=box.w/2-inset-left;
+        let desc=p.count!==undefined ? p.count+(p.count===1 ? " node" : " nodes") : p.kind || "";
+        if (mode==="overview" && hero && data.degree(p.id)>0) {
+          desc=data.degree(p.id)+(data.degree(p.id)===1 ? " neighbor" : " neighbors");
+          if (p.changed) desc=pane<480 ? "Changed · "+data.degree(p.id)+" linked" : "Changed · "+desc;
+        } else if (p.changed) desc="Changed"+(desc?" "+desc:"");
+        else if (desc) desc=desc[0].toUpperCase()+desc.slice(1);
+        const labelY=box.art==="portrait" ? box.h/2-36 : -2;
+        for (const [line,value,y] of [[view.label,p.label||p.id,labelY],[view.subtitle,desc,labelY+(box.art==="row"?17:20)]]) {
+          const style=getComputedStyle(line);
+          context.font=style.fontWeight+" "+style.fontSize+" "+style.fontFamily;
+          line.textContent=shortLabel(value,available,str=>context.measureText(str).width);
+          line.setAttribute("x",left); line.setAttribute("y",y);
+        }
+      }
+    }
+    function paint(positions,settled) {
+      scene.positions=positions;
+      for (const [id,pos] of positions) nodes.get(id).group.setAttribute("transform","translate("+pos.x+" "+pos.y+")");
+      for (const [edge,path] of paths) {
+        const pts=routes.get(edge);
+        if (settled) { path.setAttribute("d",roundedPath(pts)); continue; }
+        const a=positions.get(edge.source),b=positions.get(edge.target);
+        const destA=scene.shape.positions.get(edge.source),destB=scene.shape.positions.get(edge.target);
+        const warped=pts.map((p,i)=>{
+          const t=i/(pts.length-1);
+          return {x:p.x+(a.x-destA.x)*(1-t)+(b.x-destB.x)*t,
+                  y:p.y+(a.y-destA.y)*(1-t)+(b.y-destB.y)*t};
+        });
+        path.setAttribute("d",roundedPath(warped));
+      }
+    }
+    let lastWidth=0;
+    function fit(first) {
+      const pane=Math.max(160,viewport.clientWidth || 500);
+      if (!first && pane===lastWidth) return;
+      lastWidth=pane;
+      cancelAnimationFrame(scene.frame);
+      const stageHeight=Math.round(Math.max(335,Math.min(475,pane*.72)));
+      viewport.style.height=stageHeight+"px";
+      prepareTiles(pane);
+      const shape=layout(data,mode,pane,stageHeight,boxes);
+      scene.shape=shape;
+      const obstacles=new Map([...shape.positions].map(([id,p])=>{
+        const box=boxes.get(id);
+        return [id,{left:p.x-box.w/2-3,right:p.x+box.w/2+3,top:p.y-box.h/2-3,bottom:p.y+box.h/2+3}];
+      }));
+      if (pane<480 && data.points.length<=10) viewport.style.height=Math.min(465,shape.height)+"px";
+      for (const edge of data.links) routes.set(edge,route(edge,shape,boxes,obstacles));
+      distributePorts(routes,shape,boxes,obstacles);
+      sizeSvg();
+      const target=shape.positions.get(focusId || (mode==="overview" ? "" : data.hub));
+      viewport.scrollLeft=target ? target.x*scene.zoom-viewport.clientWidth/2 : 0;
+      viewport.scrollTop=target ? target.y*scene.zoom-viewport.clientHeight/2 : 0;
+      const prior=first && previous?.positions.size ? previous : null;
+      if (!prior || matchMedia("(prefers-reduced-motion: reduce)").matches) { paint(shape.positions,true); return; }
+      const origin=prior.positions.get(prior.lastSelection)||prior.positions.get(data.hub)||
+        {x:prior.shape.width/2,y:prior.shape.height/2};
+      const from=new Map();
+      let distance=0;
+      for (const [id,end] of shape.positions) {
+        const old=prior.positions.get(id)||origin;
+        const start={x:old.x+(shape.width-prior.shape.width)/2,y:old.y+(shape.height-prior.shape.height)/2};
+        from.set(id,start); distance=Math.max(distance,Math.hypot(end.x-start.x,end.y-start.y));
+      }
+      if (distance<1) { paint(shape.positions,true); return; }
+      paint(from,false);
+      const started=performance.now();
+      function move(now) {
+        if (!shell.isConnected) return;
+        const elapsed=Math.min(1,Math.max(0,(now-started)/240)), t=1-(1-elapsed)**3;
+        if (elapsed===1) { paint(shape.positions,true); return; }
+        const frame=new Map();
+        for (const [id,end] of shape.positions) {
+          const start=from.get(id);
+          frame.set(id,{x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t});
+        }
+        paint(frame,false); scene.frame=requestAnimationFrame(move);
+      }
+      scene.frame=requestAnimationFrame(move);
+    }
+    fit(true);
+    const restore=focusId || previous?.pendingFocus;
+    if (restore) (nodes.get(restore)||nodes.get(data.hub))?.group.focus({preventScroll:true});
+    if (typeof ResizeObserver==="function") {
+      scene.observer=new ResizeObserver(()=>{ if (shell.isConnected) fit(false); else scene.observer.disconnect(); });
+      scene.observer.observe(shell);
+    }
+    return {shown:data.points.length,total:data.total,hidden:data.total-data.points.length,edges:data.links.length,hiddenEdges:data.hiddenEdges};
+  }
+  return draw;
+})();
+
+"use strict";
+initReportExport();
+const byId = id => document.getElementById(id);
+const report = JSON.parse(byId("data").textContent);
+const snap = report.snapshot;
+const graph = report.graph;
+const nodes = new Map(graph.nodes.map(n => [n.id, n]));
+const changed = new Set(snap.changed);
+const impacted = new Set((report.impact.nodes || []).map(n => n.id));
+const titles = ["Structure", "Diff impact", "Evidence", "Variants"];
+let view = 0;
+let selected = "";
+let neighborLimit = 4;
+let variant = "reduced";
+let pathResult = null;
+let graphPage = "overview";
+let activeModule = "";
+let groupModules = null;
+let listLimit = 50;
+let trail = [];
+
+function el(tag, text, parent) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (parent) parent.append(node);
+  return node;
+}
+function entryIcon(parent, kind) {
+  const shape = {
+    overview: "M7 2h4v4H7z M2 12h4v4H2z M12 12h4v4h-4z M9 6v3 M4 12V9h10v3",
+    file: "M4 2.5h6.2L14 6.3v9.2H4z M10 2.8v3.8h3.7",
+    folder: "M2 5h5.1l1.4 1.5H16v8H2z M2 5V3.6h5.2l1.4 1.5H15",
+    symbol: "M6.6 3.7H6c-1.2 0-1.8.7-1.8 1.9v1.2C4.2 8.1 3.6 9 2.5 9c1.1 0 1.7.9 1.7 2.2v1.2c0 1.2.6 1.9 1.8 1.9h.6 M11.4 3.7h.6c1.2 0 1.8.7 1.8 1.9v1.2c0 1.3.6 2.2 1.7 2.2-1.1 0-1.7.9-1.7 2.2v1.2c0 1.2-.6 1.9-1.8 1.9h-.6",
+    external: "M4 5v9h9v-4 M8 4h6v6 M14 4 7.5 10.5",
+    list: "M5 4h9v11H4V4z M6.8 7h4.8 M6.8 10h3.1",
+  };
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 18 18");
+  svg.setAttribute("class", "entry-icon");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  const type = kind === "overview" ? "overview" : ["file","inventory"].includes(kind) ? "file" : ["directory","module"].includes(kind) ? "folder"
+    : ["external","unresolved"].includes(kind) ? "external" : view < 2 ? "symbol" : "list";
+  path.setAttribute("d", shape[type]);
+  svg.append(path);
+  parent.append(svg);
+}
+function button(parent, label, action, pressed) {
+  const b = el("button", label, parent);
+  b.type = "button";
+  if (pressed !== undefined) b.setAttribute("aria-pressed", String(pressed));
+  b.onclick = action;
+  return b;
+}
+function options(element, values, all, display = value => value) {
+  element.replaceChildren(new Option(all, ""));
+  for (const value of [...new Set(values)].sort()) element.add(new Option(display(value), value));
+}
+function facts(parent, entries) {
+  const list = el("dl", undefined, parent);
+  for (const [label, value] of entries) {
+    el("dt", label, list);
+    el("dd", value, list);
+  }
+}
+function section(parent, name, text) {
+  el("h3", name, parent);
+  if (text) el("p", text, parent);
+}
+function checks(parent, entries) {
+  for (const check of entries || []) {
+    const heading = el("h3", (check.id || check.command) + " · ", parent);
+    const status = el("span", check.status, heading);
+    status.className = "check-status";
+    status.dataset.status = check.status;
+    const result = check.result || (check.covers || []).join(", ");
+    if (result) el("p", result, parent);
+    if (check.output) el("pre", check.output, parent);
+  }
+}
+function moduleOf(path) { return path ? path.split("/")[0] : "(external)"; }
+
+function remember() {
+  trail.push({graphPage, activeModule, selected, groupModules, neighborLimit, pathResult,
+    search: byId("search").value, group: byId("group").value, relation: byId("filter").value});
+  if (trail.length > 32) trail.shift();
+}
+
+function renderGraphPage() {
+  // The graph measures its new canvas while the other panels are still empty.
+  // Keep the document tall enough for the browser to retain the reader's scroll.
+  const workspace = byId("workspace");
+  workspace.style.minHeight = workspace.getBoundingClientRect().height + "px";
+  try {
+    render();
+  } finally {
+    workspace.style.removeProperty("min-height");
+  }
+}
+
+function openGraph(page, module = "", id = "") {
+  if (graphPage === page && activeModule === module && selected === id) return;
+  remember();
+  graphPage = page;
+  activeModule = module;
+  selected = id;
+  pathResult = null;
+  neighborLimit = 4;
+  listLimit = 50;
+  byId("search").value = "";
+  byId("group").value = "";
+  renderGraphPage();
+}
+
+function previousGraph() {
+  const last = trail.pop();
+  if (!last) return;
+  graphPage = last.graphPage;
+  activeModule = last.activeModule;
+  selected = last.selected;
+  groupModules = last.groupModules;
+  neighborLimit = last.neighborLimit;
+  pathResult = last.pathResult;
+  byId("search").value = last.search;
+  byId("group").value = last.group;
+  byId("filter").value = last.relation;
+  renderGraphPage();
+  const back = byId("graphNavigation").querySelector("button:not([disabled])");
+  (back || byId("viewTitle")).focus({preventScroll:true});
+}
+
+function inspectNode(node) {
+  if (!node) return;
+  openGraph("neighborhood", moduleOf(node.path), node.id);
+}
+
+function openPoint(node) {
+  if (graphPage === "overview" && node.kind === "file" && node.path === moduleOf(node.path)) {
+    openGraph("module", node.path);
+  } else {
+    inspectNode(node);
+  }
+}
+
+function entries() {
+  if (view === 2) return report.findings.map(f => ({
+    id:f.id, label:f.mechanism, path:f.evidence[0].path, kind:f.owner, value:f
+  }));
+  if (view === 3) return (report.diet?.decisions || []).map(d => ({
+    id:d.id, label:d.id, kind:d.status, path:(d.changed || [])[0] || "", value:d
+  }));
+  let rows = graph.nodes;
+  if (view === 1) rows = rows.filter(n => changed.has(n.path) || impacted.has(n.id));
+  else if (snap.scope[0] !== "." || snap.diff) {
+    const scope = new Set(snap.selected);
+    rows = rows.filter(n => scope.has(n.path));
+  }
+  const indexed = new Set(rows.map(n => n.path));
+  const inventory = (view === 1 ? snap.changed : snap.selected).filter(p => !indexed.has(p));
+  return [...rows, ...inventory.map(p => ({id:"file:" + p, label:p, path:p, kind:"inventory"}))];
+}
+
+function graphScope(rows, edges) {
+  const ids = new Set(rows.map(node => node.id));
+  const points = new Map(rows.map(node => [node.id, node]));
+  const links = edges.filter(edge => ids.has(edge.source) || ids.has(edge.target));
+  for (const edge of links) {
+    for (const id of [edge.source, edge.target]) {
+      if (!points.has(id) && nodes.has(id)) points.set(id, nodes.get(id));
+    }
+  }
+  return {points: [...points.values()], links, context: points.size - rows.length};
+}
+
+function moduleGraph(points, links) {
+  const groups = new Map();
+  const index = new Map();
+  for (const node of points) {
+    const name = moduleOf(node.path);
+    if (!groups.has(name)) groups.set(name, {id: "module:" + name, label: name, kind: "module", count: 0});
+    const group = groups.get(name);
+    group.count++;
+    if (changed.has(node.path)) group.changed = true;
+    index.set(node.id, group);
+  }
+  const connections = new Map();
+  for (const edge of links) {
+    const from = index.get(edge.source), to = index.get(edge.target);
+    if (!from || !to || from === to) continue;
+    const key = JSON.stringify([from.id, to.id, edge.relation]);
+    if (!connections.has(key)) connections.set(key, {
+      source: from.id, target: to.id, relation: edge.relation, count: 0,
+      from: from.label, to: to.label, first: edge
+    });
+    connections.get(key).count++;
+  }
+  return {points: [...groups.values()], links: [...connections.values()].sort((a,b) => b.count - a.count)};
+}
+
+function pointTone(node) {
+  if (node.kind === "unresolved" || node.kind === "external") return "external";
+  if (node.changed || changed.has(node.path)) return "changed";
+  if (["module","file","inventory"].includes(node.kind)) return "file";
+  return "symbol";
+}
+
+function drawScene(canvas, points, links, mode, anchor, onSelect) {
+  const display = points.map(n => ({...n, changed: n.changed || changed.has(n.path), tone: pointTone(n)}));
+  const drawn = drawReportGraph(canvas, {points: display, edges: links, mode, anchor, onSelect});
+  if (drawn.hidden) {
+    el("p", drawn.shown + " of " + drawn.total + " nodes drawn. Narrow the map with search or module filters.", canvas).className = "meta";
+  }
+  const legend = byId("graphLegend");
+  if (drawn.hiddenEdges) {
+    el("p", drawn.hiddenEdges + " relationship records outside the displayed graph.", canvas).className = "meta";
+  }
+  const labels = {file: "File / module", symbol: "Symbol", changed: "Changed", external: "External / unresolved"};
+  for (const tone of new Set(display.map(n => n.tone))) {
+    const item = el("span", labels[tone], legend);
+    item.dataset.tone = tone;
+  }
+  return drawn;
+}
+
+function showOverview(rows, edges, canvas, detail) {
+  const scene = graphScope(rows, edges);
+  const groups = moduleGraph(scene.points, scene.links);
+  const grouped = groupModules ?? scene.points.length > 20;
+  const data = grouped ? groups : scene;
+  const byPoint = new Map(data.points.map(n => [n.id,n]));
+  drawScene(canvas, data.points, data.links, "overview", "", id => {
+    const node = byPoint.get(id);
+    if (grouped) openGraph("module", node.label);
+    else openPoint(node);
+  });
+  const grouping = button(byId("graphTools"), "Group by module", () => {
+    groupModules = !grouped;
+    render();
+    byId("groupMap").focus({preventScroll:true});
+  }, grouped);
+  grouping.id = "groupMap";
+  const label = grouped ? groups.points.length + " modules" : scene.points.length + " nodes";
+  if (view === 0) byId("viewTitle").textContent = "Repository map";
+  byId("caption").textContent = (view === 1 ? impactCaption() + " · " : "") +
+    label + " · " + scene.links.length + " source relationships" +
+    (scene.context ? " · " + scene.context + " directly connected nodes outside the selection" : "");
+  byId("detailTitle").textContent = "Module connections";
+  const pairs = new Map();
+  for (const link of groups.links) {
+    const key = JSON.stringify([link.from, link.to]);
+    if (!pairs.has(key)) pairs.set(key, []);
+    pairs.get(key).push(link);
+  }
+  const originals = new Map();
+  for (const edge of scene.links) {
+    const key = JSON.stringify([moduleOf(nodes.get(edge.source)?.path),moduleOf(nodes.get(edge.target)?.path)]);
+    if (!pairs.has(key)) continue;
+    if (!originals.has(key)) originals.set(key,[]);
+    originals.get(key).push(edge);
+  }
+  const records = [...pairs].map(([key,links]) => {
+    const count = links.reduce((total,link) => total + link.count, 0);
+    return {kind:"module",title:links[0].from + " → " + links[0].to,
+      meta:count + (count === 1 ? " relationship" : " relationships"),
+      detail:links.map(link => link.relation.replaceAll("_"," ") + (link.count > 1 ? " ×" + link.count : "")).join(" · "),
+      actions:links.map(link => ({label:link.relation + " · " + link.count,
+        run:() => inspectNode(nodes.get(link.first.source))})),
+      related:() => originals.get(key).map(edge => relationshipEvidence(edge,nodes))};
+  });
+  renderEvidenceList(detail,{label:"Module pairs",records,empty:"No cross-module links in this selection."});
+  if (graph.coverage) facts(detail, [["Analyzed files", graph.coverage.extracted_inputs.length],
+    ["Inventory only", graph.coverage.inventory_only?.length || 0], ["Unparsed files", graph.coverage.unparsed?.length || 0]]);
+}
+
+function showModule(rows, edges, canvas, detail) {
+  const ids = new Set(rows.map(n => n.id));
+  const links = edges.filter(e => ids.has(e.source) && ids.has(e.target));
+  const file = rows.find(n => n.kind === "file" && n.path === activeModule);
+  const byPoint = new Map(rows.map(n => [n.id,n]));
+  drawScene(canvas, rows, links, "module", file?.id, id => inspectNode(byPoint.get(id)));
+  byId("viewTitle").textContent = activeModule;
+  byId("caption").textContent = rows.length + (rows.length === 1 ? " node · " : " nodes · ") +
+    links.length + (links.length === 1 ? " internal relationship" : " internal relationships");
+  byId("detailTitle").textContent = "Module details";
+  facts(detail, [["Module",activeModule], ["Files",new Set(rows.map(n => n.path).filter(Boolean)).size],
+    ["Indexed nodes",rows.filter(n => n.kind !== "inventory").length]]);
+}
+
+function graphView(anchor, edges, canvas, detail) {
+  if (!nodes.has(anchor.id)) {
+    el("p", "File inventory · no extracted node for this path.", canvas);
+    facts(detail, [["Path", anchor.path], ["Working bytes", snap.files[anchor.path] || "Absent"]]);
+    return;
+  }
+  const incoming = edges.filter(e => e.target === anchor.id);
+  const outgoing = edges.filter(e => e.source === anchor.id);
+  const left = [...new Set(incoming.map(e => e.source))];
+  const right = [...new Set(outgoing.map(e => e.target))];
+  const visible = new Set(pathResult?.ids || [anchor.id,...left.slice(0,neighborLimit),...right.slice(0,neighborLimit)]);
+  const links = pathResult?.edges || edges.filter(e =>
+    (e.source === anchor.id || e.target === anchor.id) && visible.has(e.source) && visible.has(e.target));
+  const points = [...visible].map(id => nodes.get(id)).filter(Boolean);
+  const drawn = drawScene(canvas, points, links, pathResult?.ids ? "path" : "neighborhood", anchor.id, id => inspectNode(nodes.get(id)));
+  const truncated = left.length > neighborLimit || right.length > neighborLimit;
+  const summary = left.length + " incoming · " + right.length + " outgoing";
+  const relation = byId("filter").value;
+  byId("viewTitle").textContent = anchor.label;
+  byId("caption").textContent = (relation ? relation + " · " : "") + summary;
+  const tools = byId("graphTools");
+  if (truncated && !pathResult?.ids) {
+    const neighboring = new Set([...left, ...right]);
+    neighboring.delete(anchor.id);
+    const row = el("div", undefined, tools);
+    row.className = "neighbor-tools";
+    el("p", (drawn.shown - 1) + " of " + neighboring.size + " neighbors shown", row);
+    if (neighborLimit < 32) {
+      const expand = button(row, "Show more neighbors", () => {
+        const draft = byId("pathTarget").value;
+        neighborLimit *= 2;
+        render();
+        byId("pathTarget").value = draft;
+        (byId("moreNeighbors") || byId("pathTarget")).focus({preventScroll:true});
+      });
+      expand.id = "moreNeighbors";
+      const plus = el("span", "+");
+      plus.setAttribute("aria-hidden", "true");
+      expand.prepend(plus);
+    }
+  }
+  const selectedNode = el("div", undefined, detail);
+  selectedNode.className = "inspected-node";
+  entryIcon(selectedNode, anchor.kind);
+  el("p", anchor.kind, selectedNode).className = "inspected-kind";
+  el("h3", anchor.label, selectedNode);
+  el("p", (anchor.path || anchor.id) + ":" + (anchor.line || "?"), selectedNode).className = "inspected-location";
+  const sourceEdges = pathResult?.ids ? pathResult.edges : edges.filter(e => e.source === anchor.id || e.target === anchor.id);
+  renderEvidenceList(detail,{label:"Source relationships",
+    records:sourceEdges.map(edge => relationshipEvidence(edge,nodes)),
+    empty:"No source relationships match this selection."});
+  renderPathForm(tools, anchor, edges);
+}
+
+function renderPathForm(tools, anchor, edges) {
+  const form = el("form", undefined, tools);
+  form.className = "path-form";
+  form.setAttribute("aria-labelledby", "pathTitle");
+  const heading = el("h3", "Directed path", form);
+  heading.id = "pathTitle";
+  const origin = el("div", undefined, form);
+  origin.className = "path-origin";
+  el("span", "Origin", origin);
+  el("strong", anchor.label, origin);
+  const identifier = el("code", "Node ID · " + anchor.id, origin);
+  identifier.id = "pathOriginId";
+
+  const row = el("div", undefined, form);
+  row.className = "path-destination";
+  const label = el("label", "Destination", row);
+  label.htmlFor = "pathTarget";
+  const input = el("input", undefined, row);
+  input.id = "pathTarget";
+  input.placeholder = "Node ID or exact label";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.setAttribute("autocapitalize", "none");
+  input.setAttribute("aria-required", "true");
+  input.setAttribute("aria-describedby", "pathFeedback");
+  input.value = pathResult?.term || "";
+  if (pathResult?.invalid) input.setAttribute("aria-invalid", "true");
+  const submit = el("button", "Find path", row);
+  submit.type = "submit";
+  submit.id = "findPath";
+
+  const feedback = byId("pathFeedback");
+  feedback.textContent = pathResult?.message || "";
+  input.addEventListener("input", () => {
+    if (pathResult?.invalid) {
+      pathResult = null;
+      feedback.textContent = "";
+      input.removeAttribute("aria-invalid");
+    }
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const term = input.value.trim();
+    const matches = nodes.has(term) ? [nodes.get(term)] : [...nodes.values()].filter(n => n.label === term);
+    if (term && matches.length === 1) {
+      pathResult = {...findPath(anchor.id, matches[0].id, edges), term};
+    } else {
+      const message = !term ? "Enter a destination node ID or exact label."
+        : matches.length ? "Several nodes share this label. Enter the destination node ID."
+        : "No matching node. Check the exact label or enter a node ID.";
+      pathResult = {term, message, invalid:true};
+    }
+    const editing = document.activeElement === input || pathResult.invalid;
+    render();
+    byId(editing ? "pathTarget" : "findPath").focus({preventScroll:true});
+  });
+}
+function findPath(start,end,edges) {
+  const queue=[[start,[]]], seen=new Set([start]), bySource=new Map();
+  for (const edge of edges) {
+    if (!bySource.has(edge.source)) bySource.set(edge.source,[]);
+    bySource.get(edge.source).push(edge);
+  }
+  for(let i=0;i<queue.length && i<400;i++) {
+    const [id,steps]=queue[i];
+    if(id===end) return {ids:[start,...steps.map(e=>e.target)],edges:steps,
+      message:steps.length ? "Directed path · " + steps.length + (steps.length === 1 ? " hop to " : " hops to ") + nodes.get(end).label
+        : "The origin and destination are the same node (0 hops)."};
+    if(steps.length===4) continue;
+    for(const e of bySource.get(id)||[]) if(!seen.has(e.target)) {
+      if (queue.length >= 400) break;
+      seen.add(e.target); queue.push([e.target,[...steps,e]]);
+    }
+  }
+  return {message:"No path found within 4 hops and 400 nodes under this relation filter."};
+}
+function evidenceView(item, canvas, detail) {
+  if(item) {
+    const f=item.value;
+    section(canvas,f.mechanism,f.consequence);
+    facts(canvas,[["Finding",f.id],["Evidence",f.strength+" · "+f.status],["Impact / reach",f.impact+" / "+f.reach],
+      ["Confidence / change risk",f.confidence+" / "+f.change_risk],["Smallest change",f.smallest_change],
+      ["Challenge",f.challenge],["Verify",f.verification]]);
+    renderEvidenceList(detail,{label:"Source citations",records:f.evidence.map(ev => ({
+      kind:"source",meta:ev.side === "base" ? "Base source" : "Source",
+      title:ev.snippet?.trim().split("\n",1)[0] || ev.path,evidence:ev,provenance:[["Finding",f.id],["Snapshot",snap.id]]
+    })),empty:"No source citations recorded for this finding."});
+  } else el("p","No matching finding in this scope.",canvas);
+  section(canvas,"Coverage");
+  for(const [owner,c] of Object.entries(report.coverage)) {
+    const state = c.status === "reviewed" && !report.findings.some(f=>f.owner===owner && ["open","revised"].includes(f.status)) ? "Clear" : c.status;
+    el("p",owner+" · "+state+" — "+c.reason,canvas);
+  }
+  for(const field of ["needs_verification","rejected"]) {
+    for(const n of report[field]) section(detail,field.replace("_"," ")+" · "+n.item,n.reason);
+  }
+  section(detail,"Baseline and verification");
+  checks(detail,[...report.baseline,...report.checks]);
+  if(!report.baseline.length && !report.checks.length) el("p","No checks recorded.",detail);
+}
+function variantsView(item,canvas,detail) {
+  const diet=report.diet;
+  if(!diet) {el("p","No Diff Diet session attached.",canvas);return;}
+  section(canvas,diet.contract.task,diet.contract.intended_behavior);
+  for(const v of ["original","reduced"]) button(canvas,v==="original"?"Original patch":"Reduced patch",()=>{
+    variant=v;render();
+  },v===variant);
+  el("p",variant+" snapshot · "+(variant==="original"?diet.original_snapshot:diet.selected_snapshot),canvas).className="meta";
+  el("p","Changed files · "+(diet.structure[variant+"_files"]||[]).join(", "),canvas);
+  el("pre",diet[variant+"_patch"] || "Empty patch",canvas);
+  const structural = diet.structural_comparison;
+  if (structural) {
+    section(canvas,"Structural changes", "Original → reduced · "+structural.status);
+    for (const action of ["removed", "added"]) {
+      const changes = structural[action];
+      if (!changes) continue;
+      el("p",changes.node_count+" nodes and "+changes.edge_count+" relations "+action+
+        (changes.truncated?" · first 40 shown":""),canvas);
+      const list = el("ul",undefined,canvas);
+      changes.nodes.forEach(n=>el("li",n.kind+" · "+n.label+" · "+(n.path||"external"),list));
+      changes.edges.forEach(e=>el("li",e.source+" → "+e.target+" · "+e.relation+
+        " · "+e.evidence.path+":"+(e.evidence.line||"?"),list));
+    }
+    if (structural.status !== "ready") structural.limitations.forEach(l=>el("p",l,canvas));
+  }
+  if(item) {
+    const d=item.value;
+    section(detail,d.id+" · "+d.status,d.reason);
+    facts(detail,[["Purpose",d.proposal.purpose],["Proposed reduction",d.proposal.reduction],["Challenge",d.proposal.challenger],
+      ["Candidate snapshot",d.snapshot || "Not materialized"]]);
+    checks(detail,d.checks);
+  }
+  section(detail,"Original checks"); checks(detail,diet.baseline);
+  for(const limit of diet.limitations || []) el("p",limit,detail);
+}
+function impactCaption() {
+  return snap.changed.length + " changed paths · " + impacted.size + " potentially affected nodes";
+}
+
+function drawNavigation(item) {
+  const nav = byId("graphNavigation");
+  const back = button(nav, "", previousGraph);
+  back.className = "graph-back";
+  back.title = "Back";
+  back.setAttribute("aria-label","Back");
+  back.disabled = !trail.length;
+  const path = el("ol",undefined,nav);
+  path.className = "graph-crumbs";
+  const crumb = (label, action, title = label) => {
+    const step = el("li",undefined,path);
+    const control = action ? button(step,"",() => {
+      action();
+      byId("viewTitle").focus({preventScroll:true});
+    }) : el("span",undefined,step);
+    control.className = "graph-crumb";
+    control.title = title;
+    if (!action) control.setAttribute("aria-current","page");
+    el("span",label,control).className = "graph-crumb-name";
+    return control;
+  };
+  const overview = crumb("Overview", graphPage !== "overview" ? () => openGraph("overview") : null);
+  entryIcon(overview, "overview");
+  if (activeModule) {
+    // The file and its containing module share a name for a file at the repository root.
+    const sameFile = graphPage === "neighborhood" && item?.kind === "file" && item.label === activeModule;
+    crumb(sameFile ? "Module" : activeModule,
+      graphPage !== "module" ? () => openGraph("module",activeModule) : null,
+      sameFile ? "Open " + activeModule + " module" : activeModule);
+  }
+  if (graphPage === "neighborhood" && item) crumb(item.label);
+}
+
+function render() {
+  for (const dropdown of filterDropdowns) dropdown.sync();
+  const canvas=byId("canvas"), detail=byId("detail"), list=byId("items");
+  [canvas,detail,list,byId("graphTools"),byId("graphNavigation"),byId("graphLegend")].forEach(node=>node.replaceChildren());
+  const search=byId("search").value.toLowerCase(), module=byId("group").value, filter=byId("filter").value;
+  const graphTab = view < 2;
+  const edges = graphTab && filter ? graph.edges.filter(e => e.relation === filter) : graph.edges;
+  let candidates = entries();
+  if (graphTab && graphPage === "module") {
+    // A module reached through an incoming edge can live outside a diff's changed files.
+    candidates = graphScope(candidates, graph.edges).points.filter(n => moduleOf(n.path) === activeModule);
+  }
+  const rows=candidates.filter(n=>(!module||moduleOf(n.path)===module) && (graphTab || !filter || filter===n.kind)
+    && [n.label,n.path,n.id,n.kind].some(value=>String(value).toLowerCase().includes(search)));
+  let item=rows.find(r=>r.id===selected);
+  if (!item && graphTab && graphPage === "neighborhood" && !search && !module) item=nodes.get(selected);
+  if (!graphTab || !graph.nodes.length) item = item || rows[0];
+  if (!graphTab) selected=item?.id || "";
+  byId("count").textContent=rows.length+" results"+(rows.length>listLimit?" · first "+listLimit+" shown":"");
+  for(const n of rows.slice(0,listLimit)) {
+    const b=button(list,"",()=>{
+      if (!graphTab) {selected=n.id; render(); return;}
+      openPoint(n);
+    },n.id===selected);
+    b.className="item";
+    b.dataset.kind=n.kind;
+    if (graphTab) b.dataset.tone=pointTone(n);
+    entryIcon(b, n.kind);
+    const name = el("span", n.label, b);
+    name.className = "entry-name";
+    el("small",n.kind+(n.path && n.path !== n.label ? " · "+n.path : ""),b);
+  }
+  if (rows.length > listLimit) button(list, "Show more results", () => {listLimit += 50; render();});
+  byId("viewTitle").textContent=titles[view];
+  byId("caption").textContent=["", impactCaption(), report.recommendation,
+    report.diet ? report.diet.decisions.length+" recorded decisions" : "No candidate comparison"][view];
+  byId("detailTitle").textContent=["Relationship evidence","Consumer evidence","Source evidence","Decision record"][view];
+  if(view===2) evidenceView(item,canvas,detail);
+  else if(view===3) variantsView(item,canvas,detail);
+  else {
+    if (graph.nodes.length) drawNavigation(item);
+    if (item && (graphPage === "neighborhood" || !graph.nodes.length)) graphView(item,edges,canvas,detail);
+    else if (!rows.length) el("p","No matching entries. Graph status · "+graph.status,canvas);
+    else if (graphPage === "module") showModule(rows,edges,canvas,detail);
+    else showOverview(rows,edges,canvas,detail);
+  }
+  if (!byId("pathTarget")) byId("pathFeedback").textContent = "";
+}
+function switchView(index) {
+  view=index; selected=""; pathResult=null; neighborLimit=4;
+  listLimit=50; graphPage="overview"; activeModule=""; groupModules=null; trail=[];
+  document.body.dataset.view=["structure","impact","evidence","variants"][view];
+  byId("search").value="";
+  viewTabs.select(index);
+  const rows=entries();
+  options(byId("group"),rows.map(r=>moduleOf(r.path)),"All modules");
+  byId("filterLabel").textContent=["Relation","Relation","Owner","Decision"][view];
+  if (view < 2) options(byId("filter"),graph.edges.map(e=>e.relation),"All",relation=>relation.replaceAll("_"," "));
+  else options(byId("filter"),rows.map(r=>r.kind),"All");
+  render();
+}
+const repoName = snap.root.split(/[\\/]/).filter(Boolean).pop();
+byId("title").textContent=(repoName && repoName !== "repo" ? repoName : "Repository")+" review";
+byId("snapshot").textContent="Snapshot "+snap.id.slice(0,16)+" · "+snap.overlay;
+const captured = new Date(report.conditions.created);
+const captureTime = Number.isNaN(captured.getTime()) ? report.conditions.created :
+  new Intl.DateTimeFormat("en", {dateStyle:"medium", timeStyle:"short", timeZone:"UTC"}).format(captured) + " UTC";
+const scopeLabel = report.scope.length === 1 && report.scope[0] === "." ? "repository" : report.scope.join(", ");
+const freshness = byId("freshness");
+for (const text of [captureTime, report.depth+" "+report.action, scopeLabel+" scope", "graph "+graph.status]) {
+  el("span", text, freshness);
+}
+byId("snapshot").title="Offline snapshot. Recheck the source before editing.";
+const limitsLabel = byId("limitsLabel");
+const limitsDisclosure = limitsLabel.closest("details");
+limitsLabel.textContent = report.limitations.length + " run limitations";
+report.limitations.forEach(s=>el("li",s,byId("limits")));
+limitsDisclosure.addEventListener("keydown", event => {
+  if (event.key === "Escape" && limitsDisclosure.open) {
+    event.preventDefault();
+    limitsDisclosure.open = false;
+    limitsLabel.focus();
+  }
+});
+const filterDropdowns = ["group", "filter"].map(id => createReportDropdown(byId(id)));
+const viewTabs = createReportTabs(byId("viewTabs"), byId("workspace"), titles, switchView);
+for (const [title,count] of [["Graph node",graph.nodes.length],["Relationship",graph.edges.length],["Changed file",snap.changed.length]]) {
+  const metric = el("div", undefined, byId("runMetrics"));
+  el("dt", title + (count === 1 ? "" : "s"), metric);
+  el("dd", String(count), metric);
+}
+byId("viewTitle").tabIndex = -1;
+for (const id of ["search","group","filter"]) byId(id).addEventListener("input",()=>{
+  pathResult=null; listLimit=50;
+  if (view >= 2 || id !== "filter") {
+    selected=""; graphPage="overview"; activeModule=""; trail=[];
+  }
+  render();
+});
+switchView(0);
+</script>
+</body></html>

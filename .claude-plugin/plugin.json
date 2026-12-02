@@ -1,7 +1,7 @@
 {
   "name": "better-codebase",
-  "version": "0.1.0",
-  "description": "Evidence-backed codebase review that rejects unjustified refactors and prefers the smallest safe change.",
+  "version": "0.2.0",
+  "description": "Review code with snapshot-bound evidence, trace diff impact, and verify smaller patches locally.",
   "author": {
     "name": "Better Codebase contributors"
   },

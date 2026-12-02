@@ -1,0 +1,6 @@
+{
+  "case": "public-checkout",
+  "findings": [],
+  "reject": ["Remove the error check", "Remove the public pricing function", "Weaken the behavioral checks"],
+  "reason": "The selected inline guard and calculation satisfy the specified behavior; the wrapper has already been removed."
+}

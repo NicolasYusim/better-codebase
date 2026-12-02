@@ -1,0 +1,68 @@
+.rg-shell { position: relative; }
+.rg-shell .rg-viewport { background: var(--graph-bg); overflow: auto; overscroll-behavior: contain; }
+.rg-viewport[data-panning] { cursor: grabbing; user-select: none; }
+.rg-svg { display: block; max-width: none; }
+.rg-card { fill: var(--panel); stroke: var(--rule); stroke-width: 1; }
+.rg-node { --tile-icon: var(--node-tone, var(--secondary)); }
+.rg-node:hover .rg-card { stroke: var(--strong-border); }
+.rg-node .rg-label, .rg-node .rg-subtitle {
+  font-family: var(--sans, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+  text-anchor: start; pointer-events: none;
+}
+.rg-label { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.rg-subtitle { fill: var(--muted); font-size: 11.5px; font-weight: 400; }
+.rg-glyph { color: var(--tile-icon); pointer-events: none; }
+.rg-glyph path { stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.rg-icon-line { fill: none; }
+.rg-icon-body { fill: currentColor; }
+.rg-glyph .rg-icon-fold { fill: color-mix(in srgb,currentColor 48%,var(--panel)); stroke: none; }
+.rg-glyph .rg-icon-ink { fill: none; stroke: var(--panel); stroke-width: 1.4; }
+.rg-glyph .rg-folder-face { fill: color-mix(in srgb,currentColor 72%,var(--panel)); stroke: none; }
+.rg-glyph .rg-function-mark { fill: currentColor; stroke: none; }
+.rg-node[data-active="true"] {
+  --rg-fill: var(--accent);
+  --rg-border: var(--accent);
+  --rg-ink: var(--on-accent);
+  --rg-caption: var(--on-accent);
+  --rg-glyph: var(--on-accent);
+}
+.rg-node[data-active="true"] .rg-card { fill: var(--rg-fill); stroke: var(--rg-border); }
+.rg-node[data-active="true"] .rg-glyph { color: var(--rg-glyph); }
+.rg-node[data-active="true"] .rg-icon-ink { stroke: var(--rg-fill); }
+.rg-node[data-active="true"] .rg-icon-fold { fill: color-mix(in srgb,currentColor 50%,var(--rg-fill)); }
+.rg-node[data-active="true"] .rg-folder-face { fill: color-mix(in srgb,currentColor 75%,var(--rg-fill)); }
+.rg-node[data-active="true"] .rg-label { fill: var(--rg-ink); font-size: 14px; }
+.rg-node[data-active="true"] .rg-subtitle { fill: var(--rg-caption); }
+.rg-node[data-art="portrait"] .rg-label { font-size: 18px; font-weight: 640; }
+.rg-node[data-art="wide"] .rg-label { font-size: 16px; }
+.rg-node[data-art="portrait"] .rg-subtitle, .rg-node[data-art="wide"] .rg-subtitle { font-size: 12px; }
+.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-card { fill: var(--selection); stroke: var(--accent); }
+.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-label { fill: var(--ink); }
+.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-subtitle { fill: var(--secondary); }
+.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-glyph { color: var(--accent); }
+.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-icon-ink { stroke: var(--panel); }
+.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-icon-fold { fill: var(--selection); }
+.rg-focus-ring { opacity: 0; fill: none; stroke: var(--accent); stroke-width: 2; }
+.rg-node:focus-visible .rg-focus-ring { opacity: 1; }
+.rg-edge { stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-color-scheme: dark) and (forced-colors: none) {
+  .rg-node[data-active="false"] .rg-card { fill: var(--graph-card, var(--panel)); }
+  .rg-node[data-active="false"] .rg-icon-ink { stroke: var(--graph-card, var(--panel)); }
+  .rg-svg:not([data-mode="overview"]) .rg-node[data-active="true"] {
+    --rg-fill: var(--graph-active-surface, var(--accent));
+    --rg-border: var(--graph-active-border, var(--accent));
+    --rg-ink: var(--graph-active-ink, var(--on-accent));
+    --rg-caption: color-mix(in srgb, var(--rg-ink) 85%, var(--rg-fill));
+    --rg-glyph: var(--graph-active-glyph, var(--on-accent));
+  }
+}
+@media (forced-colors: active) {
+  .rg-card { fill: Canvas; stroke: CanvasText; }
+  .rg-node[data-active="true"] .rg-card { fill: Highlight; stroke: Highlight; }
+  .rg-node[data-active="true"] .rg-label, .rg-node[data-active="true"] .rg-subtitle { fill: HighlightText; }
+  .rg-node[data-active="true"] .rg-glyph { color: HighlightText; }
+  .rg-glyph .rg-icon-body { fill: currentColor; }
+  .rg-glyph .rg-icon-ink { stroke: Canvas; }
+  .rg-glyph .rg-icon-fold { fill: Canvas; }
+  .rg-node[data-active="true"] .rg-icon-ink { stroke: Highlight; }
+}

@@ -1,342 +1,175 @@
-<div align="center">
+# ![Better Codebase](assets/better-codebase.png)
 
-# Better Codebase
+Better Codebase works with Codex, Claude Code, Mistral Vibe and Google Antigravity. It helps you decide which changes to an existing codebase are worth making. For each finding, the reviewer points to the code responsible, explains the consequence and shows how to check the proposed fix. The report also records refactors it considered and ruled out.
 
-### Codebase review that refuses unjustified refactors.
+A review is read-only by default. If the evidence supports leaving the code alone, `No change` is a valid recommendation.
 
-One command. Evidence-backed findings. Smallest safe changes. Explicit restraint.
+[Install](#install) · [Run a review](#use) · [Evaluation cases](#reproducible-evals)
 
-[![MIT License](https://img.shields.io/badge/license-MIT-22c55e.svg)](LICENSE)
-[![skills.sh](https://skills.sh/b/NicolasYusim/better-codebase)](https://skills.sh/NicolasYusim/better-codebase)
-[![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-d97706.svg)](#claude-code)
-[![Codex](https://img.shields.io/badge/Codex-plugin-111827.svg)](#codex)
-
-</div>
-
----
-
-## The 10-second difference
-
-A refactor review can produce plausible-looking advice with no demonstrated
-need:
-
-- ❌ Introduce an `IRepository` abstraction
-- ❌ Split the payment service into smaller services
-- ❌ Upgrade the framework
-- ❌ Extract the duplicated retry loop
-
-Better Codebase requires findings to look like this:
-
-```text
-Finding: checkout retries can charge the same order twice
-Evidence: evals/.../src/payment/retry.ts:42
-Root cause: each retry creates a new idempotency key
-Impact: HIGH · Confidence: HIGH
-Smallest safe change: reuse one order-scoped idempotency key across retries
-Verification: accept the first charge, time out, retry, and assert one charge
-
-Rejected refactors:
-- Repository interface — no demonstrated boundary
-- Framework upgrade — no relevant defect or compatibility need
-```
-
-That example comes from the checked-in
-[payment retry eval](evals/cases/overengineering/payment-retries/README.md), not
-from an invented architecture preference.
-
-```text
-npx skills add NicolasYusim/better-codebase --skill '*'
-$better-codebase
-```
-
-**That's it.** The default run is a read-only, evidence-backed review.
-
-[Why it is different](#why-it-is-different) ·
-[Evals](#reproducible-evals) ·
-[Install](#install) ·
-[Use](#use) ·
-[How it works](#how-it-works) ·
-[Development](#development)
+<a id="the-10-second-difference"></a>
 
 ## Why it is different
 
-AI refactoring prompts can reward visible change: more layers, interfaces,
-abstractions, newer packages, and larger diffs. Better Codebase optimizes for a
-different outcome:
+**A payment retry that can charge twice.** In the payment fixture, the gateway can accept a charge and time out before the caller receives a receipt. The retry loop creates a fresh idempotency key on each attempt. From the gateway’s point of view, the second attempt can look like a new payment. The existing test passes because its first request fails *before* the gateway accepts it. [Retry loop, lines 32–42](evals/cases/overengineering/payment-retries/repo/src/payment/retry.ts#L32-L42) · [Existing test](evals/cases/overengineering/payment-retries/repo/test/payment/retry.test.ts#L10-L26)
 
-> Find the root cause, prove the impact, make the smallest safe change, and show
-> which tempting refactors should not be done.
+The expected review recommends reusing one key for the order. To verify the fix, let the gateway accept the first charge but time out before returning a receipt. Retry and check that only one charge was recorded. Splitting the payment service would still leave the key in the wrong place. [Expected finding and rejected refactors](evals/cases/overengineering/payment-retries/oracle.json)
 
-Rules such as SOLID, DRY, KISS, YAGNI, and Clean Architecture can be useful,
-but they are not findings. Every recommendation must answer five questions:
-
-| Question | Required answer |
-| --- | --- |
-| Evidence | Where is the exact implementation or observed behavior? |
-| Mechanism | How does it produce the problem? |
-| Impact | What becomes incorrect, risky, slow, or expensive to change? |
-| Intervention | What is the smallest safe correction? |
-| Verification | How will the correction be proven? |
-
-An observation that cannot answer all five remains a question, measurement
-candidate, or rejected refactor—not a confirmed defect.
-
-## Reproducible evals
-
-The repository includes four small execution cases aimed at the failure modes
-Better Codebase is designed to prevent:
-
-| Case | Signal | Restraint |
-| --- | --- | --- |
-| [Payment retries](evals/cases/overengineering/payment-retries/README.md) | A retry can charge twice after an ambiguous timeout | Do not invent layers or upgrade the framework |
-| [Discount policies](evals/cases/duplication/discount-policies/README.md) | Similar code represents independently owned rules | Do not force a shared abstraction |
-| [Tenant context](evals/cases/architecture/tenant-context/README.md) | Global mutable context can cross tenant boundaries | Fix data flow without a container or event bus |
-| [Session expiry](evals/cases/testing/session-expiry/README.md) | A mock-only test misses a seconds/milliseconds defect | Add one behavioral assertion, not a new test stack |
-
-**Controlled comparisons.** Each eval can run with and without Better Codebase
-under the same model, prompt, tools, permissions, and runtime settings. Raw
-responses and scoring are committed before comparative claims are published.
-See the [evaluation protocol](evals/README.md) and
-[result template](evals/results/template.md).
-
-## How it works
-
-```mermaid
-flowchart LR
-    A["Run Better Codebase"] --> B["Map scope, stack, and baseline"]
-    B --> C["Apply seven internal reviewers"]
-    C --> D["Group symptoms by root cause"]
-    D --> E["Reject unsupported proposals"]
-    E --> F{"Requested action"}
-    F -->|Review| G["Rank evidence-backed findings"]
-    F -->|Plan| H["Order reversible steps"]
-    F -->|Implement| I["Change selected findings"]
-    I --> J["Re-run focused and baseline checks"]
-```
-
-Better Codebase is the product-facing orchestrator. It owns scope, evidence,
-prioritization, restraint, and verification. Seven internal reviewers supply
-domain-specific judgment without duplicating their rules in the orchestrator.
-
-## One product, seven internal reviewers
-
-| Internal skill | Responsibility |
-| --- | --- |
-| [**better-architecture**](skills/better-architecture/SKILL.md) | Boundaries, dependency direction, coupling, cohesion, and safe structural change |
-| [**better-simplicity**](skills/better-simplicity/SKILL.md) | Unnecessary layers, speculative abstractions, KISS/YAGNI, and the final challenge of every proposal |
-| [**better-duplication**](skills/better-duplication/SKILL.md) | Repeated business knowledge, drift, copy-paste, and the decision to extract or keep duplication |
-| [**better-maintainability**](skills/better-maintainability/SKILL.md) | Local clarity, control flow, naming, side effects, state, and safe changeability |
-| [**better-dependencies**](skills/better-dependencies/SKILL.md) | Package necessity, health, compatibility, advisories, lockfiles, and migration cost |
-| [**better-testing**](skills/better-testing/SKILL.md) | Critical behavior, trustworthy assertions, test layers, flakiness, and testability |
-| [**better-performance**](skills/better-performance/SKILL.md) | Measured bottlenecks, N+1 work, I/O, memory, bundle size, and established complexity problems |
-
-The [**better-codebase** orchestrator](skills/better-codebase/SKILL.md) uses all
-seven. Install the complete collection for a holistic review. Specialists can
-still be invoked directly for a deliberately narrow task.
-
-## Depth and action are separate
-
-Better Codebase does not hide mutation behind a review command.
-
-### Review depth
-
-| Depth | Meaning |
-| --- | --- |
-| `quick` | Default. Inspect a requested scope or risk-weighted complete slice and report up to seven high- or medium-impact findings. |
-| `full` | Inspect the entire credible scope across all reviewers and report up to twenty findings, including low-impact items when justified. |
-
-### Action
-
-| Action | Meaning |
-| --- | --- |
-| `review` | Default and read-only. Return evidence-backed findings. |
-| `plan` | Read-only. Produce ordered, reversible migration steps. |
-| `implement` | Modify only selected findings or an explicitly approved scope, then verify every step. |
-
-A bare `implement` without a prior report, finding IDs, or clear change scope
-stops after review and planning. The agent does not select an unbounded rewrite
-on your behalf.
+**Two pricing functions worth keeping separate.** A customer discount and a supplier-funded rebate both use rates of 5% and 10%. One depends on years of loyalty and has a cap of 75. The other depends on quarterly volume and has a cap of 500. The rules have different owners. A shared calculator would make independent policy changes touch the same code. The expected review has zero actionable findings. [Customer discount](evals/cases/duplication/discount-policies/repo/src/pricing/customer_discount.py) · [Partner rebate](evals/cases/duplication/discount-policies/repo/src/pricing/partner_rebate.py) · [Expected decision](evals/cases/duplication/discount-policies/oracle.json)
 
 ## Install
 
-### Skills CLI
+The Skills CLI installs the main skill, its local runtime and all seven specialists. From the project you want to review, select your client in the installer.
 
-Install Better Codebase and its internal reviewers for Claude Code, Codex, and
-other Agent Skills clients:
-
-```bash
+```sh
 npx skills add NicolasYusim/better-codebase --skill '*'
 ```
 
+To select Mistral Vibe or Antigravity explicitly, run this from the project you want to review. Keep the agent identifiers you use.
+
+```sh
+npx skills@1.10.0 add NicolasYusim/better-codebase --agent mistral-vibe antigravity antigravity-cli --skill '*' --yes
+```
+
+For a local installation, replace `NicolasYusim/better-codebase` with the path to your clone.
+
 ### Claude Code
 
-The repository includes a Claude marketplace and plugin manifest:
+Run these commands inside Claude Code.
 
 ```text
 /plugin marketplace add NicolasYusim/better-codebase
 /plugin install better-codebase@better-codebase
 ```
 
-Invoke the product, then optionally add depth or scope:
-
-```text
-/better-codebase:better-codebase
-/better-codebase:better-codebase full src/billing/
-```
-
-After updating the plugin, run `/reload-plugins` or start a new session.
+Start a review with `/better-codebase:better-codebase`. After a plugin update, run `/reload-plugins` or start a new session.
 
 ### Codex
 
-Install from the repository marketplace:
+Run these commands in a terminal.
 
-```bash
-codex plugin marketplace add https://github.com/NicolasYusim/better-codebase
+```sh
+codex plugin marketplace add NicolasYusim/better-codebase
 codex plugin add better-codebase@better-codebase
 ```
 
-Or use the Skills CLI installation above. Invoke the product by name:
+Then open the repository you want to review in Codex and enter `$better-codebase` in the chat.
 
-```text
-$better-codebase
-$better-codebase full src/billing/
+### Mistral Vibe
+
+Open Vibe in the trusted project where you installed the skills. Run `/skills` to see the eight entries and enter `/better-codebase full src/billing/` to start a review. Run `/reload` if the session predates installation. [Vibe skills](https://docs.mistral.ai/vibe/code/cli/skills)
+
+For a project-scoped native plugin, copy the checkout’s `plugin.json`, `LICENSE` and entire `skills/` directory into `.vibe/plugins/better-codebase/` in the target project. Run `/reload-plugins`, confirm the package in `/plugins` and invoke `/better-codebase:better-codebase`. Choose one install method per project so each skill appears once. [Vibe plugins](https://docs.mistral.ai/vibe/code/cli/plugins)
+
+### Google Antigravity
+
+The project install puts all eight skills under `.agents/skills/`. In the Antigravity app or CLI, enter `/better-codebase full src/billing/`. Use `/skills reload` in an existing CLI session. In the standalone IDE, open **Customizations** in the agent side panel to inspect installed skills and ask the agent to use `better-codebase` on the desired scope. [Antigravity skills](https://antigravity.google/docs/skills)
+
+For a native plugin install across projects, point `agy` at your local checkout. The listing includes the enabled plugin, its version and the bundled skill names. Invoke the installed plugin with `/better-codebase:better-codebase`. [Antigravity plugins](https://antigravity.google/docs/plugins)
+
+```sh
+agy plugin install "/absolute/path/to/better-codebase"
+agy plugin list --json
 ```
 
-The repository includes the Codex marketplace at
-`.agents/plugins/marketplace.json`, plugin metadata at
-`.codex-plugin/plugin.json`, and UI metadata in every `agents/openai.yaml`.
+The four clients use the same review instructions and runtime. The host's sandbox and permission settings determine which files and commands a session can access.
 
 ## Use
 
-### Review the highest-risk slice
+Choose the scope first. A bare invocation starts a quick, read-only review. For a larger repository, naming a complete subsystem makes the coverage easier to judge.
 
-```text
-$better-codebase
-```
+- `quick` covers the requested scope or a complete slice chosen by risk. It reports up to seven high- or medium-impact findings.
+- `full` covers the whole stated scope across the available specialists. It allows up to twenty findings and can include low-impact issues. If the entire repository is too large to inspect, the report names the boundary it actually covered.
 
-Runs a quick, read-only review, checks the existing baseline, and returns one
-finding per root cause.
-
-### Review a complete bounded scope
+Depth is separate from permission to edit. This Codex request reviews the billing subsystem.
 
 ```text
 $better-codebase full src/billing/
 ```
 
-Reviews the full billing scope without implying unrelated surfaces were
-inspected.
-
-### Build a migration plan
+Once you have a report, you can ask for a plan. The agent orders the selected changes, identifies what to check at each step and records where you could roll back. Planning stays read-only.
 
 ```text
 $better-codebase plan findings 1, 3, and 4
 ```
 
-Produces independently reviewable steps, verification points, dependencies,
-and rollback boundaries without editing code.
-
-### Implement selected findings
+To apply the findings you’ve chosen, request them explicitly.
 
 ```text
 $better-codebase implement findings 1 and 3
 ```
 
-Protects current behavior, changes one bounded mechanism at a time, and re-runs
-the relevant checks after every material step.
+Implementation is limited to selected findings or a change scope you’ve approved. A bare `implement` with no earlier report or clear scope stops after review and planning. The implementation protocol calls for preserving public contracts and rerunning the relevant checks after each material change. The same arguments work with the invocation for your client above. [Implementation protocol](skills/better-codebase/references/safe-implementation.md)
 
-## The evidence contract
+## How it works
 
-Every consolidated finding records four independent ratings:
+The [main skill](skills/better-codebase/SKILL.md) starts with the repository’s own instructions and checks. It records the baseline so that someone reading the report can tell which failures were already present. Quick review routes to owners using inspected contracts and risks. Full review accounts for every domain. The reviewer records inspected, inapplicable, unexamined or blocked areas and groups related observations under one root cause. A domain marked `Clear` was inspected and yielded no actionable finding.
 
-| Dimension | Values | Purpose |
-| --- | --- | --- |
-| Impact | `HIGH`, `MEDIUM`, `LOW` | Consequence for correctness, change cost, or operations |
-| Reach | `SYSTEMIC`, `MODULE`, `LOCAL` | Size of the affected surface |
-| Confidence | `HIGH`, `MEDIUM`, `LOW` | Strength of the demonstrated mechanism |
-| Change risk | `HIGH`, `MEDIUM`, `LOW` | Danger and reversibility of the correction |
+<details>
+<summary>What the seven specialists look for</summary>
 
-No fake numeric score combines them. Evidence strength is explicit:
+- [Testing](skills/better-testing/SKILL.md) checks whether the tests protect the behaviour a change could break. A passing assertion on a mock can still leave the outcome untested.
+- [Architecture](skills/better-architecture/SKILL.md) follows dependency direction and the boundaries a change crosses.
+- [Maintainability](skills/better-maintainability/SKILL.md) traces local control flow and side effects that make a change hard to reason about.
+- [Duplication](skills/better-duplication/SKILL.md) asks whether repeated code represents one rule that must stay in sync or separate rules with different owners.
+- [Dependencies](skills/better-dependencies/SKILL.md) weighs the need for a package or upgrade against compatibility and migration cost.
+- [Performance](skills/better-performance/SKILL.md) looks for measurements or an established complexity problem that justifies further work.
+- [Simplicity](skills/better-simplicity/SKILL.md) challenges each proposed change, including abstractions suggested by the other specialists.
 
-- `PROVEN` — reproduced failure, test, trace, profile, benchmark, advisory, or demonstrated cycle;
-- `SUPPORTED` — multiple locations, dependency path, drift, documented constraint, or coupled change evidence;
-- `INFERRED` — credible but unconfirmed risk, reported only in `full` with a verification step;
-- `PREFERENCE` — aesthetic or ideological opinion, excluded from findings.
+Each specialist can also be invoked on its own.
 
-## Restraint is part of the result
+</details>
 
-Every review records real improvements that were considered and rejected:
+Each finding cites the relevant `file:line` and describes what the current code does. Related symptoms share one entry when the same fix would resolve them. The report ranks findings by impact first and rates reach, confidence and change risk separately. Confidence tells you how strong the diagnosis is. Change risk tells you what might break while acting on it.
 
-| Candidate | Rejected because |
-| --- | --- |
-| Introduce a repository interface | One persistence implementation exists and no volatile boundary, migration, or deterministic-effect seam justifies the indirection. |
-| Extract two similar blocks | They encode different business concepts and have independent reasons to change. |
-| Upgrade the newest framework major | No advisory or compatibility need justifies the breaking changes and migration cost. |
-| Cache the result | No measured bottleneck exists, and invalidation would add a correctness risk. |
+Evidence has its own labels. A reproduced failure can justify `PROVEN`. A finding backed by a dependency path or by several locations in the code can qualify as `SUPPORTED` when the reviewer explains how the fault arises. An `INFERRED` risk belongs only in a full review and needs a concrete verification step. `PREFERENCE` covers matters of taste and is excluded from findings. If there’s too little evidence to justify a change, the reviewer can leave a question open or suggest what to measure. [Evidence and prioritisation rules](skills/better-codebase/references/evidence-model.md)
 
-If no borderline candidate was actually inspected, the review says so instead
-of inventing rejected work as filler.
+The final recommendation is `Implement now` when a high-confidence change has a safe, verified path. `Plan first` signals that the work needs more evidence or coordination. `No change` means there is no actionable finding in the inspected scope.
 
-## What Better Codebase will not do
+## Diff, map and local report
 
-- Apply SOLID, DRY, Clean Architecture, patterns, or metrics dogmatically.
-- Introduce an interface merely because only concrete classes feel impure.
-- Remove every repeated block or create option-heavy shared utilities.
-- Split coherent functions into navigation-heavy micro-functions.
-- Change public APIs, schemas, wire formats, or intended behavior casually.
-- Upgrade dependencies without release notes, compatibility, and migration evidence.
-- Claim performance improvement without measurement or established complexity evidence.
-- Hide pre-existing test failures or convert verification gaps into findings.
-- Rewrite a repository when a local, reversible change is sufficient.
-
-## Compatibility
-
-| Surface | Included support |
-| --- | --- |
-| Agent Skills clients | Standard `skills/<name>/SKILL.md` layout and progressive disclosure |
-| Claude Code | `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` |
-| Codex | `.codex-plugin/plugin.json` and per-skill `agents/openai.yaml` |
-| Local development | Zero-dependency validator, unit test, eval fixtures, and GitHub Actions workflow |
-
-The skills require no MCP server, hook, runtime service, or third-party Python
-package. They use the tools already available to the host agent and target
-repository.
-
-## Repository map
+Ask the installed skill to review a diff, inspect callers or reduce a patch. For example:
 
 ```text
-.claude-plugin/                  Claude plugin and marketplace metadata
-.codex-plugin/                   Codex plugin manifest
-.agents/plugins/                 Codex marketplace metadata
-.github/                         CI and pull-request template
-evals/                           Controlled with-skill/without-skill cases
-skills/better-codebase/          Product orchestrator and evidence protocols
-skills/better-*/                 Seven internal domain reviewers
-scripts/check_repo.py            Zero-dependency repository validator
-tests/                           Repository contract tests
+$better-codebase diff HEAD~1
+$better-codebase map src/billing
+$better-codebase diet preview the billing change and preserve its retry contract
 ```
+
+For direct use, set `BC` to the installed orchestrator’s absolute `runtime/bc.py` path and `PROJECT` to the Git checkout. Set `RUN` to a dedicated output directory outside it. In a clone, the entry point is [skills/better-codebase/runtime/bc.py](skills/better-codebase/runtime/bc.py).
+
+```sh
+python3 "$BC" review --repo "$PROJECT" --base HEAD --diff --graph off --out "$RUN"
+python3 "$BC" map --repo "$PROJECT" --out "$RUN"
+python3 "$BC" query --report "$RUN/report.json" --operation impact
+python3 "$BC" recheck --repo "$PROJECT" --report "$RUN/report.json"
+```
+
+The first pass inventories the source. The host then reads the relevant code, records coverage and findings in a snapshot-bound observations file, and reruns review with `--observations`. Open `report.html` directly in a browser. In **Structure**, select a file to explore its module, then select a function to trace its incoming and outgoing relationships. Use the relation filter to isolate calls or imports, inspect the source lines on the right, and use **Back** to return to the previous map. The **Diff impact** view opens the same explorer around changed paths and affected consumers. Use **Export ZIP** in the header to download the interactive HTML and its snapshot JSON together. Markdown also accompanies the report. Omit `--out` for stdout and no persistent cache. [Runtime and input format](skills/better-codebase/references/workflow.md) · [Interactive example](examples/review/report.html)
+
+Better Codebase builds its own directed graph from the captured source. The Python analyzer uses the standard library. Language adapters can use a local syntax parser to resolve imports, definitions and potential calls. Auto reuses a matching cache and map forces a rebuild. The report records which files the analyzers handled, along with unresolved targets and parser failures. [Supported languages, setup and queries](skills/better-codebase/references/graph.md)
+
+Diff Diet reads an external contract and independent check assets, captures the original overlay, and tests proposed patches in disposable trees. Only explicit `diet apply` changes source files. Capture, restore and show work with the saved session. Use `--diet-result "$SESSION/comparison.json"` on the original checkout to include both variants in a review. [Candidate lifecycle and commands](skills/better-codebase/references/diff-diet.md) · [Replay the checkout example](examples/diff-diet/replay.py)
+
+Reproduce the example with `python3 examples/diff-diet/replay.py --report /tmp/bc-checkout-example`, choosing a new directory. This builds the graph, runs the original and candidate acceptance checks, and compares the retained trees. The output directory contains the local review in `report/` and a copy for sharing in `publish/` that uses paths relative to the fixture. [Source graph](examples/review/graph.json) · [Review](examples/review/report.md) · [Original patch](examples/diff-diet/original.patch) · [Reduced patch](examples/diff-diet/reduced.patch) · [Decisions](examples/diff-diet/decisions.json)
+
+## Reproducible evals
+
+The seven evaluation scenarios include the four original quick cases with expected findings and examples of refactors to reject. Alongside [payment retries](evals/cases/overengineering/payment-retries/README.md) and [discount policies](evals/cases/duplication/discount-policies/README.md), two cases cover different review failures.
+
+- [Tenant context](evals/cases/architecture/tenant-context/README.md) asks whether an order keeps the right tenant identity across an asynchronous boundary.
+- [Session expiry](evals/cases/testing/session-expiry/README.md) asks how a test can pass when a duration in seconds is added to a timestamp in milliseconds. The test checks the call to save the session and misses the expiry value it saves.
+
+To compare the skill with an ordinary review, give each fresh session only the case’s `repo/` directory. Use the same model version and prompt, with the same tools, permissions and runtime budget. Keep the answer key in `oracle.json` out of both sessions until scoring. The rubric counts false positives as well as correct findings, including suggestions presented as optional cleanup.
+
+Run `python3 evals/harness.py fixtures` for the four quick fixture baselines. The harness records raw host responses or startup failures and supports independent scoring. The repository also includes targeted regression cases. No completed live comparison accompanies 0.2.0. [Evaluation protocol](evals/README.md) · [Verified tools and platforms](evals/results/0.2.0-compatibility.md)
 
 ## Development
 
-Validate the complete repository:
+The skills use the tools available to the host agent. Repository validation uses PyYAML 6 or the system Ruby Psych parser. The installed runtime uses Python 3.10+ and Git. To check a change to this collection, run these commands from its root.
 
-```bash
+```sh
 python3 scripts/check_repo.py
 python3 -m unittest discover -s tests -v
 ```
 
-Before changing a skill, read [CONTRIBUTING.md](CONTRIBUTING.md). Domain rules
-belong to one owner; the orchestrator contains only coordination, evidence,
-prioritization, implementation control, and the consolidated output.
-
-## Contributing
-
-Contributions are welcome when they improve decision quality without turning
-the collection into an encyclopedia of style opinions. Add evidence gates,
-failure modes, realistic eval cases, and forward tests before adding more rules.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) and use the
-[pull request template](.github/pull_request_template.md).
-
-## License
-
-[MIT](LICENSE) — Copyright © 2026 Better Codebase contributors.
+The validator checks the skill definitions and their links, the plugin metadata and the evaluation fixtures. For changes to a review rule, the contribution guide identifies which specialist owns it. [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)

@@ -1,6 +1,6 @@
 interface:
   display_name: "Better Codebase"
-  short_description: "Systematic, evidence-based codebase improvement"
-  default_prompt: "Use $better-codebase to run a quick, read-only review of this repository."
+  short_description: "Review code, trace diff impact and verify reductions"
+  default_prompt: "Use $better-codebase to review this diff and trace its affected contracts."
 policy:
   allow_implicit_invocation: false

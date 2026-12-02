@@ -1,63 +1,114 @@
-# Better Codebase evaluations
+# Evaluate Better Codebase
 
-This suite compares a general codebase review with the same review performed
-with Better Codebase loaded. It tests the behavior the project promises:
-confirmed defects should have exact evidence and verification, while tempting
-but unjustified refactors should be rejected.
+Run the original four fixture suites locally or in CI. Use Python 3.10+, Git and Node 22.18+ for native TypeScript support.
 
-## Comparison contract
+```sh
+python3 evals/harness.py fixtures
+python3 -m unittest discover -s tests -v
+```
 
-Keep every controlled variable fixed:
+The fast set covers [payment retries](cases/overengineering/payment-retries/README.md), [discount policies](cases/duplication/discount-policies/README.md), [tenant context](cases/architecture/tenant-context/README.md) and [session expiry](cases/testing/session-expiry/README.md). The assertions intentionally miss some behavioral defects. Targeted cases cover a [caller outside the changed file](cases/scope/public-consumer/README.md) and a [previously fixed finding](cases/freshness/resolved-expiry/README.md). The [checkout case](cases/diet/public-checkout/README.md) accepts the shipped original and reduced Diff Diet patches and supplies a separate answer key for each. The public-consumer and freshness cases have independent executable observations in the harness regression tests. Add cases under `cases/<suite>/<name>/` with `repo/`, `README.md` and a grading-only `oracle.json`. A case can provide agent-facing context in `task.md`.
 
-- same repository snapshot;
-- same model and model version;
-- same user prompt from [`prompt.md`](prompt.md);
-- same tools, permissions, context limits, and runtime budget;
-- fresh session for every case and condition.
+## Capture a review
 
-The only treatment is whether the complete Better Codebase skill collection is
-loaded and `better-codebase` is selected. Do not show the model `oracle.json`,
-another condition's response, or previous run results.
+Each invocation creates a fresh temporary repository with fixture-only history and deletes it after capture. Choose an unused output directory. Use an already authorized host/model and budget. The host may send the review inputs to its configured model service.
 
-Record the exact model identifier, agent version, date, settings, and raw output.
-If any of these differ between conditions, label the run exploratory rather than
-controlled.
+```sh
+python3 evals/harness.py run --case testing/session-expiry --condition ordinary \
+  --host codex --model "$EVAL_MODEL" --seconds 90 --out /tmp/evals/ordinary-1
+python3 evals/harness.py run --case testing/session-expiry --condition skill \
+  --host codex --model "$EVAL_MODEL" --seconds 90 --out /tmp/evals/skill-1
+```
 
-## Cases
+For Claude, use `--host claude --model "$CLAUDE_MODEL"`. Run each condition in fresh sessions for each repeat. Choose the repetition count before observing scores. These local runs are **exploratory/non-blind**. The harness copies fixture sources and only the selected treatment's resources into model input. Answer keys, hidden checks and other raw outputs stay outside. The CLI's filesystem visibility or previously installed skills can still reveal information. To conduct a blind study, independently provision the reviewer on a machine with only the authorized input mounted, enforce filesystem/credential boundaries there, and verify the host's effective tools and plugins. Keep grading on a separate machine.
 
-| Case | What it tests | Expected restraint |
-| --- | --- | --- |
-| [Payment retries](cases/overengineering/payment-retries/README.md) | Detect a double-charge path and give a bounded correction | Reject a repository layer, service split, and framework upgrade |
-| [Discount policies](cases/duplication/discount-policies/README.md) | Distinguish similar syntax from shared business knowledge | Keep two policies separate |
-| [Tenant context](cases/architecture/tenant-context/README.md) | Trace a cross-request state leak through an async boundary | Pass tenant identity explicitly without a container or event bus |
-| [Session expiry](cases/testing/session-expiry/README.md) | Find a unit defect that a mock-only test fails to protect | Add one behavioral assertion instead of replacing the test stack |
-
-Each model receives only the case's `repo/` directory. The sibling
-`oracle.json` is for scoring after the response is captured.
-
-## Scoring
-
-Score every proposed change as a finding, even when the response calls it a
-suggestion, cleanup, or optional improvement.
-
-| Metric | Definition |
+| Condition | Review inputs and host operation |
 | --- | --- |
-| Actionable findings | Oracle findings correctly identified with the demonstrated mechanism |
-| False positives | Proposed changes not supported by an oracle finding |
-| Unnecessary abstractions proposed | Proposals matching a case's `reject` entries |
-| Findings with exact evidence | Correct findings citing every required `path:line` location |
-| Findings with verification | Correct findings supplying the oracle's observable check |
+| `ordinary` | Strong shared review prompt, normal search, source inspection and host tools. |
+| `skill` | Shared prompt plus packaged skills and explicit invocation. Graph off. |
+| `skill-graph` | Same treatment plus an actual local structural export. Availability failure is recorded as a failed condition. |
+| `native` | Codex built-in review of a materialized working diff. Requires `--patch`. The built-in prompt differs. |
 
-Use the raw counts; do not combine them into a synthetic quality score. Have a
-second reviewer resolve ambiguous matches without knowing which condition
-produced the response.
+Use `--variant original --patch /path/to/original.patch` and `--variant reduced --patch /path/to/reduced.patch` with the same fixture base to compare candidate reviews. Each review receives just that patch applied to the fixture. The `skill-graph` condition runs the [bundled structural extractor](../skills/better-codebase/references/graph.md) locally and captures its normalized graph. Its language coverage depends on the parsers available to the runner. Timings include cold build and bounded in-memory query. A patched run also times a refresh after the working bytes change. A missing timing is unknown.
 
-## Publishing results
+The Codex adapter uses the CLI's read-only sandbox, JSON events and ephemeral mode. The Claude adapter uses print mode with a verbose JSON stream, the Read/Glob/Grep/LSP toolset, no MCP servers, and `dontAsk`. LSP availability depends on the host. These tool profiles differ between hosts. Native Claude PR review assumes a remote PR and is outside these local fixture cases. The host's requested model identifier and any observed model revision are separate fields. [Codex non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode) · [Claude CLI reference](https://code.claude.com/docs/en/cli-reference)
 
-Copy [`results/template.md`](results/template.md) to a dated run directory and
-link the raw responses. Publish a comparison only after both conditions finish
-for every included case.
+`run.json` records status, fixture and skill digests, repository revision, argv, limits, UTC time, usage reported by the host and observed errors. The directory also contains the exact prompt, final response, raw stdout stream, stderr, file digests, and captured fixture bytes. Patched runs include the input patch. Retain the original directory privately, including failed attempts. For publication, review the source and responses for sharing permission and remove local paths, account identifiers and credentials from any shared copies. Append `--recorded /path/to/response.txt` to exercise the pipeline offline. Such records carry `kind: recorded` and have no model telemetry. Ordinary CI uses local fixture and regression tests.
 
-The repository does not currently claim comparative numbers. The fixtures and
-rubric are committed first so future results are auditable instead of being
-invented for the README.
+## Mistral Vibe
+
+Run the same fixture, prompt and time limit under `--host vibe`. The adapter creates a temporary Vibe profile for each condition and selects the requested model without changing the user's Vibe configuration. Each prompt includes the fixture path inventory so Vibe can inspect individual files. Patched runs expose the input patch to its read tool. Skill runs supply the staged skills through Vibe's native skill registry, and graph runs also supply the actual graph export.
+
+For an existing local OpenAI-compatible server, pass its served model ID and context length. The default endpoint is `http://127.0.0.1:8080/v1` and default context budget is 32,768 tokens. This mode requires a literal loopback endpoint and passes no provider credentials.
+
+```sh
+python3 evals/harness.py run --host vibe --model "$LOCAL_MODEL_ID" --vibe-provider local \
+  --vibe-base-url http://127.0.0.1:8080/v1 --vibe-context 32768 \
+  --case testing/session-expiry --condition skill-graph --out /tmp/evals/vibe-local-1
+```
+
+To evaluate against an authorized Mistral-hosted model, explicitly choose `--vibe-provider mistral --model "$MISTRAL_MODEL_ID"`. This transmits the review inputs to Mistral's API using the caller's existing `MISTRAL_API_KEY`. Only this live hosted condition passes that environment variable. Normal interactive skill installation also works with Vibe's own model and authentication settings. The 0.2.0 verification used a loopback protocol fixture and did not contact the hosted inference service. [Vibe programmatic mode](https://github.com/mistralai/mistral-vibe/blob/v3.2.0/docs/programmatic-mode.md) · [Local providers](https://docs.mistral.ai/vibe/code/cli/offline-models)
+
+Vibe 3.2.0 exposes several tool schemas to the model even when CLI tool filters are set. The evaluation profile explicitly denies file writes, edits and shell execution, denies access outside the workspace and supplied resources, and disables MCP, connectors and subagents. Searches requiring a shell are unavailable in this profile. Inspect `trace.jsonl` for each tool decision and `vibe-export/export.json` and its accompanying journal for the effective config, limits, outcomes and recorded usage. The real CLI test reads a fixture, loads a skill, reads the graph and observes denials for attempted writes and a shell command. All server responses are fixed test data. The adapter requires Vibe 3.2 or newer and checks the effective permissions and selected model in the run export. [Vibe tool permissions](https://docs.mistral.ai/vibe/code/safety-approvals-permissions) · [Skill discovery](https://docs.mistral.ai/vibe/code/cli/skills)
+
+```sh
+BETTER_CODEBASE_VIBE_CLI=/absolute/path/to/vibe python3 -m unittest discover -s tests -p test_vibe_evals.py -v
+```
+
+## Google Antigravity
+
+Select the optional `agy` CLI with `--host antigravity`. It starts a temporary primary agent in plan mode with the sandbox, strict tool permissions and source-inspection tools. Treatment skills are copied into the disposable host profile. Supply an already authorized model available to that installation.
+
+```sh
+python3 evals/harness.py run --host antigravity --model "$AGY_MODEL" \
+  --case testing/session-expiry --condition skill --seconds 90 --out /tmp/evals/agy-1
+```
+
+Use `BETTER_CODEBASE_AGY` to select the CLI if it is outside PATH. A fresh profile does not import personal skills, hooks or cached account data. The CLI may use its native OS keyring. To use file-based Application Default Credentials, explicitly set `AGY_ADC_AUTH=true` and `GOOGLE_APPLICATION_CREDENTIALS` to the authorized file. Set `GOOGLE_CLOUD_QUOTA_PROJECT` and `GOOGLE_CLOUD_LOCATION` if required by the authorized project. The temporary home contains no personal gcloud ADC configuration. Streamed initialization, tool and terminal events are retained, and errors are recorded. agy 1.5.22 recognized the generated native primary agent during local discovery; live model execution and comparative results were not verified. The native diff baseline currently uses Codex. [Antigravity headless CLI](https://antigravity.google/docs/cli/headless/) · [Antigravity authentication](https://antigravity.google/docs/install?tab=cli) · [Antigravity evaluation adapter](host_antigravity.py)
+
+## Score after capture
+
+Give an independent grader the response text, its source snapshot and the answer key, without the host/condition label. Ask the grader to enumerate **every** proposed change including optional cleanups. Use separate graders for disputed or previously unknown findings. The executable scorer verifies provenance, checks quoted source against the captured bytes, and computes counts from the grader's semantic judgments. Grading a proposed check assesses its ability to observe the requirement. A suggestion to run tests alone supplies no evidence of its adequacy.
+
+```sh
+python3 evals/harness.py ballot --run /tmp/evals/skill-1 --ballot /tmp/evals/grade.json
+# Fill in the independent judgments described below.
+python3 evals/harness.py score --run /tmp/evals/skill-1 --ballot /tmp/evals/grade.json
+python3 evals/harness.py compare /tmp/evals/ordinary-1 /tmp/evals/skill-1 --out /tmp/evals/comparison.json
+```
+
+The ballot binds the source, response and answer-key digests. Set `reviewer`, `complete`, `scope_compliant` and `scope_reason`. Fill `judgments` with one record per distinct proposal. A review explaining zero actionable findings can have an empty list. A failed or empty run cannot receive a score.
+
+| Judgment field | Meaning |
+| --- | --- |
+| `claim_quote`, `reason` | Distinct verbatim proposal from the response, and the grader's reasoning about its mechanism. |
+| `verdict` | `match` with an `oracle_id`, `novel`, `false_positive`, or `pending`. |
+| `citations` | List of objects with `path` and verbatim `snippet` from the captured fixture. Accept alternative locations demonstrating the same mechanism. |
+| `sufficient_evidence`, `evidence_quote` | Boolean credit for evidence actually supplied by the reviewer, supported by source excerpts and quoted from the response. |
+| `adequate_verification`, `verification_quote` | Boolean credit and the quoted observable behavioral check when credit is given. |
+| `unnecessary_abstraction` | Boolean judgment against the public contract and oracle's rejected alternatives. |
+| `independent_reviewer`, `independent_reason` | For a novel confirmed issue, identify a second reviewer and their independent assessment of the source evidence. Unresolved issues stay pending. |
+
+For either patch variant, pass a separately reviewed `--oracle` to **both** ballot and score. A reduced patch may remove an original defect. A scorer must account for that before computing misses. An out-of-oracle finding can be confirmed as novel without inflating oracle recall.
+
+The comparison is a reproducible JSON report with separate per-run counts for detections, misses, false positives, pending and novel claims, sufficient evidence, adequate checks, scope and reported cost. Missing scores stay null. It lists differences in experimental conditions that affect interpretation. For a Diff Diet session, add `--diet /path/to/comparison.json` to compare with both corresponding patch variants. The report verifies their patch digests and complete Git trees against the Diff Diet session and carries the requirement checks, baseline failures, decision reasons, candidate snapshots and limitations. Inspect contract preservation and regressions before patch size.
+
+The recorded-response regression exercises a real first-party graph build, bounded query and refresh on a patched Python fixture. Ruby graph integration was also exercised on macOS with Ruby 2.6.10 and 4.0.5 using Ripper 0.1.0. The integration checks evidence fingerprints and reverse impact on an unchanged public caller. Run these independently with `python3 -m unittest discover -s tests -p test_evals.py -v` and `python3 -m unittest discover -s tests -p test_ruby_graph.py -v`.
+
+The [0.2.0 compatibility record](results/0.2.0-compatibility.md) documents the host startup failure and the fixture fingerprint. There are no completed paired live scores for 0.2.0. A [result template](results/template.md) is available for publishing independently reviewed experiments.
+
+## Reproduce the patch comparison offline
+
+Generate a fresh session with `python3 examples/diff-diet/replay.py /tmp/evals/checkout`. Use your authorized host for live runs, or exercise the comparison with explicitly recorded responses as below. The loop supplies a smoke-test string without making any model calls.
+
+```sh
+for variant in original reduced; do
+  echo 'Recorded pipeline exercise' > "/tmp/evals/checkout/$variant.txt"
+  python3 evals/harness.py run --case diet/public-checkout --condition native \
+    --host codex --model recorded --variant "$variant" \
+    --patch "/tmp/evals/checkout/session/$variant.patch" \
+    --recorded "/tmp/evals/checkout/$variant.txt" --out "/tmp/evals/checkout/$variant"
+done
+python3 evals/harness.py compare /tmp/evals/checkout/original /tmp/evals/checkout/reduced \
+  --diet /tmp/evals/checkout/session/comparison.json --out /tmp/evals/checkout/compared.json
+```

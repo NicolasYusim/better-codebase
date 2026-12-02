@@ -1,0 +1,13 @@
+diff --git a/pricing.py b/pricing.py
+index ade0a77b5bf907609c4a4169f23686f97350d217..c24391b7057b5b79bb1e563ebdad65371dc0c062 100644
+--- a/pricing.py
++++ b/pricing.py
+@@ -1,2 +1,8 @@
+ def total(quantity):
++    return _validated_total(quantity)
++
++
++def _validated_total(quantity):
++    if quantity < 1:
++        raise ValueError("quantity must be positive")
+     return quantity * 2

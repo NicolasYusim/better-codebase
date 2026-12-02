@@ -1,205 +1,54 @@
 ---
 name: better-codebase
 description: >-
-  Coordinate an evidence-based review and safe improvement of an existing codebase across architecture, simplicity, duplication, maintainability, dependencies, testing, and performance. Use only when explicitly invoked for a holistic codebase audit, prioritized refactoring plan, or implementation of selected findings. Supports quick and full depth plus review, plan, and implement actions. Triggers on better-codebase, codebase health review, holistic maintainability audit, systematic refactoring plan, and improve this repository without a rewrite.
+  Coordinate an evidence-based codebase review, plan or implement selected findings, map local code dependencies, trace diff impact, or reduce a change with Diff Diet. Use when explicitly asked for Better Codebase or a holistic audit with scoped coverage, verification and rejected alternatives. Support quick and full reviews and standalone specialist skills.
 ---
 
-# Improve the codebase as one system
+# Review the requested change in context
 
-Preserve intended behavior, find root causes instead of isolated smells, and prefer the smallest safe change with the highest maintainability impact.
-
-Own orchestration only. Let each specialized skill own its domain rules:
-
-| Skill | Ownership |
-| --- | --- |
-| `better-architecture` | Boundaries, dependency direction, coupling, cohesion, and system structure |
-| `better-simplicity` | Unnecessary complexity and the simplicity review of every proposed change |
-| `better-duplication` | Repeated knowledge and unsafe or missing abstractions |
-| `better-maintainability` | Local clarity, control flow, side effects, naming, and changeability |
-| `better-dependencies` | Dependency necessity, health, compatibility, and upgrade risk |
-| `better-testing` | Behavioral protection, test design, confidence, and testability |
-| `better-performance` | Measured bottlenecks and established complexity problems |
-
-Never duplicate or override domain rules here.
+Resolve action, depth, scope, source state and available capabilities independently. Preserve existing behavior and unrelated edits. Use the host to reason about the code. Use the [bundled runtime](runtime/bc.py) for source identity, evidence, graph queries, reports and reversible candidate checks. Resolve the script from the installed skill directory.
 
 ## Resolve the request
 
-Resolve three independent inputs: depth, action, and scope. State all three in the result.
+- Default to a quick, read-only review of the specified repository, subsystem, files, commit or diff. Record base, head, worktree and dirty overlay. Name a complete slice when the requested scope exceeds the available budget.
+- Use `full` for systematic coverage of the entire stated scope. Account for missing owners, unread files, dynamic boundaries and omitted checks.
+- Use `plan` to order verified findings with dependencies, rollback points and checks. Use `implement` only for selected findings or a clearly authorized scope. Treat bare implement without a prior report or scope as review plus plan.
+- Use `map` for explicit graph build/refresh. Use `diff BASE` for the base-to-working-tree comparison (or name a commit for an immutable comparison). Use `diet preview` to build isolated candidates and `diet apply` to apply the selected candidate to the authorized source scope.
+- Accept prior finding numbers by mapping them through the specific earlier report to stable IDs. State the mapping before acting.
 
-### Depth
+Accept the same request after the host’s invocation. For example, use `$better-codebase full src/billing/` in Codex, `/better-codebase:better-codebase full src/billing/` with the Claude Code, Vibe or Antigravity native plugin, and `/better-codebase full src/billing/` with project skills in Vibe or Antigravity. Resolve bundled resources relative to the loaded skill even when its command includes a plugin namespace.
 
-| Depth | Coverage | Finding cap |
-| --- | --- | --- |
-| `quick` | Default. Inspect the requested scope or a risk-weighted complete slice. Report only high- and medium-impact findings. | 7 |
-| `full` | Inspect the entire credible scope across every available owner, including tests, manifests, boundaries, and runtime evidence when relevant. | 20 |
+## Inspect before routing
 
-Never claim repository-wide coverage from a sample. If a full review is too large, narrow it to a complete subsystem or end-to-end path and name the boundary.
+1. Read repository instructions and identify relevant entry points, callers, tests, manifests, resolver settings, conventions and dirty paths. Establish which tools and read/write permissions the host actually grants. Run safe baseline checks in isolation when they write artifacts. Record each command, outcome and pre-existing failure.
+2. Capture the snapshot before recording observations. Follow the [runtime and observation contract](references/workflow.md). Review and plan preserve sources, Git index, HEAD and settings. Use stdout or an explicit external output directory. If a tool is unavailable, continue with direct evidence and record the limitation.
+3. For quick, use bounded reconnaissance to select owners by the contracts and failure paths that could change. Refine the runtime's initial hints using source evidence. For full, inspect each applicable domain across the whole scope. Record an explicit coverage reason for every owner. Keep quick to seven medium/high findings and full to twenty.
+4. Delegate independent inspections when this saves time or a high-impact finding merits a second reading. Give the reviewer the actual code, contract and checks. Work sequentially when that serves the task.
 
-### Action
-
-| Action | Behavior |
+| Owner | Route when inspecting |
 | --- | --- |
-| `review` | Default. Remain read-only and return evidence-backed findings. |
-| `plan` | Remain read-only and turn confirmed findings into ordered, reversible steps. |
-| `implement` | Modify only explicitly selected findings or a scope the user clearly approved, then verify each step. |
+| `better-architecture` | Cross-module boundaries, callers or public contracts |
+| `better-simplicity` | Indirection, excess diff or contested abstractions |
+| `better-duplication` | Knowledge repeated across change sites |
+| `better-maintainability` | Local control flow, state and effects |
+| `better-dependencies` | Package necessity, compatibility or migration |
+| `better-testing` | Behavioral protection and verification gaps |
+| `better-performance` | Observed cost or established complexity |
 
-Treat a bare `implement` with no prior report, finding IDs, or explicit change scope as `review + plan`. Do not choose an unbounded refactor on the user's behalf.
+Load the selected specialists' instructions and consolidate their results here. Keep unavailable applicable owners blocked. Use reviewed only for completed inspection, not_applicable for an explained mismatch, and not_reviewed for an unexamined area. Render a reviewed domain without actionable findings as Clear.
 
-Examples:
+## Investigate and challenge
 
-```text
-$better-codebase
-$better-codebase full src/
-$better-codebase plan findings 1, 3, and 4
-$better-codebase implement findings 1 and 3
-```
+Trace representative paths. For [graph and impact analysis](references/graph.md), request bounded neighborhoods with origin, direction, source locations and coverage. Verify important relationships in source, including consumers outside a diff. Fall back to repository search when the graph is unavailable, partial or stale.
 
-## Review workflow
+Use the [evidence model](references/evidence-model.md). Bind each finding to a stable contract/mechanism key, one owner, a snapshot and exact source spans. Explain the mechanism, consequence, impact, reach, confidence, change risk, smallest safe change and observable verification. Consolidate cases with one root cause. Challenge each proposal against its requirement, added concepts and a smaller alternative. Revisit the code independently for high-risk decisions. Record genuine rejected candidates and unresolved questions with reasons. Allow an empty list.
 
-### 1. Recon before judgment
+For [Diff Diet](references/diff-diet.md), capture the intended behavior and independent acceptance checks, inspect consumers and run each proposed reduction through the candidate manager. Preserve both patches and the decision journal. Retain a minimal original when no candidate earns acceptance.
 
-Identify:
+## Return or act on results
 
-- repository instructions and dirty-worktree state;
-- languages, frameworks, build systems, and supported runtime versions;
-- entry points, module boundaries, public APIs, storage and network boundaries;
-- test, lint, type-check, build, benchmark, and dependency-audit commands;
-- manifests, lockfiles, generated code, vendored code, and migration constraints;
-- the requested scope and any surfaces that will not be inspected.
+Publish the snapshot, baseline, coverage, findings, verification gaps, real rejected alternatives, proposed sequence and recommendation. Supply verification in each finding. Summarize coverage and high-impact decisions in text; include JSON and the offline report when output is requested.
 
-Follow established repository conventions unless a convention is itself the evidenced problem.
+Before implementation use [the safe implementation protocol](references/safe-implementation.md) and run `recheck`. Re-read the current mechanism and relevant consumers even when fingerprints match. Close resolved findings, withdraw unsupported ones and rebind revised findings to the current bytes. Preserve the user's selection and run the relevant checks after each material change.
 
-### 2. Establish the baseline
-
-Run safe, relevant checks already available in the project. Record the exact command and observed result. Distinguish pre-existing failures from failures caused by later implementation.
-
-Do not change configuration merely to make a check pass. If no trustworthy test exists for behavior that will be refactored, ask `better-testing` to define the smallest characterization test before implementation.
-
-### 3. Apply every available owner
-
-Confirm that all seven owner skills are available. Load and apply every available owner, but spend depth only where evidence exists in `quick` mode.
-
-Use this order:
-
-1. `better-testing` — establish behavioral protection and verification gaps.
-2. `better-architecture` — inspect system boundaries and dependency direction.
-3. `better-maintainability` — inspect local changeability and control flow.
-4. `better-duplication` — distinguish repeated knowledge from harmless similarity.
-5. `better-dependencies` — inspect necessity, health, and migration risk.
-6. `better-performance` — inspect only measured symptoms or established complexity issues.
-7. `better-simplicity` — review existing complexity and challenge every proposed change.
-
-When an owner is unavailable, mark its domain `Not reviewed` and continue. Do not reconstruct its rules from memory or claim holistic coverage.
-
-When invoked through this orchestrator, apply each owner's principles but ignore its standalone output format. This skill owns consolidation and final output.
-
-### 4. Enforce the evidence gate
-
-Read [references/evidence-model.md](references/evidence-model.md) before consolidating findings.
-
-Require every finding to include:
-
-- a root cause rather than a smell label;
-- exact `path/to/file:line` evidence and the current implementation;
-- an observable or credible engineering impact;
-- the smallest safe change;
-- impact, reach, confidence, and change risk;
-- a verification method.
-
-Treat a metric, linter warning, complexity score, outdated version, long function, or duplicated block as a lead—not a finding by itself. Exclude subjective taste.
-
-### 5. Consolidate and rank
-
-Report one finding per root cause. List all confirmed locations under that finding instead of repeating the same issue. Assign ownership to the skill that owns the underlying rule and mention cross-domain effects in the explanation.
-
-Rank by impact first, then reach, confidence, remediation leverage, and change risk. A shared dependency hub can outrank a more dramatic but isolated smell.
-
-Do not pad the report to reach the finding cap. No findings is a valid result.
-
-### 6. Make restraint visible
-
-Record real candidates that were inspected and deliberately rejected because:
-
-- the evidence was insufficient;
-- the code represents different concepts that may evolve independently;
-- the existing abstraction protects a real boundary;
-- the proposal would add more indirection than value;
-- the migration cost exceeds the verified benefit;
-- the current implementation is consistent with project constraints.
-
-Never invent rejected candidates as filler.
-
-### 7. Plan or implement safely
-
-For `plan`, order changes so each step is independently reviewable and verifiable. Separate behavior changes from refactoring.
-
-For `implement`, read [references/safe-implementation.md](references/safe-implementation.md) and follow it. Preserve public APIs, persisted data, wire formats, and intended observable behavior unless the user explicitly approves a change.
-
-Do not rewrite the project when a local correction is sufficient. Do not combine unrelated modernization, cleanup, formatting, and behavior changes.
-
-### 8. Verify the outcome
-
-Re-run the baseline and the narrowest relevant checks after every material implementation step. Add focused tests only when they protect behavior or reproduce the finding.
-
-Report what passed, what failed, and what remains unverified. A verification gap is not proof that the code is defective.
-
-## Consolidated output
-
-Use the following sections in order.
-
-### Scope and baseline
-
-State depth, action, exact scope, stack, relevant conventions, baseline commands, and review boundaries.
-
-### Coverage
-
-| Domain | Evidence inspected | Result |
-| --- | --- | --- |
-| Testing | Files, commands, behavior, or gaps inspected | Count, `Clear`, or `Not reviewed` |
-
-Include all seven domains. `Clear` means inspected with no actionable finding.
-
-### Findings
-
-Order findings by priority:
-
-| # | Impact | Reach | Confidence | Change risk | Domain | Evidence | Smallest safe change | Why |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-
-Use exact file and line citations in **Evidence**. If there are no findings, omit the table and state `No actionable codebase findings.`
-
-### Considered but rejected
-
-| Candidate | Evidence inspected | Rejected because |
-| --- | --- | --- |
-
-Include only genuine candidates.
-
-### Safe change sequence
-
-For `review`, provide a short recommended order only when findings exist. For `plan`, include steps, dependencies, rollback boundaries, and verification. For `implement`, list the completed steps and any intentionally deferred work.
-
-### Verification
-
-List exact commands or inspections and observed results. Separate passed checks, failed checks, and `Not verified` items.
-
-### Recommendation
-
-End with exactly one:
-
-- `Implement now` — at least one high-confidence improvement has a safe, verified path.
-- `Plan first` — worthwhile work exists but requires coordination, missing evidence, or a high-risk migration.
-- `No change` — no actionable finding remains in the inspected scope.
-
-## Non-negotiable guardrails
-
-- Preserve intended behavior unless a behavior change is explicitly approved.
-- Never apply SOLID, DRY, Clean Architecture, patterns, or metrics dogmatically.
-- Never introduce an interface for one implementation without a concrete boundary reason.
-- Never remove duplication solely because code looks similar.
-- Never split coherent code into micro-functions merely to shorten it.
-- Never change a public API, schema, or wire format casually.
-- Never recommend an upgrade without checking compatibility and migration cost.
-- Never claim a performance improvement without measurement or established complexity evidence.
-- Never hide pre-existing test failures or unverified assumptions.
-- Never turn a review request into an edit.
+Recommend Implement now for a confirmed improvement with a safe, verified path, Plan first for work needing evidence or coordination, or No change for an inspected scope with no actionable finding. Leave an unassessed inventory as Review pending.

@@ -6,7 +6,7 @@ Use this protocol only after the user has selected findings or explicitly approv
 
 Before editing:
 
-1. Resolve the exact files and public surfaces in scope.
+1. Run `recheck` against the prior report. Re-read the current evidence, public contract and mechanism. Record resolved or withdrawn findings and bind revised findings to the new snapshot. Resolve the exact files and public surfaces in scope.
 2. Inspect repository instructions and preserve unrelated user changes.
 3. Record the baseline test, lint, type-check, build, or benchmark result.
 4. Identify the observable behavior and contracts that must remain stable.

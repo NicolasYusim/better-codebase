@@ -1,0 +1,855 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "side": {
+          "enum": [
+            "current",
+            "base"
+          ]
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "blob": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "snippet": {
+          "type": "string"
+        }
+      },
+      "if": {
+        "required": [
+          "side"
+        ],
+        "properties": {
+          "side": {
+            "const": "base"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "revision",
+          "blob"
+        ]
+      },
+      "required": [
+        "path",
+        "line",
+        "end_line",
+        "fingerprint",
+        "snippet"
+      ]
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "enum": [
+            "testing",
+            "architecture",
+            "maintainability",
+            "duplication",
+            "dependencies",
+            "performance",
+            "simplicity"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "revised",
+            "resolved",
+            "withdrawn"
+          ]
+        },
+        "snapshot": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "minItems": 1
+        },
+        "strength": {
+          "type": "string",
+          "enum": [
+            "PROVEN",
+            "SUPPORTED",
+            "INFERRED"
+          ]
+        },
+        "mechanism": {
+          "type": "string",
+          "minLength": 1
+        },
+        "consequence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "impact": {
+          "type": "string",
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+          ]
+        },
+        "reach": {
+          "type": "string",
+          "enum": [
+            "LOCAL",
+            "MODULE",
+            "SYSTEMIC"
+          ]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+          ]
+        },
+        "change_risk": {
+          "type": "string",
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+          ]
+        },
+        "smallest_change": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verification": {
+          "type": "string",
+          "minLength": 1
+        },
+        "challenge": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "owner",
+        "status",
+        "snapshot",
+        "evidence",
+        "strength",
+        "mechanism",
+        "consequence",
+        "impact",
+        "reach",
+        "confidence",
+        "change_risk",
+        "smallest_change",
+        "verification",
+        "challenge"
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "reviewed",
+            "not_applicable",
+            "not_reviewed",
+            "blocked"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "status",
+        "reason"
+      ]
+    },
+    "check": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "failed",
+            "blocked",
+            "not_run"
+          ]
+        },
+        "result": {
+          "type": "string",
+          "minLength": 1
+        },
+        "snapshot": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "command",
+        "status",
+        "result",
+        "snapshot"
+      ]
+    },
+    "note": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "item",
+        "reason"
+      ]
+    },
+    "snapshot": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "head": {
+          "type": "string"
+        },
+        "base": {
+          "type": "string"
+        },
+        "overlay": {
+          "type": "string",
+          "enum": [
+            "commit",
+            "worktree"
+          ]
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "diff": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "selected": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "omitted": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "root",
+        "head",
+        "base",
+        "overlay",
+        "scope",
+        "exclude",
+        "diff",
+        "files",
+        "changed",
+        "selected",
+        "omitted"
+      ]
+    },
+    "candidateCheck": {
+      "type": "object",
+      "required": [
+        "id",
+        "status",
+        "snapshot",
+        "argv",
+        "covers",
+        "output"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "blocked",
+            "timeout"
+          ]
+        },
+        "snapshot": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "argv": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "covers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "output": {
+          "type": "string"
+        }
+      }
+    },
+    "candidateDecision": {
+      "type": "object",
+      "required": [
+        "id",
+        "status",
+        "reason",
+        "parent_snapshot",
+        "snapshot",
+        "proposal",
+        "checks"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "accepted",
+            "rejected",
+            "unverified"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent_snapshot": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "snapshot": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "proposal": {
+          "type": "object",
+          "required": [
+            "purpose",
+            "reduction",
+            "challenger",
+            "requirements"
+          ],
+          "properties": {
+            "purpose": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reduction": {
+              "type": "string",
+              "minLength": 1
+            },
+            "challenger": {
+              "type": "string",
+              "minLength": 1
+            },
+            "requirements": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/candidateCheck"
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "tool_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "review",
+        "plan",
+        "map"
+      ]
+    },
+    "depth": {
+      "type": "string",
+      "enum": [
+        "quick",
+        "full"
+      ]
+    },
+    "scope": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "snapshot": {
+      "$ref": "#/$defs/snapshot"
+    },
+    "conditions": {
+      "type": "object",
+      "properties": {
+        "created": {
+          "type": "string",
+          "minLength": 1
+        },
+        "graph_mode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "off",
+            "build"
+          ]
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "created",
+        "graph_mode",
+        "tools",
+        "checks"
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "testing": {
+          "$ref": "#/$defs/coverage"
+        },
+        "architecture": {
+          "$ref": "#/$defs/coverage"
+        },
+        "maintainability": {
+          "$ref": "#/$defs/coverage"
+        },
+        "duplication": {
+          "$ref": "#/$defs/coverage"
+        },
+        "dependencies": {
+          "$ref": "#/$defs/coverage"
+        },
+        "performance": {
+          "$ref": "#/$defs/coverage"
+        },
+        "simplicity": {
+          "$ref": "#/$defs/coverage"
+        }
+      },
+      "required": [
+        "testing",
+        "architecture",
+        "maintainability",
+        "duplication",
+        "dependencies",
+        "performance",
+        "simplicity"
+      ]
+    },
+    "routing": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "baseline": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    },
+    "needs_verification": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/note"
+      }
+    },
+    "rejected": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/note"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "recommendation": {
+      "type": "string",
+      "enum": [
+        "Review pending",
+        "Implement now",
+        "Plan first",
+        "No change"
+      ]
+    },
+    "sequence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "graph": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "snapshot": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ready",
+            "partial",
+            "unavailable",
+            "disabled"
+          ]
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "snapshot",
+        "status",
+        "nodes",
+        "edges",
+        "limitations"
+      ]
+    },
+    "impact": {
+      "type": "object",
+      "required": [
+        "nodes",
+        "edges",
+        "truncated",
+        "limitations"
+      ],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "diet": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "schema_version",
+        "source",
+        "review_snapshot_id",
+        "base",
+        "original_snapshot",
+        "selected_snapshot",
+        "original_patch",
+        "reduced_patch",
+        "contract",
+        "structure",
+        "decisions",
+        "baseline",
+        "limitations"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "root"
+          ],
+          "properties": {
+            "root": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "review_snapshot_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "base": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "original_snapshot": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "selected_snapshot": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "original_patch": {
+          "type": "string"
+        },
+        "reduced_patch": {
+          "type": "string"
+        },
+        "contract": {
+          "type": "object",
+          "required": [
+            "task",
+            "intended_behavior"
+          ],
+          "properties": {
+            "task": {
+              "type": "string",
+              "minLength": 1
+            },
+            "intended_behavior": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "structure": {
+          "type": "object",
+          "required": [
+            "original_files",
+            "reduced_files"
+          ],
+          "properties": {
+            "original_files": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "reduced_files": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/candidateDecision"
+          }
+        },
+        "baseline": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/candidateCheck"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "tool_version",
+    "action",
+    "depth",
+    "scope",
+    "snapshot",
+    "conditions",
+    "coverage",
+    "routing",
+    "findings",
+    "baseline",
+    "checks",
+    "needs_verification",
+    "rejected",
+    "limitations",
+    "recommendation",
+    "sequence",
+    "graph",
+    "impact",
+    "diet"
+  ]
+}
