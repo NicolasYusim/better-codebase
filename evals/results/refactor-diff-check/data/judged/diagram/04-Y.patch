@@ -1,0 +1,115 @@
+diff --git a/physical_printer.py b/physical_printer.py
+--- a/physical_printer.py
++++ b/physical_printer.py
+@@ -21,14 +21,7 @@ class DiagramPhysicalPrinter:
+         success = False
+ 
+         with ((mutex)):
+-            if not self._physical_printer.is_available or not (self._physical_printer.toner_levels[Toner.Black] > 0 and
+-                                                               self._physical_printer.toner_levels[Toner.Cyan] > 0 and
+-                                                               self._physical_printer.toner_levels[Toner.Magenta] > 0 and
+-                                                               self._physical_printer.toner_levels[Toner.Yellow] > 0):
+-                self._logger.info("Physical Printer Unavailable")
+-            elif self._physical_printer.job_count < 0:
+-                self._logger.info("Physical Printer Unavailable Due to Job Count Inconsistency")
+-            else:
++            if self._can_accept_job():
+                 # Print the diagram using the Physical Printer
+                 self._print_queue.add(data)
+                 summary_information = printable_diagram.summary_information()
+@@ -49,3 +42,19 @@ class DiagramPhysicalPrinter:
+ 
+         printer_driver.release_diagram()
+         return success
++
++    def _can_accept_job(self):
++        if not self._physical_printer.is_available or not (
++            self._physical_printer.toner_levels[Toner.Black] > 0
++            and self._physical_printer.toner_levels[Toner.Cyan] > 0
++            and self._physical_printer.toner_levels[Toner.Magenta] > 0
++            and self._physical_printer.toner_levels[Toner.Yellow] > 0
++        ):
++            self._logger.info("Physical Printer Unavailable")
++            return False
++
++        if self._physical_printer.job_count < 0:
++            self._logger.info("Physical Printer Unavailable Due to Job Count Inconsistency")
++            return False
++
++        return True
+diff --git a/tests/test_physical_printer_admission.py b/tests/test_physical_printer_admission.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_physical_printer_admission.py
+@@ -0,0 +1,71 @@
++from types import SimpleNamespace
++from unittest.mock import MagicMock, Mock, PropertyMock, call
++
++import pytest
++
++from physical_printer import DiagramPhysicalPrinter
++from printing import PrinterDriverFactory, PrintMetadata, Toner
++
++
++@pytest.mark.parametrize(
++    "available, empty_toner, job_count, expected_checks, refusal",
++    [
++        (False, None, 0, [], "Physical Printer Unavailable"),
++        (
++            True, Toner.Cyan, 0,
++            [call.toner(Toner.Black), call.toner(Toner.Cyan)],
++            "Physical Printer Unavailable",
++        ),
++        (
++            True, None, -1,
++            [call.toner(color) for color in Toner] + [call.job_count()],
++            "Physical Printer Unavailable Due to Job Count Inconsistency",
++        ),
++        (
++            True, None, 0,
++            [call.toner(color) for color in Toner] + [call.job_count()],
++            None,
++        ),
++    ],
++    ids=["offline", "empty-toner", "negative-job-count", "ready"],
++)
++def test_admission_precedes_queue_and_document(
++    monkeypatch, caplog, available, empty_toner, job_count, expected_checks, refusal
++):
++    calls = Mock()
++    calls.availability.return_value = available
++    calls.toner.side_effect = lambda color: 0 if color == empty_toner else 1
++    calls.job_count.return_value = job_count
++    calls.device.start_document.return_value = False
++    toner_levels = MagicMock()
++    toner_levels.__getitem__.side_effect = calls.toner
++    type(calls.device).is_available = PropertyMock(side_effect=calls.availability)
++    type(calls.device).toner_levels = PropertyMock(return_value=toner_levels)
++    type(calls.device).job_count = PropertyMock(side_effect=calls.job_count)
++    calls.factory.create_driver_for_print.return_value = calls.driver
++    monkeypatch.setattr(PrinterDriverFactory, "_instance", calls.factory)
++    calls.diagram.diagram = object()
++    calls.diagram.summary_information.return_value = "short"
++    printer = DiagramPhysicalPrinter(calls.device, calls.queue)
++
++    with caplog.at_level("INFO", logger="DiagramPhysicalPrinter"):
++        result = printer.do_print(calls.diagram, SimpleNamespace(file_type="Physical"), "backup.pdf")
++
++    expected = [
++        call.factory.create_driver_for_print(),
++        call.driver.set_diagram(calls.diagram.diagram),
++        call.availability(),
++        *expected_checks,
++    ]
++    if refusal is None:
++        metadata = calls.queue.add.call_args.args[0]
++        assert isinstance(metadata, PrintMetadata)
++        assert metadata.filename.endswith("tempfile.Physical")
++        expected += [
++            call.queue.add(metadata),
++            call.diagram.summary_information(),
++            call.device.start_document(True, False, "DiagramPhysicalPrinter"),
++        ]
++    assert result is False
++    assert calls.mock_calls == [*expected, call.driver.release_diagram()]
++    assert caplog.messages == [refusal or "Diagram Summary Information short"]

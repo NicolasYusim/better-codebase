@@ -1,0 +1,4 @@
+# Hashes in the study index identify byte-exact captures and local derivatives.
+*.json text eol=lf
+*.md text eol=lf
+patches/*.patch -text -whitespace

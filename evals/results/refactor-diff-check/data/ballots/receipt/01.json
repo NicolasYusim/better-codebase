@@ -1,0 +1,90 @@
+{
+  "eligible": [
+    "X",
+    "Y",
+    "Z"
+  ],
+  "materials_sha256": "b5812fbd8fa5d49133f7ea610e21f5a8f81b9615fed9d14cb5a0b0b070d86fcf",
+  "rubric_sha256": "4cf08b417acad87015cf3009062acc4ac726b8c0a0b737d24027a7391fd7fbe4",
+  "raw_response_sha256": "375b1a14a497e250e66fe05fc337f090fdaaa8e2f7bec1d04d3cc3e4158fa567",
+  "status": "captured",
+  "ranking": [
+    [
+      "X"
+    ],
+    [
+      "Z"
+    ],
+    [
+      "Y"
+    ]
+  ],
+  "assessments": {
+    "X": {
+      "reason": "The cart loop exposes the aggregate quantity, catalog lookup, and receipt append directly. The three-for-two and five-for-amount branches keep eligibility, arithmetic, and the label together, and name the regular total and offer total separately. The two-for-amount branch still reaches a shared float quotient to preserve overflow behavior. Checkout tests assert exact fractional adjustments for all four offers, including a percentage discount below one unit, and check the printed interleaved receipt.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "for product, quantity in self._product_quantities.items():",
+          "line": 31
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "offer_total = offer.argument * groups + whole_quantity % 5 * unit_price",
+          "line": 59
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "self.assertEqual(discount.discount_amount, amount)",
+          "line": 37
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "ReceiptPrinter(30).print_receipt(receipt),",
+          "line": 70
+        }
+      ]
+    },
+    "Z": {
+      "reason": "Three-for-two and five-for-amount each have a self-contained branch, and receipt mutation stays in the cart loop. The nested subtraction and negation take more unpacking than X's named totals. The interleaved checkout test checks raw amounts and printed output for two fractional aggregate quantities, including a two-for-amount purchase with a whole unit left over. Separate cases check the raw three-for-two and percentage adjustments.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "return Discount(product, \"3 for 2\", -(quantity * unit_price - total))",
+          "line": 49
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "(self.rice, \"2 for 4.29\", -3.1849999999999996),",
+          "line": 44
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "ReceiptPrinter().print_receipt(receipt),",
+          "line": 49
+        }
+      ]
+    },
+    "Y": {
+      "reason": "Extracting the calculation leaves catalog access and receipt mutation together in the cart loop. Inside the helper, five-for-amount still sets the group size in one branch and applies the threshold, remainder, and label in a later branch. The tests check exact fractional adjustments for all four offers. The interleaved case also checks that apples receive the first discount even though rice reaches its qualifying quantity first.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "group_count = math.floor(whole_quantity / group_size)",
+          "line": 62
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and whole_quantity >= 5:",
+          "line": 74
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "[(apples, \"5 for 8\", -3.0), (rice, \"2 for 5\", -1.0)],",
+          "line": 63
+        }
+      ]
+    }
+  },
+  "rationale": "Retain X. If the five-for-amount group size changes, X and its closest alternative Z put the quotient, eligibility check, remainder, and label in one branch. Y requires tracing the earlier group-size assignment through the shared quotient to the later pricing branch. X earns the edge over Z because its named totals make it easier to see where the full scanned quantity and the whole-unit remainder enter the signed adjustment. Its separate fractional cases also let a maintainer verify each offer independently of scan ordering, while the interleaved receipt test protects the checkout behavior that the original approvals leave open."
+}

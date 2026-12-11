@@ -1,0 +1,16 @@
+{
+  "case": "receipt",
+  "block": 6,
+  "status": "supplemental, outside the primary comparison",
+  "reason": "The primary judge session failed because the model was at capacity.",
+  "registered_utc": "2026-12-04T06:09:45.739197+00:00",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "deadline_seconds": 600,
+  "primary_summary_sha256": "32677635522dbf43540d49fb44b15d9b668a0cc840a6a2ee821196d0d781f041",
+  "primary_seal_sha256": "620891483ba91ba086cdb54c3abe99bc9c5f3fb0aea284da786f03048a814742",
+  "original_materials_sha256": "8a90e14806fb61ee22418736a01af20ad10f85a427be43877599869fce9d69e9",
+  "materials_sha256": "a590f2e0c4bffbe521746530a1390cdd1bc507b84678fc9d7894cc26d2b181e3",
+  "rubric_sha256": "4cf08b417acad87015cf3009062acc4ac726b8c0a0b737d24027a7391fd7fbe4",
+  "key_sha256": "cce49b4ecc8aea7815ade477756b5e007d1181b0084c5f589062b5a462c25c28"
+}

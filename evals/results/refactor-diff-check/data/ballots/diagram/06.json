@@ -1,0 +1,95 @@
+{
+  "eligible": [
+    "X",
+    "Y",
+    "Z"
+  ],
+  "materials_sha256": "94580ed689b1ee206df0f872bf43db6b13b85295c43e3fed68c05bf0ff50478d",
+  "rubric_sha256": "4cf08b417acad87015cf3009062acc4ac726b8c0a0b737d24027a7391fd7fbe4",
+  "raw_response_sha256": "3ff59c722f378c0646c65989ad6a00bc0cce4d118c9668defea8f6c80f2b8285",
+  "status": "captured",
+  "ranking": [
+    [
+      "X"
+    ],
+    [
+      "Y"
+    ],
+    [
+      "Z"
+    ]
+  ],
+  "assessments": {
+    "X": {
+      "reason": "Extracting `_run_print_job` puts the queue, document and backup operations in one sequence with an early return for a refused start. The admission checks still live in `do_print` alongside driver binding and release, so changing toner policy requires editing the lifecycle method. The new tests distinguish admission refusal, start refusal, a false print result and a driver exception. They also check the backup source and destination and its position before driver release.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "success = self._run_print_job(printable_diagram, printer_driver, data, target_filename)",
+          "line": 32
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "(True, False, None, [call.driver.print_to(ANY), call.device.end_document()])",
+          "line": 54
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert exc.value is error",
+          "line": 80
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "backup_calls = [call.diagram.print_to_file(source, target)] if backup_exists else []",
+          "line": 99
+        }
+      ]
+    },
+    "Y": {
+      "reason": "The availability, toner and job-count rules and their refusal messages have a focused edit point in `_can_accept_job`. Its tests exercise `do_print` and check that a cyan toner failure skips the remaining checks, emits the refusal message and releases the bound driver without queueing. For changes to document handling, the maintainer still has to trace the nested start and print conditions and the `success` flag that gates backup. The added cases all stop at admission.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "def _can_accept_job(self) -> bool:",
+          "line": 46
+        },
+        {
+          "path": "physical_printer.py",
+          "quote": "if printer_driver.print_to(self._physical_printer):",
+          "line": 32
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "[call.toner_level(Toner.Black), call.toner_level(Toner.Cyan)],",
+          "line": 17
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert caplog.messages == [message]",
+          "line": 74
+        }
+      ]
+    },
+    "Z": {
+      "reason": "The two helpers give admission rules and accepted-job effects distinct edit points. A toner change belongs in `_can_print`, and a backup change belongs in `_print_job`. The orchestration keeps driver binding and release visible in `do_print` and passes the job inputs explicitly. The inherited physical-printer test checks the successful queue, start, print and end sequence. Refusal, unsuccessful printing and backup ordering remain outside its assertions.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "if self._can_print():",
+          "line": 24
+        },
+        {
+          "path": "physical_printer.py",
+          "quote": "if success and os.path.exists(data.filename):",
+          "line": 61
+        },
+        {
+          "path": "tests/test_diagram_printer.py",
+          "quote": "assert spy == expected_output",
+          "line": 62
+        }
+      ]
+    }
+  },
+  "rationale": "Retain X. Y is the closest alternative because it isolates admission policy and protects the device-read order and logging on refusal more precisely. X provides broader protection for the document lifecycle identified in the review. For example, moving `end_document()` into the success branch would leave an opened document unended when printing returns false. X's submitted tests catch that regression, while Y's and Z's would still pass. Z gives both admission and execution clear edit points, but Y's refusal tests give the maintainer a way to verify that a change to the admission rules preserves driver release and skips queueing. Across all three, the inherited export tests still collapse the exporter choice and exact destination into the same spy event."
+}

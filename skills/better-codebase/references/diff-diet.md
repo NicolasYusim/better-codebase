@@ -69,6 +69,8 @@ python3 "$BC" diet show --session "$SESSION" --compare-structure
 
 Each attempt has a journal entry and a retained delta patch. A failed check rejects the candidate. A blocked/timeout check, missing coverage, exhausted check budget or declared unverified scenario retains the previous variant. Protected paths and conventional test files are closed to automatic reduction. Budget includes original checks. Inspect captured stdout, exit codes and snapshot IDs in `comparison.json`. Passing the agreed checks establishes only the behavior they observed. Zero reductions are a complete result.
 
+On POSIX each command has its own process group. The runner requests termination, allows up to 250 milliseconds for shutdown, then kills remaining group members. A process that deliberately creates another session can escape the group. On Windows a launcher joins a Job Object before starting the check. If the host disallows assignment, the check is blocked. Inspect the timeout reason and the first 32 KiB of combined output in the check record. Shield untrusted commands with separate OS isolation.
+
 ## Recover or apply
 
 Use `show --compare-structure` to extract both immutable variants locally and record added or removed symbols and directed relations. The report includes counts and up to 40 examples per group. Read the capture limitations before interpreting missing relationships. If another candidate is accepted, refresh the comparison for the new selected snapshot.
@@ -81,6 +83,8 @@ python3 "$BC" diet apply --session "$SESSION"
 ```
 
 Restore requires a new directory outside both the source and session. Each restore materializes the complete corresponding file tree, including tracked file modes that the filesystem can represent. The `index` variant recovers separately staged file contents. `apply` is the explicit write operation on the original checkout. Use it within an authorized implementation scope. It checks branch, HEAD, Git index and working bytes, preflights the delta and applies only the original-to-selected change to the working tree. It leaves the index intact. Reapplying the same selected bytes is idempotent. If the checkout drifts, capture a new session.
+
+Apply checks every path in the original and selected trees, including files hidden by new ignore rules. It also checks current Git-visible paths for external edits. When a candidate changes an ignore file, Git evaluates previously ignored names against the proposed rules before apply. If those rules expose an existing file outside the retained trees, inspect that path and capture a new session with the intended inputs. Sessions captured with 0.2.0 use the same retained Git trees and require no conversion.
 
 The external directory contains `state.json` (authoritative session), `objects.git/` (self-contained local Git objects), `acceptance/` (frozen assets), `candidate-N.patch`, `original.patch`, `reduced.patch`, `decisions.json`, and `comparison.json`. `show` regenerates the last four exports. Use `review --diet-result "$SESSION/comparison.json"` on the matching checkout to include the comparison in the interactive report.
 

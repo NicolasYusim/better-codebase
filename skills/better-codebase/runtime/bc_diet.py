@@ -13,11 +13,13 @@ import sys
 import tempfile
 import time
 
+from bc_process import run_managed
 
-def _git(cwd, *args, data=None, store=None):
+
+def _git(cwd, *args, data=None, store=None, ok=(0,), literal=True):
     # Keep Git state, optional index locks, hooks and caller-specific overrides out.
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    env.update(GIT_OPTIONAL_LOCKS="0", GIT_LITERAL_PATHSPECS="1",
+    env.update(GIT_OPTIONAL_LOCKS="0", GIT_LITERAL_PATHSPECS="1" if literal else "0",
                GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_TERMINAL_PROMPT="0")
     if args and args[0] == "apply":
@@ -28,7 +30,7 @@ def _git(cwd, *args, data=None, store=None):
         prefix += ["--git-dir", str(store)]
     proc = subprocess.run(prefix + list(args), input=data, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, cwd=cwd, env=env)
-    if proc.returncode:
+    if proc.returncode not in ok:
         raise ValueError(proc.stderr.decode(errors="replace").strip() or f"git {args[0]} failed")
     return proc.stdout
 
@@ -158,7 +160,7 @@ def _index_tree(root, store, base):
     return tree
 
 
-def _entries(root, paths):
+def _entries(root, paths, parent_paths=()):
     regular, links = [], []
     for name in sorted(set(paths)):
         path = root / _path(name)
@@ -177,6 +179,9 @@ def _entries(root, paths):
                     or ".git" in (part.lower() for part in resolved.relative_to(root).parts)):
                 raise ValueError(f"external or Git metadata symlink requires direct inspection: {name}")
             links.append((name, os.fsencode(target)))
+        elif stat.S_ISDIR(mode) and name in parent_paths:
+            # A retained file may have become the parent of selected files.
+            continue
         elif stat.S_ISREG(mode):
             regular.append((name, b"100755" if mode & stat.S_IXUSR else b"100644"))
         else:
@@ -184,8 +189,8 @@ def _entries(root, paths):
     return regular, links
 
 
-def _tree(root, names, store):
-    regular, links = _entries(root, names)
+def _tree(root, names, store, parent_paths=()):
+    regular, links = _entries(root, names, parent_paths)
     records = []
     for start in range(0, len(regular), 64):
         batch = regular[start:start + 64]
@@ -201,11 +206,16 @@ def _tree(root, names, store):
     return _git(root, "write-tree", store=store).decode().strip()
 
 
-def _source(root, store):
+def _tree_names(store, tree):
+    return set(_names(_git(store, "ls-tree", "-r", "-z", "--name-only", tree, store=store)))
+
+
+def _source(root, store, retained=()):
     paths = _names(_git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z"))
+    parents = {p.as_posix() for name in retained for p in PurePosixPath(name).parents}
     return {"root": str(root), "head": _git(root, "rev-parse", "HEAD").decode().strip(),
             "branch": os.fsdecode(_git(root, "rev-parse", "--abbrev-ref", "HEAD").strip()),
-            "index": _index(root), "tree": _tree(root, paths, store)}
+            "index": _index(root), "tree": _tree(root, set(paths).union(retained), store, parents)}
 
 
 def _walk(root):
@@ -215,7 +225,7 @@ def _walk(root):
             yield (Path(parent) / name).relative_to(root).as_posix()
 
 
-def _materialize(store, tree, dest):
+def _materialize(store, tree, dest, include=None):
     raw = _git(store, "ls-tree", "-r", "-z", tree, store=store)
     entries = []
     for record in raw.split(b"\0"):
@@ -224,7 +234,9 @@ def _materialize(store, tree, dest):
             mode, kind, oid = meta.split()
             if kind != b"blob":
                 raise ValueError("candidate contains a non-file entry")
-            entries.append((_path(os.fsdecode(name)), mode, oid))
+            name = _path(os.fsdecode(name))
+            if include is None or include(name, mode):
+                entries.append((name, mode, oid))
     # One cat-file process avoids one Git startup per file. Read a blob at a
     # time so memory is independent of repository size.
     with subprocess.Popen(["git", "--git-dir", str(store), "cat-file", "--batch"],
@@ -333,21 +345,25 @@ def _run_checks(session, state, tree):
                         for arg in check["argv"]]
                 _materialize(store, tree, work)
                 with tempfile.TemporaryFile() as log:
-                    proc = subprocess.run(argv, cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=log,
-                                          stderr=subprocess.STDOUT, timeout=state["timeout"])
+                    try:
+                        proc = run_managed(argv, cwd=work, env=env, stdout=log,
+                                           stderr=subprocess.STDOUT, timeout=state["timeout"])
+                        row.update(status="passed" if proc.returncode == 0 else "failed", exit_code=proc.returncode)
+                    except subprocess.TimeoutExpired:
+                        row.update(status="timeout", reason="time budget exhausted")
                     log.seek(0)
                     data = log.read(32769)
-                row.update(status="passed" if proc.returncode == 0 else "failed", exit_code=proc.returncode,
-                           output=data[:32768].decode(errors="replace"), truncated=len(data) > 32768)
+                row.update(output=data[:32768].decode(errors="replace"), truncated=len(data) > 32768)
+                if row["status"] == "timeout":
+                    continue
                 _verify_assets(check_copy, state["asset_digests"])
-                names = _names(_git(store, "ls-tree", "-r", "-z", "--name-only", tree, store=store))
+                names = _tree_names(store, tree)
                 if _tree(work, names, store) != tree:
                     raise ValueError("check modified a captured source file")
-            except subprocess.TimeoutExpired:
-                row.update(status="timeout", output="time budget exhausted")
             except (OSError, ValueError) as exc:
                 row.update(status="blocked", output=str(exc))
-        row["seconds"] = round(time.monotonic() - start, 4)
+            finally:
+                row["seconds"] = round(time.monotonic() - start, 4)
     return records
 
 
@@ -518,6 +534,40 @@ def restore(args):
     return {"variant": args.variant, "snapshot": tree, "out": str(dest)}
 
 
+def _ignore_rule(name):
+    return PurePosixPath(name).name.lower() == ".gitignore"
+
+
+def _preflight_ignore(root, store, selected, retained, changed):
+    if not any(_ignore_rule(name) for name in changed):
+        return
+    ignored = set(_names(_git(root, "ls-files", "--others", "--ignored", "--exclude-standard", "-z"))) - retained
+    if not ignored:
+        return
+    # Ask Git about actual excluded paths using the proposed rules and the
+    # checkout's own configuration/info/exclude. No user file is moved,
+    # temporarily overwritten, or added to a candidate to simulate visibility.
+    git_dir = os.fsdecode(_git(root, "rev-parse", "--absolute-git-dir").rstrip(b"\n"))
+    with tempfile.TemporaryDirectory(dir=store.parent, prefix="ignore-") as tmp:
+        preview = Path(tmp)
+        _materialize(store, selected, preview, include=lambda name, mode: _ignore_rule(name) and mode != b"120000")
+        for name in ignored:
+            if _ignore_rule(name):
+                source = root / _path(name)
+                if not source.is_symlink() and source.is_file():
+                    dest = preview / name
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, dest)
+        # check-ignore rejects Git's 'literal' pathspec magic. Prefixing each
+        # path with ./ also disambiguates filenames beginning with a colon.
+        paths = b"".join(b"./" + os.fsencode(name) + b"\0" for name in sorted(ignored))
+        still_ignored = _names(_git(preview, "--git-dir=" + git_dir, "--work-tree=" + str(preview),
+                                    "check-ignore", "--no-index", "--stdin", "-z", data=paths, ok=(0, 1), literal=False))
+    exposed = ignored.difference(name.removeprefix("./") for name in still_ignored)
+    if exposed:
+        raise ValueError("selected ignore rules expose an uncaptured path: " + min(exposed))
+
+
 def apply(args):
     session = Path(args.session).resolve()
     store = session / "objects.git"
@@ -525,17 +575,22 @@ def apply(args):
         state = _read(session / "state.json")
         expected = state["source"]
         root = Path(expected["root"]).resolve(strict=True)
-        current = _source(root, store)
+        original, selected = expected["tree"], state["selected_snapshot"]
+        # Reconstruct the universe from retained Git objects, also for 0.2.0 sessions.
+        retained = _tree_names(store, original) | _tree_names(store, selected)
+        current = _source(root, store, retained)
         if {**current, "tree": expected["tree"]} != expected:
             raise ValueError("HEAD, branch, worktree or index changed; capture a new session")
-        if current["tree"] == state["selected_snapshot"]:
+        if current["tree"] == selected:
             return {"status": "already-selected", "snapshot": current["tree"]}
         if current != expected:
             raise ValueError("working bytes changed; capture a new session")
-        delta = _patch(store, expected["tree"], state["selected_snapshot"], state["contract"]["scope"])
+        changed = _names(_diff(store, original, selected, [], "--name-only", "-z"))
+        _preflight_ignore(root, store, selected, retained, changed)
+        delta = _patch(store, original, selected, state["contract"]["scope"])
         _git(root, "apply", "--check", "--binary", "--whitespace=nowarn", "-", data=delta)
         _git(root, "apply", "--binary", "--whitespace=nowarn", "-", data=delta)
-        if _source(root, store) != {**expected, "tree": state["selected_snapshot"]}:
+        if _source(root, store, retained) != {**expected, "tree": selected}:
             raise ValueError("source changed during application; inspect the checkout and retained snapshots")
         return {"status": "applied", "snapshot": state["selected_snapshot"], "repo": str(root)}
 

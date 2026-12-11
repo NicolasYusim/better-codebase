@@ -5,9 +5,26 @@ import base64
 import hashlib
 import html
 import json
+import re
 from pathlib import Path
 
 ASSETS = Path(__file__).with_name("assets")
+
+
+def impact_notes(report):
+    impact = report["impact"]
+    if not report["snapshot"]["changed"]:
+        return ["No changed paths in the captured scope."]
+    notes = [s for s in impact["limitations"] if s not in report["graph"]["limitations"]]
+    if impact["truncated"] and not impact.get("bounds_hit"):
+        notes.insert(0, "Traversal truncated; additional consumers may be outside the result.")
+    if impact.get("traversal") == "exhausted_index":
+        notes.append("All reachable nodes in the extracted graph were visited. Check dynamic and external consumers separately.")
+    elif not notes:
+        notes.append("Traversal coverage is unknown. Inspect changed paths and their consumers directly.")
+    if not impact["nodes"]:
+        notes.append("No structural candidates returned. Affected code may still exist.")
+    return list(dict.fromkeys(notes))
 
 
 def render_html(report):
@@ -21,8 +38,9 @@ def render_html(report):
     # JSON escapes are decoded by JSON.parse only after the HTML parser finishes.
     payload = json.dumps(report, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
     template = (ASSETS / "report.html").read_text(encoding="utf-8")
-    return (template.replace("@@SCRIPT_HASH@@", allowed_script).replace("@@CSS@@", css)
-            .replace("@@JS@@", script).replace("@@DATA@@", payload))
+    notices = "".join("<li>" + html.escape(s) + "</li>" for s in impact_notes(report))
+    parts = dict(SCRIPT_HASH=allowed_script, CSS=css, JS=script, IMPACT=notices, DATA=payload)
+    return re.sub(r"@@([A-Z_]+)@@", lambda token: parts[token[1]], template)
 
 
 def render_markdown(report):
@@ -42,6 +60,9 @@ def render_markdown(report):
                                             for f in report["findings"]):
             state = "Clear"
         lines.append(f"- **{owner}** — {state}. {esc(row['reason'])}")
+    lines += ["", "## Diff impact", "",
+              f"{len(snap['changed'])} changed paths · {len(report['impact']['nodes'])} potentially affected nodes.", ""]
+    lines.extend("- " + esc(note) for note in impact_notes(report))
     lines += ["", "## Findings", ""]
     if not report["findings"]:
         lines.append("No findings recorded." if report["recommendation"] == "Review pending"

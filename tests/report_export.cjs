@@ -81,4 +81,4 @@ async function checkReportExport(browser,directory,url,report) {
   } finally { await context.close(); }
 }
 
-module.exports = {checkReportExport};
+module.exports = {checkReportExport, saveArchive};

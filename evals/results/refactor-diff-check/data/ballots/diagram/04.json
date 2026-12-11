@@ -1,0 +1,100 @@
+{
+  "eligible": [
+    "X",
+    "Y",
+    "Z"
+  ],
+  "materials_sha256": "6e7229591cba759596c885acedab2364b5f8e9af6568c46640c51b433681eac9",
+  "rubric_sha256": "4cf08b417acad87015cf3009062acc4ac726b8c0a0b737d24027a7391fd7fbe4",
+  "raw_response_sha256": "125fb7a898f33b78780f8fee2fe465916315c6f3ed86a092490f78670e44823d",
+  "status": "captured",
+  "ranking": [
+    [
+      "X"
+    ],
+    [
+      "Z"
+    ],
+    [
+      "Y"
+    ]
+  ],
+  "assessments": {
+    "X": {
+      "reason": "The admission helper owns the availability, toner, and job-count rules. The job helper gives a refused document start an explicit exit and keeps printing, document end, and conditional backup together. Driver binding and release are visible in do_print, though tracing the full lifecycle requires following the helper call. The tests distinguish a refused start, a false print result, a successful print with a missing backup source, and a successful print that requests a backup. They also verify that the original driver exception propagates and that calls stop at the failure.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "success = self._run_print_job(printable_diagram, printer_driver, data, target_filename)",
+          "line": 25
+        },
+        {
+          "path": "physical_printer.py",
+          "quote": "if success and os.path.exists(data.filename):",
+          "line": 61
+        },
+        {
+          "path": "tests/test_physical_print_job.py",
+          "quote": "ids=[\"start-refused\", \"print-failed\", \"backup-missing\", \"backup-copied\"],",
+          "line": 72
+        },
+        {
+          "path": "tests/test_physical_print_job.py",
+          "quote": "assert raised.value is error",
+          "line": 103
+        }
+      ]
+    },
+    "Z": {
+      "reason": "Z isolates the admission rules while keeping driver binding, queueing, document operations, backup, and release in one method. That makes their relative order easy to inspect, although the backup rule sits inside nested success and existence checks. The tests check refusal diagnostics, metadata construction before admission, and ordered effects through a refused start, a false print result, success, and a driver exception. The backup test uses a real temporary source and checks the exact copy arguments, with the source present in every admitted-job case.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "if self._check_job_admission():",
+          "line": 24
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert caplog.messages == [message]",
+          "line": 68
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "with open(data.filename, \"w\"):",
+          "line": 74
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "expected.append(call.diagram.print_to_file(data.filename, \"target.pdf\"))",
+          "line": 103
+        }
+      ]
+    },
+    "Y": {
+      "reason": "Y gives an admission-rule change a clear home and keeps the device lifecycle in do_print. Its test checks the exact toner lookup order, the refusal messages, and the real metadata queued for an admitted job. The new test scripts document start to return false, so it protects release after a refused start while leaving document end after a false print result and the effects of a driver exception outside its coverage.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "if self._can_accept_job():",
+          "line": 24
+        },
+        {
+          "path": "tests/test_physical_printer_admission.py",
+          "quote": "[call.toner(Toner.Black), call.toner(Toner.Cyan)],",
+          "line": 16
+        },
+        {
+          "path": "tests/test_physical_printer_admission.py",
+          "quote": "calls.device.start_document.return_value = False",
+          "line": 39
+        },
+        {
+          "path": "tests/test_physical_printer_admission.py",
+          "quote": "assert caplog.messages == [refusal or \"Diagram Summary Information short\"]",
+          "line": 71
+        }
+      ]
+    }
+  },
+  "rationale": "Retain X. Z is the closest alternative because it keeps the whole device lifecycle visible in do_print and checks refusal diagnostics that X leaves unasserted. X's extra helper earns the lookup for changes to document or backup behavior. For example, a replacement backup collaborator belongs at one guard after end_document, and X's tests would catch an accidental copy when the source is missing or a release moved ahead of the copy. Z verifies the copy order when the source exists. Y has the most precise toner-order assertion, but Z provides stronger protection for changes after the job is admitted."
+}

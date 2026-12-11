@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     with tempfile.TemporaryDirectory(prefix="bc-install-") as temp:
         area = Path(temp).resolve()
-        config = area / "Codex профиль"
-        project = area / "пример проекта"
+        config = area / "Codex profile ✓"
+        project = area / "sample project ✓"
         config.mkdir()
         project.mkdir()
         env = {**os.environ, "CODEX_HOME": str(config)}
@@ -37,7 +37,7 @@ def main():
         if version != installed["version"]:
             raise RuntimeError("runtime and marketplace version disagree")
         result = json.loads(run(sys.executable, str(runtime), "map", "--repo", str(project),
-                                "--out", str(area / "résultat")))
+                                "--out", str(area / "result ✓")))
         graph = json.loads(Path(result["report"]).read_bytes())["graph"]
         if (not Path(result["html"]).is_file() or graph["status"] != "ready" or
                 graph["producer"] != "Better Codebase" or not graph["edges"]):

@@ -1,0 +1,256 @@
+{
+  "protocol_sha256": "f70c7bc62f8c7d7be8995d30184d23ac84c590284b26d3d857517c57c38ce6b2",
+  "phases": {
+    "block-01-B/refactor": {
+      "trace_sha256": "d471eea0d2b206542d8cd8b3c44e00810f17e7c93695c1eeab50f2513e4249ee",
+      "queries": [],
+      "reads": []
+    },
+    "block-01-B/review": {
+      "trace_sha256": "8497da5205f855f94c55258864d431039810b42e226457449bc872b6f314ff5c",
+      "queries": [],
+      "reads": []
+    },
+    "block-01-C/refactor": {
+      "trace_sha256": "580bb41e44f36afd67757f32e4123df8a29650441151e5012ab84ccb6a588dff",
+      "queries": [
+        [
+          11,
+          11,
+          2
+        ],
+        [
+          12,
+          12,
+          1
+        ]
+      ],
+      "reads": []
+    },
+    "block-01-C/review": {
+      "trace_sha256": "1aabd5ef12d228360fee896fb1ea148a72f7cd23075fff03e74c6f8713acb8df",
+      "queries": [
+        [
+          13,
+          13,
+          1
+        ],
+        [
+          22,
+          22,
+          2
+        ]
+      ],
+      "reads": [
+        17,
+        18
+      ]
+    },
+    "block-02-B/refactor": {
+      "trace_sha256": "1211221a20f44e7c301017d8371f69f5721ba017b4922ff89022eeab814c1e31",
+      "queries": [],
+      "reads": []
+    },
+    "block-02-B/review": {
+      "trace_sha256": "20df8ac030fa7745a09e28261b43cb99c2849b2790e06c0d983053121991fb2a",
+      "queries": [],
+      "reads": []
+    },
+    "block-02-C/refactor": {
+      "trace_sha256": "1e56c12363de0a60237f5b59377e90dc27b80e3b1e58c455e6e4955a356c1c51",
+      "queries": [
+        [
+          14,
+          14,
+          3
+        ],
+        [
+          15,
+          15,
+          1
+        ]
+      ],
+      "reads": [
+        16
+      ]
+    },
+    "block-02-C/review": {
+      "trace_sha256": "4544faba7b3511d7ff202b3ea694fa9b47d47880d6a804994ac89dd9afa153ec",
+      "queries": [
+        [
+          17,
+          17,
+          6
+        ]
+      ],
+      "reads": [
+        8,
+        16
+      ]
+    },
+    "block-03-B/review": {
+      "trace_sha256": "a5495aa9e88d99f4ac4b2a309163180acdc1331338e992b48ed1b70477157f42",
+      "queries": [],
+      "reads": []
+    },
+    "block-03-C/refactor": {
+      "trace_sha256": "e86c830cb5439dd9d3f050f1f37b8910d558724d4b9a5da9bb2705fa8b717bc5",
+      "queries": [
+        [
+          18,
+          18,
+          2
+        ]
+      ],
+      "reads": [
+        20
+      ]
+    },
+    "block-03-C/review": {
+      "trace_sha256": "98a8994935d4b1a242b96bffdcdef62de79daeacb786f09ebf230d5680c29981",
+      "queries": [],
+      "reads": [
+        10,
+        12
+      ]
+    },
+    "block-04-B/refactor": {
+      "trace_sha256": "9298471f94795f30f164077925e0f6c51fff55cb31129cecf68217f3e46a5450",
+      "queries": [],
+      "reads": []
+    },
+    "block-04-B/review": {
+      "trace_sha256": "33e850ccd384bbf0baf7368d0ada405d0621c7cfd839e1abeff62bf82d10d4c7",
+      "queries": [],
+      "reads": []
+    },
+    "block-04-C/refactor": {
+      "trace_sha256": "9893f50a10ce473120a075c76f4566c88ec97c1c5cb32c589e2f3404865b2585",
+      "queries": [
+        [
+          12,
+          12,
+          7
+        ],
+        [
+          17,
+          17,
+          7
+        ]
+      ],
+      "reads": [
+        14,
+        15,
+        17
+      ]
+    },
+    "block-04-C/review": {
+      "trace_sha256": "434e555a31c1fa06a3eed3be1cff5eb3e4a003cfb4a7f4e02eda1da69feb7490",
+      "queries": [
+        [
+          16,
+          16,
+          1
+        ],
+        [
+          20,
+          20,
+          3
+        ]
+      ],
+      "reads": [
+        14,
+        16,
+        19
+      ]
+    },
+    "block-05-B/refactor": {
+      "trace_sha256": "071247d3d39adb270bcc87f020b8558401a194fbae5cd372a70aca8d54b43aae",
+      "queries": [],
+      "reads": []
+    },
+    "block-05-B/review": {
+      "trace_sha256": "a4a2a203b819cd8962e68d94f48877707185b0fec0a652d7b16bc40c96a7c1e6",
+      "queries": [],
+      "reads": []
+    },
+    "block-05-C/refactor": {
+      "trace_sha256": "a0d83e816dc031fbd16be015d1a088333d8706491b669ce3931ec57ac7c08fbd",
+      "queries": [
+        [
+          20,
+          24,
+          1
+        ],
+        [
+          21,
+          24,
+          1
+        ],
+        [
+          22,
+          24,
+          1
+        ]
+      ],
+      "reads": []
+    },
+    "block-05-C/review": {
+      "trace_sha256": "e775d8f1a98ee4ecef9f95752b7781b6344431e19a2f99fc55c6906d1a79efe3",
+      "queries": [
+        [
+          12,
+          12,
+          2
+        ],
+        [
+          16,
+          16,
+          2
+        ]
+      ],
+      "reads": [
+        13
+      ]
+    },
+    "block-06-B/refactor": {
+      "trace_sha256": "847617458ed2b2de213e19328da8536462a7cb5dff96549bd3f0d0d027eab942",
+      "queries": [],
+      "reads": []
+    },
+    "block-06-B/review": {
+      "trace_sha256": "1a5da9d834a3d6ba6a9c4b4827660fe60075fe524046ca7618224485365d3580",
+      "queries": [],
+      "reads": []
+    },
+    "block-06-C/refactor": {
+      "trace_sha256": "7025c7945214931080ad7bc9f3387685ec59830aeee17e01b2c95a623f093b49",
+      "queries": [
+        [
+          12,
+          14,
+          3
+        ]
+      ],
+      "reads": []
+    },
+    "block-06-C/review": {
+      "trace_sha256": "f9cf78ce3993b11efb317bc4408b037310e85a6e25344fb4bed77b32eeba9367",
+      "queries": [
+        [
+          13,
+          13,
+          6
+        ],
+        [
+          17,
+          17,
+          6
+        ]
+      ],
+      "reads": [
+        15
+      ]
+    }
+  }
+}

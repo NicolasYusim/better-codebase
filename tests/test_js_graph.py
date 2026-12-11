@@ -39,7 +39,7 @@ class JSGraphTest(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        self.root = Path(directory.name).resolve() / "проект with spaces"
+        self.root = Path(directory.name).resolve() / "project ✓ with spaces"
         self.root.mkdir()
 
     def put(self, name, code):

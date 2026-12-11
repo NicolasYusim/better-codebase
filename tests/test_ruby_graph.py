@@ -48,7 +48,7 @@ class RubyGraph(unittest.TestCase):
 
     def test_real_ripper_import_calls_alias_and_unresolved_receiver(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / "root путь"
+            root = Path(tmp) / "root path ✓"
             root.mkdir()
             (root / "billing.rb").write_text(
                 'raise "must never run fixture"\nmodule Billing\n'

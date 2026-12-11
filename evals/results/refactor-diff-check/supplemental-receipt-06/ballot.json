@@ -1,0 +1,115 @@
+{
+  "eligible": [
+    "X",
+    "Y",
+    "Z"
+  ],
+  "materials_sha256": "a590f2e0c4bffbe521746530a1390cdd1bc507b84678fc9d7894cc26d2b181e3",
+  "rubric_sha256": "4cf08b417acad87015cf3009062acc4ac726b8c0a0b737d24027a7391fd7fbe4",
+  "raw_response_sha256": "2467411f3e5091297f0bc9738ef8da693c418a948aff1caac39394bd9318cecd",
+  "status": "captured",
+  "ranking": [
+    [
+      "X"
+    ],
+    [
+      "Z"
+    ],
+    [
+      "Y"
+    ]
+  ],
+  "assessments": {
+    "X": {
+      "reason": "The cart handles catalog lookup and receipt mutation, while the helper puts each offer's eligibility, arithmetic, and label in one branch. The discarded floor calculations preserve the original overflow behavior for pairs and percentage offers, but their purpose depends on the comments and the added tests do not cover overflow. The checkout tests assert exact fractional adjustments for all four offers. The interleaved case makes both products qualify only after aggregation and checks scan order, exact discount amounts and order, the total, and printed output.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "if whole_units < 5:",
+          "line": 65
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "offer_total = offer.argument * groups + whole_units % 5 * unit_price",
+          "line": 67
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "math.floor(whole_units / 2)",
+          "line": 60
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "[(apples, \"5 for 8\", -2.5), (rice, \"2 for 2\", -0.5)],",
+          "line": 60
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "ReceiptPrinter(24).print_receipt(receipt),",
+          "line": 64
+        }
+      ]
+    },
+    "Z": {
+      "reason": "The pair calculation makes the integer group count and remainder explicit with divmod. The three- and five-unit rules reuse group_size for eligibility and remainder arithmetic, but a maintainer still has to trace the earlier size selection through the shared floating-point quotient. The pair result is held until that quotient has been evaluated, preserving the original overflow behavior. The tests pin exact fractional adjustments for each offer and verify interleaved line order, discount order, the total, and printed output. In the interleaved case, individual discount amounts are checked at printed precision.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "pairs, remainder = divmod(whole_quantity, group_size)",
+          "line": 51
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "group_count = math.floor(whole_quantity / group_size)",
+          "line": 59
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "if offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and whole_quantity >= group_size:",
+          "line": 70
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "self.assertEqual([discount.product for discount in receipt.discounts],",
+          "line": 59
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "ReceiptPrinter().print_receipt(receipt),",
+          "line": 63
+        }
+      ]
+    },
+    "Y": {
+      "reason": "The helper separates pricing from catalog access and receipt mutation. Within the helper, five-for-amount still has a size assignment, a separate eligibility threshold, and a hard-coded remainder divisor. Changing its group size requires coordinating all three. The tests assert exact fractional adjustments across all four offers, including the ordered five-for-amount and percentage discounts on interleaved scans, and verify the receipt total.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "group_size = 5",
+          "line": 58
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and whole_quantity >= 5:",
+          "line": 71
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "offer_total = offer.argument * group_count + whole_quantity % 5 * unit_price",
+          "line": 73
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "[(self.apples, \"5 for 5.99\", -4.20875), (rice, \"10.0% off\", -0.6727500000000001)],",
+          "line": 41
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "self.assertEqual(receipt.total_price(), 14.03475)",
+          "line": 43
+        }
+      ]
+    }
+  },
+  "rationale": "Retain X. All three separate discount calculation from the catalog lookup and receipt append, so the decisive difference is how much of the helper a maintainer must trace to change one rule. If the five-for-amount remainder pricing changes, X puts the divisor, eligibility threshold, remainder charge, and label together for review. Z is the closest alternative because one group_size controls the threshold and remainder, and divmod clearly expresses pair pricing. X repeats the group-size literal within each rule, but localizes the rule and explicitly marks the floor calls evaluated solely for overflow. Its interleaved test would catch a regression that evaluates either offer per scan and checks each resulting adjustment before formatting. Y also protects exact checkout amounts, but leaves the size selection, eligibility, and remainder arithmetic more dispersed."
+}

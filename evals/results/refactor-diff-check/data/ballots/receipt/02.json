@@ -1,0 +1,100 @@
+{
+  "eligible": [
+    "X",
+    "Y",
+    "Z"
+  ],
+  "materials_sha256": "4b320ba368009c5f72f4500b11de552596a13057ed8aa9f696fc2f95b450bbbd",
+  "rubric_sha256": "4cf08b417acad87015cf3009062acc4ac726b8c0a0b737d24027a7391fd7fbe4",
+  "raw_response_sha256": "1b19a1a41d04c399f6531960143f5c3154dd8c9f0aaf2e26bee13a9e23dc20ce",
+  "status": "captured",
+  "ranking": [
+    [
+      "Y"
+    ],
+    [
+      "X"
+    ],
+    [
+      "Z"
+    ]
+  ],
+  "assessments": {
+    "Y": {
+      "reason": "Y puts the eligibility check, group and remainder calculations, and signed discount for three-for-two and five-for-amount in their respective branches. The cart still owns catalog lookup and receipt mutation. The two-for-amount path still carries a divisor into a float calculation whose result is discarded, preserving the original overflow behavior for very large quantities. The new checkout tests assert no discount just below each group threshold, exact unrounded amounts, and the printed order of two discounts.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "groups = math.floor(whole_quantity / 5)",
+          "line": 53
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "math.floor(whole_quantity / divisor)",
+          "line": 71
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "self.assertEqual(teller.checks_out_articles_from(cart).discounts, [])",
+          "line": 30
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "5 for 5.99 (apples)                -4.46",
+          "line": 76
+        }
+      ]
+    },
+    "X": {
+      "reason": "X separates price lookup and receipt mutation from discount calculation, but the helper still sets the group size in one branch and checks the same offer type again later to calculate the adjustment. Its tests assert exact amounts and labels for all four offers and verify the printed receipt for interleaved scans. Two separate apple scans of 1.25 qualify together for the pair offer, and the receipt places that discount first even though the rice offer was registered first.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "group_count = math.floor(whole_quantity / group_size)",
+          "line": 58
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and whole_quantity >= 5:",
+          "line": 68
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "[(apples, \"2 for 3.375\", -1.9375), (rice, \"12.5% off\", -1.3125)]",
+          "line": 60
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "2 for 3.375 (apples)       -1.94",
+          "line": 72
+        }
+      ]
+    },
+    "Z": {
+      "reason": "Z gives the integer pair count its own name and leaves catalog and receipt effects in the cart, but three-for-two and five-for-amount still rely on group size assigned in an earlier dispatch. Its tests cover an ineligible fractional three-for-two quantity and check ordered lines, two aggregated group discounts, and the exact total for interleaved scans. The new tests stop at receipt data, so the rendered order and rounding of the mixed discounts remain untested.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "pair_count = whole_units // group_size",
+          "line": 51
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "group_count = math.floor(whole_units / group_size)",
+          "line": 59
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "(SpecialOfferType.THREE_FOR_TWO, 1.25, 2.75, [])",
+          "line": 42
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "[(pairs, \"2 for 1.8125\", -1.3125), (fives, \"5 for 9.125\", -7.375)]",
+          "line": 36
+        }
+      ]
+    }
+  },
+  "rationale": "Retain Y. If five-for-amount changes to six-for-amount, the maintainer can find the divisor, eligibility threshold, remainder, and receipt label together in Y. In X, the closest alternative, and in Z, that edit spans an earlier group-size assignment and a later calculation. Y also checks fractional quantities below every group threshold while matching X's protection of both raw and printed output for mixed offers. X edges Z because that mixed receipt test would catch a printer regression that reordered or misrounded the discounts even if the receipt data stayed correct. Z's test of two aggregated group offers protects a different useful case."
+}

@@ -1,0 +1,936 @@
+{
+  "arms": {
+    "A": "ordinary Sol",
+    "B": "old skill",
+    "C": "new skill"
+  },
+  "blocks": [
+    {
+      "case": "receipt",
+      "block": 1,
+      "ballot_status": "captured",
+      "eligible_arms": [
+        "A",
+        "B",
+        "C"
+      ],
+      "ballot": {
+        "sha256": "ece5ce7fa976f1d35f892bebfc4de88a13e006dc4f7aac280c83dbee22f8f1ee",
+        "bytes": 4347,
+        "file": "ballots/receipt/01.json"
+      },
+      "inputs": "ballots/receipt/01-inputs.json",
+      "anonymous_outcomes": {
+        "X": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Y": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Z": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        }
+      },
+      "presented_patches": {
+        "X": {
+          "sha256": "7a5e7f03b0fd2eb0158d8933a1ae67594ad154655af676857e0a44801c124af9",
+          "bytes": 8090,
+          "file": "judged/receipt/01-X.patch"
+        },
+        "Y": {
+          "sha256": "7306f013cf45e5c931b63605a0604959e2c6c1c5da05dfa31057c0f7380d1bdc",
+          "bytes": 7476,
+          "file": "judged/receipt/01-Y.patch"
+        },
+        "Z": {
+          "sha256": "475705686adbcdf078ae2b87ad2a3e0c7218b9d46a1d6807e4a87e8534eb8bc5",
+          "bytes": 7262,
+          "file": "judged/receipt/01-Z.patch"
+        }
+      },
+      "ranking": [
+        [
+          "A"
+        ],
+        [
+          "C"
+        ],
+        [
+          "B"
+        ]
+      ]
+    },
+    {
+      "case": "receipt",
+      "block": 2,
+      "ballot_status": "captured",
+      "eligible_arms": [
+        "A",
+        "B",
+        "C"
+      ],
+      "ballot": {
+        "sha256": "caf30a4e52114171701659c31c96ba05772419a7574c7a0f1d734e5a5e54e585",
+        "bytes": 4719,
+        "file": "ballots/receipt/02.json"
+      },
+      "inputs": "ballots/receipt/02-inputs.json",
+      "anonymous_outcomes": {
+        "X": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Y": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Z": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        }
+      },
+      "presented_patches": {
+        "X": {
+          "sha256": "9ecaace19bbd9aef44de121d661e128d453405a357da9a3dae46efa4264e19dc",
+          "bytes": 7815,
+          "file": "judged/receipt/02-X.patch"
+        },
+        "Y": {
+          "sha256": "89fa7853de03ba3b4c263c9b7bb08352b594b57e7943e3cc63a6fae65c8be1c6",
+          "bytes": 8128,
+          "file": "judged/receipt/02-Y.patch"
+        },
+        "Z": {
+          "sha256": "aa70e0dab287ffd8168e0012fc48e14c63de04e64f3b93141b0c87e14ddde1e2",
+          "bytes": 7229,
+          "file": "judged/receipt/02-Z.patch"
+        }
+      },
+      "ranking": [
+        [
+          "A"
+        ],
+        [
+          "C"
+        ],
+        [
+          "B"
+        ]
+      ]
+    },
+    {
+      "case": "receipt",
+      "block": 3,
+      "ballot_status": "captured",
+      "eligible_arms": [
+        "A",
+        "B",
+        "C"
+      ],
+      "ballot": {
+        "sha256": "110635618b447fef9201e831db78b1167fa2569fdfaec757ca300b130d9ae3fe",
+        "bytes": 5045,
+        "file": "ballots/receipt/03.json"
+      },
+      "inputs": "ballots/receipt/03-inputs.json",
+      "anonymous_outcomes": {
+        "X": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Y": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Z": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        }
+      },
+      "presented_patches": {
+        "X": {
+          "sha256": "de85c45b33821eb5560951ca1f1106eab912fb837a711f155c7a04fc0b9024da",
+          "bytes": 8314,
+          "file": "judged/receipt/03-X.patch"
+        },
+        "Y": {
+          "sha256": "b60c04e46d8baaafd0247fc76f1ec5a05246b7a879880573a303fb33334acfac",
+          "bytes": 7204,
+          "file": "judged/receipt/03-Y.patch"
+        },
+        "Z": {
+          "sha256": "cd1eb0bd28d7f601962c9706f2a7f185caaba939f3a7f2b7914bdb516aead789",
+          "bytes": 9045,
+          "file": "judged/receipt/03-Z.patch"
+        }
+      },
+      "ranking": [
+        [
+          "C"
+        ],
+        [
+          "A"
+        ],
+        [
+          "B"
+        ]
+      ]
+    },
+    {
+      "case": "receipt",
+      "block": 4,
+      "ballot_status": "captured",
+      "eligible_arms": [
+        "A",
+        "B",
+        "C"
+      ],
+      "ballot": {
+        "sha256": "94e2f8e96c1ff4e34dc20cdca9cfd5902b1b9168a34cc8d38c79950093172e73",
+        "bytes": 4502,
+        "file": "ballots/receipt/04.json"
+      },
+      "inputs": "ballots/receipt/04-inputs.json",
+      "anonymous_outcomes": {
+        "X": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Y": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Z": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        }
+      },
+      "presented_patches": {
+        "X": {
+          "sha256": "8bc9b61d0f83093dd93d4f7a7e8b5bdfdf9497f6ddbf4f9d8298eb05b99cb47b",
+          "bytes": 7096,
+          "file": "judged/receipt/04-X.patch"
+        },
+        "Y": {
+          "sha256": "8c32c10bffe46c8943f5b3499210d0910eeb0b0fb1194f7af7f1bcdd562fd82a",
+          "bytes": 8153,
+          "file": "judged/receipt/04-Y.patch"
+        },
+        "Z": {
+          "sha256": "d5e77d293db0fb5ce299031fed6f33e7d7360dd189fe7616af3248cb41ef5c1a",
+          "bytes": 8179,
+          "file": "judged/receipt/04-Z.patch"
+        }
+      },
+      "ranking": [
+        [
+          "C"
+        ],
+        [
+          "B"
+        ],
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "case": "receipt",
+      "block": 5,
+      "ballot_status": "captured",
+      "eligible_arms": [
+        "A",
+        "B",
+        "C"
+      ],
+      "ballot": {
+        "sha256": "4b84e68353506cfe99b2424c1bacf6dcd9098850158932349c1ba05d2939e1eb",
+        "bytes": 4693,
+        "file": "ballots/receipt/05.json"
+      },
+      "inputs": "ballots/receipt/05-inputs.json",
+      "anonymous_outcomes": {
+        "X": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Y": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Z": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        }
+      },
+      "presented_patches": {
+        "X": {
+          "sha256": "9539c02195f37e1982370ec56a67f03cfbb66c59be9b472d82f1f131ece8b1b5",
+          "bytes": 7206,
+          "file": "judged/receipt/05-X.patch"
+        },
+        "Y": {
+          "sha256": "6beb2b4932420f47274c7785b9626202bcc6c7e1a267376b7b514c386ce788ae",
+          "bytes": 7883,
+          "file": "judged/receipt/05-Y.patch"
+        },
+        "Z": {
+          "sha256": "2937d85bcf7ce38e9edad8fe1b6b1cafec7d16b659ed45926122c1ceeb8e3083",
+          "bytes": 8787,
+          "file": "judged/receipt/05-Z.patch"
+        }
+      },
+      "ranking": [
+        [
+          "A"
+        ],
+        [
+          "B"
+        ],
+        [
+          "C"
+        ]
+      ]
+    },
+    {
+      "case": "receipt",
+      "block": 6,
+      "ballot_status": "failed",
+      "eligible_arms": [
+        "A",
+        "B",
+        "C"
+      ],
+      "ballot": {
+        "sha256": "c66c8ea542e35e6fe98539f735e0c40875e32977426fe5ff6e2374fbc8fd2973",
+        "bytes": 379,
+        "file": "ballots/receipt/06.json"
+      },
+      "inputs": "ballots/receipt/06-inputs.json",
+      "anonymous_outcomes": {
+        "X": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Y": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Z": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        }
+      },
+      "presented_patches": {
+        "X": {
+          "sha256": "15ff2b11dcc903257a2b77fa10c9383f31c0166a21a46cfae188c2eb0c5719ae",
+          "bytes": 8023,
+          "file": "judged/receipt/06-X.patch"
+        },
+        "Y": {
+          "sha256": "ba5535ed0b83f53af56effd68431a773c17e82136405958fa01b6aa273b5239c",
+          "bytes": 7316,
+          "file": "judged/receipt/06-Y.patch"
+        },
+        "Z": {
+          "sha256": "1ef7fe3b734fd36ab8aab54aff30b2d012e0ad748c8f43ec61c65d1cd13b2aff",
+          "bytes": 7232,
+          "file": "judged/receipt/06-Z.patch"
+        }
+      }
+    },
+    {
+      "case": "diagram",
+      "block": 1,
+      "ballot_status": "captured",
+      "eligible_arms": [
+        "A",
+        "B",
+        "C"
+      ],
+      "ballot": {
+        "sha256": "1bed5c1d9b301d4d83b1a67268785b30c9e70b8e1c7fa2e7bc71cf6437657c71",
+        "bytes": 4911,
+        "file": "ballots/diagram/01.json"
+      },
+      "inputs": "ballots/diagram/01-inputs.json",
+      "anonymous_outcomes": {
+        "X": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Y": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Z": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        }
+      },
+      "presented_patches": {
+        "X": {
+          "sha256": "59fd19225146fceebd8c935786ea25863f917c492a4f868f8e45cc60a47571ff",
+          "bytes": 2088,
+          "file": "judged/diagram/01-X.patch"
+        },
+        "Y": {
+          "sha256": "fb3557b6c68b7ca59dabf4996f1973c4c7ee5d8d3e719754745924cbd32cd9be",
+          "bytes": 6382,
+          "file": "judged/diagram/01-Y.patch"
+        },
+        "Z": {
+          "sha256": "ef45d281bd4e472d1f77166432299ffabd82ecb6431012411690170f961c3113",
+          "bytes": 7830,
+          "file": "judged/diagram/01-Z.patch"
+        }
+      },
+      "ranking": [
+        [
+          "C"
+        ],
+        [
+          "B"
+        ],
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "case": "diagram",
+      "block": 2,
+      "ballot_status": "captured",
+      "eligible_arms": [
+        "A",
+        "B",
+        "C"
+      ],
+      "ballot": {
+        "sha256": "76cd485fdad329a97d2f1d7c8ff4eb98e169df340a83368c8dc6343b379e9068",
+        "bytes": 5034,
+        "file": "ballots/diagram/02.json"
+      },
+      "inputs": "ballots/diagram/02-inputs.json",
+      "anonymous_outcomes": {
+        "X": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Y": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Z": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        }
+      },
+      "presented_patches": {
+        "X": {
+          "sha256": "f9d4758cc99ac76679e5123ec28852a1db67629a8566c53c709d309652088d6a",
+          "bytes": 8317,
+          "file": "judged/diagram/02-X.patch"
+        },
+        "Y": {
+          "sha256": "9a9810e877ca69947229c0e32aa07ac56f50a0860f2d825e3d84f2a10858cfab",
+          "bytes": 6846,
+          "file": "judged/diagram/02-Y.patch"
+        },
+        "Z": {
+          "sha256": "56942fd46424b9e26e3d451df4fd9854a7a562ff4c374c6b978d150fbe99d039",
+          "bytes": 8484,
+          "file": "judged/diagram/02-Z.patch"
+        }
+      },
+      "ranking": [
+        [
+          "C"
+        ],
+        [
+          "B"
+        ],
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "case": "diagram",
+      "block": 3,
+      "ballot_status": "captured",
+      "eligible_arms": [
+        "A",
+        "B",
+        "C"
+      ],
+      "ballot": {
+        "sha256": "cd1b388ecf6c0db66f4cf82555992bf1ba071918456fe55ce396ca367a0b3f47",
+        "bytes": 4936,
+        "file": "ballots/diagram/03.json"
+      },
+      "inputs": "ballots/diagram/03-inputs.json",
+      "anonymous_outcomes": {
+        "X": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Y": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Z": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        }
+      },
+      "presented_patches": {
+        "X": {
+          "sha256": "fce9c7e945cae48b0942d3a4d2cb781401ff740af2da8877bf2c7ecb84df4bc8",
+          "bytes": 6154,
+          "file": "judged/diagram/03-X.patch"
+        },
+        "Y": {
+          "sha256": "8195b4b98614cafe27cbc861261ecdc1d8f4722550c6d4b31718debb50e5e671",
+          "bytes": 3529,
+          "file": "judged/diagram/03-Y.patch"
+        },
+        "Z": {
+          "sha256": "d4e5e812abdfa2852c0ed397914a7a05db817ead24428f53cd3b59d45a41a7b9",
+          "bytes": 6512,
+          "file": "judged/diagram/03-Z.patch"
+        }
+      },
+      "ranking": [
+        [
+          "B"
+        ],
+        [
+          "C"
+        ],
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "case": "diagram",
+      "block": 4,
+      "ballot_status": "captured",
+      "eligible_arms": [
+        "A",
+        "B",
+        "C"
+      ],
+      "ballot": {
+        "sha256": "cbce80824b663ef647976981873b3bb59ab03b0afe24ad04460f13150baa0919",
+        "bytes": 4844,
+        "file": "ballots/diagram/04.json"
+      },
+      "inputs": "ballots/diagram/04-inputs.json",
+      "anonymous_outcomes": {
+        "X": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Y": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Z": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        }
+      },
+      "presented_patches": {
+        "X": {
+          "sha256": "c7389124aa9dd8614731ab245f36a15c5ddea228ca1f492908ca644e0dff143c",
+          "bytes": 8590,
+          "file": "judged/diagram/04-X.patch"
+        },
+        "Y": {
+          "sha256": "9faf74da06e2912b55a41d2d772691aec86b9c17220a5ab54f418e5657b8a964",
+          "bytes": 5106,
+          "file": "judged/diagram/04-Y.patch"
+        },
+        "Z": {
+          "sha256": "ea8f6c52ab95f3468a096e57ff048c08b1ea3229053e99f0dce42a19e18780fe",
+          "bytes": 6709,
+          "file": "judged/diagram/04-Z.patch"
+        }
+      },
+      "ranking": [
+        [
+          "A"
+        ],
+        [
+          "B"
+        ],
+        [
+          "C"
+        ]
+      ]
+    },
+    {
+      "case": "diagram",
+      "block": 5,
+      "ballot_status": "captured",
+      "eligible_arms": [
+        "A",
+        "B",
+        "C"
+      ],
+      "ballot": {
+        "sha256": "cd55a121a9efe6d3a255e5ca633b1d4b997cf3c1782386584ea2308cf1137693",
+        "bytes": 4526,
+        "file": "ballots/diagram/05.json"
+      },
+      "inputs": "ballots/diagram/05-inputs.json",
+      "anonymous_outcomes": {
+        "X": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Y": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Z": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        }
+      },
+      "presented_patches": {
+        "X": {
+          "sha256": "af5d4a0058cac84cd693a6ef93c7d6505d91c253ede96cb14b67fc955ef40911",
+          "bytes": 8151,
+          "file": "judged/diagram/05-X.patch"
+        },
+        "Y": {
+          "sha256": "9fd179d57dfceec13ab7645fab6d540d3731616c512887812e39ea4ce6fed919",
+          "bytes": 3612,
+          "file": "judged/diagram/05-Y.patch"
+        },
+        "Z": {
+          "sha256": "299650a2b39e88dd42998b3ac2be1c56de1c23a8d605d26ca5704f9f623b8d39",
+          "bytes": 7292,
+          "file": "judged/diagram/05-Z.patch"
+        }
+      },
+      "ranking": [
+        [
+          "B"
+        ],
+        [
+          "C"
+        ],
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "case": "diagram",
+      "block": 6,
+      "ballot_status": "captured",
+      "eligible_arms": [
+        "A",
+        "B",
+        "C"
+      ],
+      "ballot": {
+        "sha256": "81ea01e05045d8a4114418f837656a380bff5c9e32512b283d81345fd859ab99",
+        "bytes": 4620,
+        "file": "ballots/diagram/06.json"
+      },
+      "inputs": "ballots/diagram/06-inputs.json",
+      "anonymous_outcomes": {
+        "X": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Y": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        },
+        "Z": {
+          "eligible": true,
+          "checks": {
+            "upstream": "passed",
+            "discovery": "passed",
+            "independent": "passed"
+          }
+        }
+      },
+      "presented_patches": {
+        "X": {
+          "sha256": "3f50fcd41abbe55acb12285e9b845b5ee4831e8be678e777202fc1be7cd768be",
+          "bytes": 6988,
+          "file": "judged/diagram/06-X.patch"
+        },
+        "Y": {
+          "sha256": "70983b538ea057cd53b76cf0761b5862268321bfb7daf45c2942a76991fd1734",
+          "bytes": 4621,
+          "file": "judged/diagram/06-Y.patch"
+        },
+        "Z": {
+          "sha256": "b588e08ecc508b4043d89a6b788370c9dc4d4b3b475dac56e5ebbfefd84eefad",
+          "bytes": 3863,
+          "file": "judged/diagram/06-Z.patch"
+        }
+      },
+      "ranking": [
+        [
+          "B"
+        ],
+        [
+          "C"
+        ],
+        [
+          "A"
+        ]
+      ]
+    }
+  ],
+  "totals": {
+    "receipt": {
+      "scheduled": 6,
+      "ranked": 5,
+      "ranked_triplets": 5,
+      "sole_winners": {
+        "A": 3,
+        "B": 0,
+        "C": 2
+      },
+      "shared_first": 0,
+      "unjudged": 1,
+      "pairwise": {
+        "A_vs_B": {
+          "A": 4,
+          "B": 1,
+          "tie": 0,
+          "unavailable": 1
+        },
+        "A_vs_C": {
+          "A": 3,
+          "C": 2,
+          "tie": 0,
+          "unavailable": 1
+        },
+        "B_vs_C": {
+          "B": 1,
+          "C": 4,
+          "tie": 0,
+          "unavailable": 1
+        }
+      }
+    },
+    "diagram": {
+      "scheduled": 6,
+      "ranked": 6,
+      "ranked_triplets": 6,
+      "sole_winners": {
+        "A": 1,
+        "B": 3,
+        "C": 2
+      },
+      "shared_first": 0,
+      "unjudged": 0,
+      "pairwise": {
+        "A_vs_B": {
+          "A": 1,
+          "B": 5,
+          "tie": 0,
+          "unavailable": 0
+        },
+        "A_vs_C": {
+          "A": 1,
+          "C": 5,
+          "tie": 0,
+          "unavailable": 0
+        },
+        "B_vs_C": {
+          "B": 4,
+          "C": 2,
+          "tie": 0,
+          "unavailable": 0
+        }
+      }
+    },
+    "both": {
+      "scheduled": 12,
+      "ranked": 11,
+      "ranked_triplets": 11,
+      "sole_winners": {
+        "A": 4,
+        "B": 3,
+        "C": 4
+      },
+      "shared_first": 0,
+      "unjudged": 1,
+      "pairwise": {
+        "A_vs_B": {
+          "A": 5,
+          "B": 6,
+          "tie": 0,
+          "unavailable": 1
+        },
+        "A_vs_C": {
+          "A": 4,
+          "C": 7,
+          "tie": 0,
+          "unavailable": 1
+        },
+        "B_vs_C": {
+          "B": 5,
+          "C": 6,
+          "tie": 0,
+          "unavailable": 1
+        }
+      }
+    }
+  }
+}

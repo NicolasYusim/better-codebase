@@ -1,0 +1,153 @@
+diff --git a/physical_printer.py b/physical_printer.py
+index 2d2a450ccb17d9a2beb56eab390a5be106367430..283904c782fc97a97d5236ea42a2f4e9c184176c 100644
+--- a/physical_printer.py
++++ b/physical_printer.py
+@@ -21,15 +21,7 @@ class DiagramPhysicalPrinter:
+         success = False
+ 
+         with ((mutex)):
+-            if not self._physical_printer.is_available or not (self._physical_printer.toner_levels[Toner.Black] > 0 and
+-                                                               self._physical_printer.toner_levels[Toner.Cyan] > 0 and
+-                                                               self._physical_printer.toner_levels[Toner.Magenta] > 0 and
+-                                                               self._physical_printer.toner_levels[Toner.Yellow] > 0):
+-                self._logger.info("Physical Printer Unavailable")
+-            elif self._physical_printer.job_count < 0:
+-                self._logger.info("Physical Printer Unavailable Due to Job Count Inconsistency")
+-            else:
+-                # Print the diagram using the Physical Printer
++            if self._check_job_admission():
+                 self._print_queue.add(data)
+                 summary_information = printable_diagram.summary_information()
+                 self._logger.info(f"Diagram Summary Information {summary_information}")
+@@ -49,3 +41,19 @@ class DiagramPhysicalPrinter:
+ 
+         printer_driver.release_diagram()
+         return success
++
++    def _check_job_admission(self):
++        if not self._physical_printer.is_available or not (
++            self._physical_printer.toner_levels[Toner.Black] > 0
++            and self._physical_printer.toner_levels[Toner.Cyan] > 0
++            and self._physical_printer.toner_levels[Toner.Magenta] > 0
++            and self._physical_printer.toner_levels[Toner.Yellow] > 0
++        ):
++            self._logger.info("Physical Printer Unavailable")
++            return False
++
++        if self._physical_printer.job_count < 0:
++            self._logger.info("Physical Printer Unavailable Due to Job Count Inconsistency")
++            return False
++
++        return True
+diff --git a/tests/test_physical_printer.py b/tests/test_physical_printer.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a8b69f2817d593ac6977b41f0500121ffb270985
+--- /dev/null
++++ b/tests/test_physical_printer.py
+@@ -0,0 +1,106 @@
++import logging
++from types import SimpleNamespace
++from unittest.mock import Mock, PropertyMock, call, sentinel
++
++import pytest
++
++import physical_printer
++from physical_printer import DiagramPhysicalPrinter
++from printing import PrinterDriverFactory, Toner
++
++
++@pytest.fixture
++def job(monkeypatch, tmp_path):
++    calls = Mock()
++    device = calls.device
++    calls.read_availability.return_value = True
++    calls.read_toner_levels.return_value = dict.fromkeys(Toner, 1)
++    calls.read_job_count.return_value = 0
++    type(device).is_available = PropertyMock(side_effect=calls.read_availability)
++    type(device).toner_levels = PropertyMock(side_effect=calls.read_toner_levels)
++    type(device).job_count = PropertyMock(side_effect=calls.read_job_count)
++
++    calls.factory.create_driver_for_print.return_value = calls.driver
++    monkeypatch.setattr(PrinterDriverFactory, "_instance", calls.factory)
++    data = SimpleNamespace(filename=str(tmp_path / "backup-source.pdf"))
++    calls.make_metadata.return_value = data
++    monkeypatch.setattr(physical_printer, "PrintMetadata", calls.make_metadata)
++    calls.diagram.diagram = sentinel.diagram
++    calls.diagram.summary_information.return_value = "short"
++    calls.diagram.print_to_file.return_value = False
++
++    printer = DiagramPhysicalPrinter(device, calls.queue)
++    info = SimpleNamespace(file_type="Physical")
++    return printer, info, data, calls
++
++
++@pytest.mark.parametrize(
++    "refusal, toner_reads, reads_job_count, message",
++    [
++        ("unavailable", 0, False, "Physical Printer Unavailable"),
++        ("low-toner", 2, False, "Physical Printer Unavailable"),
++        ("negative-job-count", 4, True, "Physical Printer Unavailable Due to Job Count Inconsistency"),
++    ],
++)
++def test_refused_job_releases_driver_without_queueing(job, caplog, refusal, toner_reads, reads_job_count, message):
++    printer, info, _, calls = job
++    if refusal == "unavailable":
++        calls.read_availability.return_value = False
++    elif refusal == "low-toner":
++        # Later colors are absent so reading past Cyan would raise.
++        calls.read_toner_levels.return_value = {Toner.Black: 1, Toner.Cyan: 0}
++    else:
++        calls.read_job_count.return_value = -1
++
++    with caplog.at_level(logging.INFO, logger="DiagramPhysicalPrinter"):
++        assert printer.do_print(calls.diagram, info, "target.pdf") is False
++
++    expected = [
++        call.factory.create_driver_for_print(),
++        call.driver.set_diagram(sentinel.diagram),
++        call.make_metadata("Physical"),
++        call.read_availability(),
++        *[call.read_toner_levels()] * toner_reads,
++    ]
++    if reads_job_count:
++        expected.append(call.read_job_count())
++    assert calls.mock_calls == [*expected, call.driver.release_diagram()]
++    assert caplog.messages == [message]
++
++
++@pytest.mark.parametrize("outcome", ["start-refused", "print-false", "success", "print-error"])
++def test_admitted_job_preserves_document_and_backup_sequence(job, outcome):
++    printer, info, data, calls = job
++    with open(data.filename, "w"):
++        pass
++    calls.device.start_document.return_value = outcome != "start-refused"
++    calls.driver.print_to.return_value = outcome == "success"
++    if outcome == "print-error":
++        calls.driver.print_to.side_effect = RuntimeError("driver failed")
++
++    if outcome == "print-error":
++        with pytest.raises(RuntimeError, match="driver failed"):
++            printer.do_print(calls.diagram, info, "target.pdf")
++    else:
++        assert printer.do_print(calls.diagram, info, "target.pdf") is (outcome == "success")
++
++    expected = [
++        call.factory.create_driver_for_print(),
++        call.driver.set_diagram(sentinel.diagram),
++        call.make_metadata("Physical"),
++        call.read_availability(),
++        *[call.read_toner_levels()] * 4,
++        call.read_job_count(),
++        call.queue.add(data),
++        call.diagram.summary_information(),
++        call.device.start_document(True, False, "DiagramPhysicalPrinter"),
++    ]
++    if outcome != "start-refused":
++        expected.append(call.driver.print_to(calls.device))
++        if outcome != "print-error":
++            expected.append(call.device.end_document())
++    if outcome == "success":
++        expected.append(call.diagram.print_to_file(data.filename, "target.pdf"))
++    if outcome != "print-error":
++        expected.append(call.driver.release_diagram())
++    assert calls.mock_calls == expected

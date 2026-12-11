@@ -1,0 +1,12 @@
+{
+  "eligible": [
+    "X",
+    "Y",
+    "Z"
+  ],
+  "materials_sha256": "8a90e14806fb61ee22418736a01af20ad10f85a427be43877599869fce9d69e9",
+  "rubric_sha256": "4cf08b417acad87015cf3009062acc4ac726b8c0a0b737d24027a7391fd7fbe4",
+  "raw_response_sha256": "e1f9910db0daf02834022bb1c0ac08eae1691f2b42e1f0c5a2167d4c01299500",
+  "status": "failed",
+  "reason": "Judge session failed."
+}

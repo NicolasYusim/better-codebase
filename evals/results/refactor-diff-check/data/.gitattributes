@@ -1,0 +1,3 @@
+# Preserve the checksummed bytes on checkout.
+*.json -text
+*.patch -text -whitespace

@@ -1,0 +1,26 @@
+{
+  "reference_protocol_sha256": "0cda9ebbc1e3046afed3cfa8c9232dbfddf987c657c6091014175f1f5615ba71",
+  "current_protocol_sha256": "a810b6c31e568ea351b8fb361ad168ef061f71e9536cef2f361b3e09fbfde9b8",
+  "changed_inputs": [
+    "evals/experiments/supermarket-receipt/README.md",
+    "evals/experiments/supermarket-receipt/run.py"
+  ],
+  "frozen_input_count": 164,
+  "counts": {
+    "slots": 54,
+    "observed_host_and_budget": 54,
+    "own_review_embedded": 18,
+    "identical_neutral_prompt_and_own_source": 18
+  },
+  "common_prompt_sha256_by_phase": {
+    "review": "d5935af59baeca265c8f0596a026d0d320f4d2f270851a5b0474fc2b58a67f7e",
+    "refactor": "ac42f49ba64ab18353256364ee85a41b25be36d3c2056a2f0dfbce885e7c145e",
+    "followup": "ff3975801c850c2326cb06a41b89adec6a8debcd2e5575dd2a7b98ab427c660d"
+  },
+  "treatment_appendix_sha256_by_arm": {
+    "A": "79cbeeed26ff310602bbd547dabfecc4ff0efe4a5524838128bef9383b5cd552",
+    "B": "cbe59af25ac7588b1262592da2851ca7748d427508d907292d1e43fd118f4869",
+    "C": "1217bc36d2d38d1773eb23c50c403281c2ee0f34fcc195f79fae62fc1ee5abb8"
+  },
+  "neutral_prompt_sha256": "8a6de788b41c150b8f97b7e3d0f0e62ea0adaa06c9b289471fada8293e9213b9"
+}

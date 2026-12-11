@@ -1,0 +1,129 @@
+{
+  "id": "block-04-C",
+  "condition": "C",
+  "phases": {
+    "review": {
+      "elapsed_seconds": 258.336,
+      "execution_seconds": 258.129,
+      "model_seconds": 257.733,
+      "cost_usd": null,
+      "budget_seconds": 600,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "usage": [
+        {
+          "input_tokens": 455237,
+          "cached_input_tokens": 418048,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 9763,
+          "reasoning_output_tokens": 697
+        }
+      ],
+      "graph": {
+        "cold_build_seconds": 0.04390070799854584,
+        "preparation_seconds": 0.19,
+        "query_seconds": 0.06,
+        "refresh_seconds": null,
+        "mode": "build",
+        "extracted_inputs": 11,
+        "recorded_participant_commands": 8
+      }
+    },
+    "refactor": {
+      "elapsed_seconds": 288.839,
+      "execution_seconds": 287.969,
+      "model_seconds": 287.626,
+      "cost_usd": null,
+      "budget_seconds": 600,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_sha256": "f5279eb72a45c7761fb110917503d2dccb028374e522846d8db558b7601cba05",
+      "patch_sha256": "765ff568a2de42efa75005c94abd1770d0f657f88457acdb57078c318bd1c64d",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "after_tree": "2e22d8f53cb963b5fc145677345cad20d6c2e887",
+      "usage": [
+        {
+          "input_tokens": 692555,
+          "cached_input_tokens": 653440,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 10338,
+          "reasoning_output_tokens": 1430
+        }
+      ],
+      "graph": {
+        "cold_build_seconds": 0.0468729589774739,
+        "preparation_seconds": 0.218,
+        "query_seconds": 0.062,
+        "refresh_seconds": null,
+        "mode": "build",
+        "extracted_inputs": 11,
+        "recorded_participant_commands": 11
+      }
+    },
+    "followup": {
+      "elapsed_seconds": 124.9,
+      "execution_seconds": 123.999,
+      "model_seconds": 123.927,
+      "cost_usd": null,
+      "budget_seconds": 300,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "f5279eb72a45c7761fb110917503d2dccb028374e522846d8db558b7601cba05",
+      "after_sha256": "400dbfaaebd2e709bd45de47144272203ff4e719b93f61da8a5cedb507a0e516",
+      "patch_sha256": "a73e97b65a8193a1da1a737181049e4f31c79a7a7e0ad3e35394536ec6c190eb",
+      "before_tree": "2e22d8f53cb963b5fc145677345cad20d6c2e887",
+      "after_tree": "0dfb670f4621a0bbb1ab501ed458ca6edb74b4ae",
+      "usage": [
+        {
+          "input_tokens": 179737,
+          "cached_input_tokens": 168064,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2882,
+          "reasoning_output_tokens": 737
+        }
+      ]
+    }
+  },
+  "grading": {
+    "elapsed_seconds": 300.2769,
+    "execution_seconds": null,
+    "model_seconds": 300.277,
+    "cost_usd": null,
+    "budget_seconds": null,
+    "status": "failed",
+    "accepted": null,
+    "error": "See private capture for host or verification diagnostic.",
+    "usage": []
+  },
+  "artifacts": {
+    "review": "runs/block-04-C.json",
+    "refactor": "runs/block-04-C.json",
+    "followup": "runs/block-04-C.json",
+    "grading": "runs/block-04-C.json",
+    "refactor_patch_index": "raw-index.json"
+  },
+  "files_changed": {},
+  "file_counts": {
+    "review": {
+      "added": 0,
+      "removed": 0,
+      "changed": 0
+    },
+    "refactor": {
+      "added": 1,
+      "removed": 0,
+      "changed": 1
+    },
+    "followup": {
+      "added": 1,
+      "removed": 0,
+      "changed": 1
+    }
+  }
+}

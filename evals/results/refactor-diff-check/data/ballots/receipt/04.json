@@ -1,0 +1,100 @@
+{
+  "eligible": [
+    "X",
+    "Y",
+    "Z"
+  ],
+  "materials_sha256": "985c569d937f183019cf152d5973fe855a5032a01315269576ed6200c2cca102",
+  "rubric_sha256": "4cf08b417acad87015cf3009062acc4ac726b8c0a0b737d24027a7391fd7fbe4",
+  "raw_response_sha256": "753424c46a24c3bdb2cd2b7e600f2a656cdd50ca12f69e13e2a0e1c0e7af7e9e",
+  "status": "captured",
+  "ranking": [
+    [
+      "Z"
+    ],
+    [
+      "X"
+    ],
+    [
+      "Y"
+    ]
+  ],
+  "assessments": {
+    "Z": {
+      "reason": "Each offer branch keeps its eligibility, arithmetic, and label together. The helper takes the unit price as input, so catalog access and receipt mutation stay visible in handle_offers. The checkout tests assert exact fractional adjustments for all four offers, including two complete pairs and two complete groups of five. The interleaved case also checks scan order, discount order, the raw total, and the rendered receipt.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "pairs = whole_quantity // 2",
+          "line": 31
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "discount = _discount_for(product, quantity, offer, unit_price)",
+          "line": 78
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "(SpecialOfferType.FIVE_FOR_AMOUNT, 11.25, 2.85, \"5 for 2.85\", -1.3724999999999987),",
+          "line": 18
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "ReceiptPrinter(40).print_receipt(receipt),",
+          "line": 63
+        }
+      ]
+    },
+    "X": {
+      "reason": "The early eligibility returns make each group rule easy to trace, and the cart loop exposes the price lookup and receipt append. The tests assert signed, unrounded adjustments for all four offers and check that interleaved scans produce one discount per product in first-scan order. The 12.5% case specifically guards against hard-coding 10%. The new group cases each exercise one complete group, and the interleaved test ends at the receipt model.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "if whole_quantity < 5:",
+          "line": 67
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "for product, quantity in self._product_quantities.items():",
+          "line": 31
+        },
+        {
+          "path": "tests/test_offer_checkout.py",
+          "quote": "[(apples, \"5 for 4.0625\", -2.8125), (dates, \"2 for 1.1875\", -0.78125)],",
+          "line": 36
+        },
+        {
+          "path": "tests/test_offer_checkout.py",
+          "quote": "[(pears, \"3 for 2\", -1.6875), (grapes, \"12.5% off\", -0.390625)],",
+          "line": 54
+        }
+      ]
+    },
+    "Y": {
+      "reason": "The helper cleanly removes pricing arithmetic from the cart's effectful loop, and the tests protect exact fractional adjustments and the printed interleaved receipt. The shared group size keeps the divisor and remainder aligned, but a five-for-amount change still requires tracing the size assignment, the shared quotient, and the later guard and formula. Pair pricing also carries a pending discount through that shared calculation before returning it.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "complete_groups = math.floor(whole_quantity / group_size)",
+          "line": 60
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "if offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and whole_quantity >= group_size:",
+          "line": 70
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "return pair_discount",
+          "line": 75
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "ReceiptPrinter().print_receipt(receipt),",
+          "line": 67
+        }
+      ]
+    }
+  },
+  "rationale": "Retain Z. If five-for-amount changes to price leftover units differently, Z and the closest alternative, X, put the quotient, eligibility check, remainder charge, and label in one branch. Y makes the maintainer trace those dependencies across two passes through the offer types. Z edges out X on the checkout tests. Its fractional pair and five-for-amount cases would catch a regression that applied the deal only once, and its mixed receipt assertion would catch a printer change that reordered discounts even if the receipt model still held them in the right order."
+}

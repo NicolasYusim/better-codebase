@@ -279,12 +279,13 @@ def query(graph, operation, term="", target=None, limit=40):
     started = time.perf_counter()
     validate_graph(graph)
     nodes = {n["id"]: n for n in graph["nodes"]}
-    issues = list(graph["limitations"])
+    issues = []
     depth = 4 if operation == "path" else 2 if operation == "impact" else int(operation != "find")
-    answer = dict(operation=operation, status=graph["status"], snapshot=graph["snapshot"],
-                  depth=depth, truncated=False, limitations=issues)
-    picked, links = {}, []
     budget = limit * 4
+    answer = dict(operation=operation, status=graph["status"], snapshot=graph["snapshot"],
+                  depth=depth, node_limit=limit, edge_limit=budget)
+    picked, links = {}, []
+    bounds_hit = set()
     def matching(value):
         if not isinstance(value, str) or not value:
             return []
@@ -298,10 +299,15 @@ def query(graph, operation, term="", target=None, limit=40):
 
     if operation == "impact":
         paths = ([term] if isinstance(term, str) and term else term) or graph["changed"]
+        unparsed = set(graph.get("coverage", {}).get("unparsed", []))
         seeds = []
-        for path in paths:
-            matched = matching(path)
-            if not matched:
+        for path in dict.fromkeys(paths):
+            matched = [k for k, n in nodes.items() if n["path"] == path]
+            if term and not matched:
+                matched = matching(path)
+            if path in unparsed:
+                issues.append(f"Changed path {path} could not be parsed; inspect it directly.")
+            elif not matched:
                 issues.append(f"No current node for {path}; inspect the base tree and search consumers.")
             seeds.extend(matched)
     else:
@@ -312,7 +318,7 @@ def query(graph, operation, term="", target=None, limit=40):
             issues.append("Ambiguous source. Select a node ID before traversal.")
             seeds = []
     if len(seeds) > limit:
-        answer["truncated"] = True
+        bounds_hit.add("seeds")
     picked.update((k, None) for k in seeds[:limit])
     if operation != "find" and picked:
         reverse = operation in ("callers", "references", "impact")
@@ -337,15 +343,15 @@ def query(graph, operation, term="", target=None, limit=40):
                 break
             if distance == depth:
                 if any(n not in picked for n, _ in adjacency[key]):
-                    answer["truncated"] = True
+                    bounds_hit.add("depth")
                 continue
             for neighbor, edge_id in adjacency[key]:
                 if len(links) >= budget:
-                    answer["truncated"] = True
+                    bounds_hit.add("edges")
                     break
                 if neighbor not in picked:
                     if len(picked) >= limit:
-                        answer["truncated"] = True
+                        bounds_hit.add("nodes")
                         continue
                     picked[neighbor] = (key, edge_id)
                     queue.append((neighbor, distance + 1))
@@ -360,6 +366,20 @@ def query(graph, operation, term="", target=None, limit=40):
             picked = dict.fromkeys(reversed(route))
             if not route:
                 issues.append("No path found within the depth, result budget and extracted scope.")
-    answer.update(nodes=[nodes[k] for k in picked], edges=[graph["edges"][i] for i in links],
+    for bound, message in (
+        ("seeds", f"Traversal truncated at {limit} of {len(seeds)} starting nodes."),
+        ("nodes", f"Traversal truncated at the {limit}-node limit."),
+        ("edges", f"Traversal truncated at the {budget}-edge limit."),
+        ("depth", f"Traversal truncated at the depth limit of {depth} hops."),
+    ):
+        if bound in bounds_hit:
+            issues.append(message)
+    if operation == "impact":
+        if paths and graph["status"] != "ready":
+            issues.append(f"Graph extraction is {graph['status']}; consumer coverage is uncertain.")
+        answer["traversal"] = ("no_changes" if not paths else "partial" if issues else "exhausted_index")
+    answer.update(truncated=bool(bounds_hit), bounds_hit=sorted(bounds_hit), seed_count=len(seeds),
+                  limitations=[*graph["limitations"], *issues],
+                  nodes=[nodes[k] for k in picked], edges=[graph["edges"][i] for i in links],
                   seconds=time.perf_counter() - started)
     return answer

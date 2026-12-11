@@ -1,0 +1,43 @@
+diff --git a/physical_printer.py b/physical_printer.py
+index 2d2a450ccb17d9a2beb56eab390a5be106367430..e80c792cc8d46f454aa1d97b0df70fa2be4a5e1f 100644
+--- a/physical_printer.py
++++ b/physical_printer.py
+@@ -20,16 +20,8 @@ class DiagramPhysicalPrinter:
+         mutex = threading.Lock()
+         success = False
+ 
+-        with ((mutex)):
+-            if not self._physical_printer.is_available or not (self._physical_printer.toner_levels[Toner.Black] > 0 and
+-                                                               self._physical_printer.toner_levels[Toner.Cyan] > 0 and
+-                                                               self._physical_printer.toner_levels[Toner.Magenta] > 0 and
+-                                                               self._physical_printer.toner_levels[Toner.Yellow] > 0):
+-                self._logger.info("Physical Printer Unavailable")
+-            elif self._physical_printer.job_count < 0:
+-                self._logger.info("Physical Printer Unavailable Due to Job Count Inconsistency")
+-            else:
+-                # Print the diagram using the Physical Printer
++        with mutex:
++            if self._can_print():
+                 self._print_queue.add(data)
+                 summary_information = printable_diagram.summary_information()
+                 self._logger.info(f"Diagram Summary Information {summary_information}")
+@@ -49,3 +41,19 @@ class DiagramPhysicalPrinter:
+ 
+         printer_driver.release_diagram()
+         return success
++
++    def _can_print(self) -> bool:
++        if not self._physical_printer.is_available or not (
++            self._physical_printer.toner_levels[Toner.Black] > 0
++            and self._physical_printer.toner_levels[Toner.Cyan] > 0
++            and self._physical_printer.toner_levels[Toner.Magenta] > 0
++            and self._physical_printer.toner_levels[Toner.Yellow] > 0
++        ):
++            self._logger.info("Physical Printer Unavailable")
++            return False
++
++        if self._physical_printer.job_count < 0:
++            self._logger.info("Physical Printer Unavailable Due to Job Count Inconsistency")
++            return False
++
++        return True

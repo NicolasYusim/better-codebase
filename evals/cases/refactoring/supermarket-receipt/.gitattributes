@@ -1,0 +1,3 @@
+# Preserve exact upstream bytes and significant receipt whitespace on every checkout.
+repo/** -text -whitespace
+prepare.patch -text -whitespace

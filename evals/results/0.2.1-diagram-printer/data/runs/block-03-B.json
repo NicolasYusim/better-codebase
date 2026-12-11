@@ -1,0 +1,72 @@
+{
+  "id": "block-03-B",
+  "condition": "B",
+  "phases": {
+    "review": {
+      "elapsed_seconds": 600.548,
+      "execution_seconds": 600.342,
+      "model_seconds": 599.983,
+      "cost_usd": null,
+      "budget_seconds": 600,
+      "status": "failed",
+      "accepted": null,
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "error": "See private capture for host or verification diagnostic.",
+      "usage": [],
+      "partial_usage": {
+        "input_tokens": 627016,
+        "output_tokens": 8023,
+        "cached_input_tokens": 589696
+      },
+      "graph": {
+        "cold_build_seconds": null,
+        "preparation_seconds": 0.19,
+        "query_seconds": null,
+        "refresh_seconds": null,
+        "mode": "off",
+        "extracted_inputs": 0,
+        "recorded_participant_commands": 9
+      }
+    },
+    "refactor": {
+      "elapsed_seconds": null,
+      "execution_seconds": null,
+      "model_seconds": null,
+      "cost_usd": null,
+      "budget_seconds": null,
+      "status": "skipped",
+      "accepted": null,
+      "error": "Upstream phase did not meet its gate.",
+      "usage": []
+    },
+    "followup": {
+      "elapsed_seconds": null,
+      "execution_seconds": null,
+      "model_seconds": null,
+      "cost_usd": null,
+      "budget_seconds": null,
+      "status": "skipped",
+      "accepted": null,
+      "error": "Upstream phase did not meet its gate.",
+      "usage": []
+    }
+  },
+  "grading": null,
+  "artifacts": {
+    "review": "runs/block-03-B.json",
+    "refactor": "runs/block-03-B.json",
+    "followup": "runs/block-03-B.json"
+  },
+  "files_changed": {},
+  "file_counts": {
+    "review": {
+      "added": 0,
+      "removed": 0,
+      "changed": 0
+    }
+  }
+}

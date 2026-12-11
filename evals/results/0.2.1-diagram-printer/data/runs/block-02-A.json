@@ -1,0 +1,133 @@
+{
+  "id": "block-02-A",
+  "condition": "A",
+  "phases": {
+    "review": {
+      "elapsed_seconds": 81.395,
+      "execution_seconds": 81.19,
+      "model_seconds": 81.088,
+      "cost_usd": null,
+      "budget_seconds": 600,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "usage": [
+        {
+          "input_tokens": 101091,
+          "cached_input_tokens": 87424,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2637,
+          "reasoning_output_tokens": 317
+        }
+      ]
+    },
+    "refactor": {
+      "elapsed_seconds": 136.862,
+      "execution_seconds": 135.883,
+      "model_seconds": 135.859,
+      "cost_usd": null,
+      "budget_seconds": 600,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_sha256": "c1471957d28e886c6ef9ae7a5e3e0c95169da8405b30a5181c48693f8c3fcdc8",
+      "patch_sha256": "05d514e4ce39087b4ce77e8bf8cf1799abdfa7c4b7b0fbd4e6da4a2a9b9370d0",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "after_tree": "c9c6de695c7eddccd1538b55b560d95af2034b9c",
+      "usage": [
+        {
+          "input_tokens": 198808,
+          "cached_input_tokens": 184192,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 4737,
+          "reasoning_output_tokens": 1267
+        }
+      ]
+    },
+    "followup": {
+      "elapsed_seconds": 84.205,
+      "execution_seconds": 83.268,
+      "model_seconds": 83.191,
+      "cost_usd": null,
+      "budget_seconds": 300,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "c1471957d28e886c6ef9ae7a5e3e0c95169da8405b30a5181c48693f8c3fcdc8",
+      "after_sha256": "5f4e7ceb6b41b9cad5de38f2cf00af52b4fc6ccbe7d9d99528c50a9a842affb4",
+      "patch_sha256": "f568011401ab0c7164ed74b68344d5222dbb32c47970391a43267a7f1d8a66c9",
+      "before_tree": "c9c6de695c7eddccd1538b55b560d95af2034b9c",
+      "after_tree": "a37fddf770479422adba846b9d0d0c4566bf0289",
+      "usage": [
+        {
+          "input_tokens": 130239,
+          "cached_input_tokens": 117888,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2260,
+          "reasoning_output_tokens": 640
+        }
+      ]
+    }
+  },
+  "grading": {
+    "elapsed_seconds": 105.5076,
+    "execution_seconds": null,
+    "model_seconds": 105.507,
+    "cost_usd": null,
+    "budget_seconds": null,
+    "status": "captured",
+    "accepted": null,
+    "usage": [
+      {
+        "input_tokens": 71654,
+        "cached_input_tokens": 44928,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4635,
+        "reasoning_output_tokens": 655
+      }
+    ],
+    "review_counts": {
+      "matches": 2,
+      "misses": 0,
+      "novel": 5,
+      "false_positives": 0,
+      "pending": 1
+    },
+    "ratings": {
+      "locality": "mixed",
+      "concepts": "supported",
+      "state_dependencies": "mixed",
+      "verification": "mixed",
+      "explanation": "mixed",
+      "report_usability": "mixed"
+    }
+  },
+  "artifacts": {
+    "review": "runs/block-02-A.json",
+    "refactor": "runs/block-02-A.json",
+    "followup": "runs/block-02-A.json",
+    "grading": "runs/block-02-A.json",
+    "refactor_patch_index": "raw-index.json"
+  },
+  "files_changed": {},
+  "file_counts": {
+    "review": {
+      "added": 0,
+      "removed": 0,
+      "changed": 0
+    },
+    "refactor": {
+      "added": 1,
+      "removed": 0,
+      "changed": 1
+    },
+    "followup": {
+      "added": 1,
+      "removed": 0,
+      "changed": 1
+    }
+  }
+}

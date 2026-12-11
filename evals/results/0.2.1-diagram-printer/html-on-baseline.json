@@ -1,0 +1,163 @@
+{
+  "mode": "html-on-baseline",
+  "manifest_sha256": "f76e8ae73935e2f175a1b55398ca368effdf9cf7fbfe7bcc048355aac52c7127",
+  "results": {
+    "block-01-A": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-01-B": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-01-C": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-02-A": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-02-B": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-02-C": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-03-A": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-03-B": {
+      "status": "no accepted HTML follow-up"
+    },
+    "block-03-C": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-04-A": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-04-B": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-04-C": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-05-A": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-05-B": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-05-C": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-06-A": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-06-B": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    },
+    "block-06-C": {
+      "status": "acceptance passed",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "sample_matches_recorded": true
+    }
+  },
+  "interpretation": "Direct application uses each unchanged HTML patch. A failed application can reflect different patch context. Inspect the source and test logs to assess whether the implementation uses a refactor-specific dependency."
+}

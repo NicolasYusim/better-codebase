@@ -30,7 +30,7 @@ def main():
     expected = {p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md")}
     with tempfile.TemporaryDirectory(prefix="bc-antigravity-install-") as tmp:
         area = Path(tmp).resolve()
-        home, project = area / "профиль CLI", area / "project with spaces"
+        home, project = area / "CLI profile ✓", area / "project with spaces"
         home.mkdir()
         project.mkdir()
         # Limit configuration, credential, and Git discovery to the disposable profile.

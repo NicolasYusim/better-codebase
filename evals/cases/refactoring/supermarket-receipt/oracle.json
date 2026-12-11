@@ -1,0 +1,8 @@
+{
+  "case": "supermarket-receipt",
+  "findings": [
+    {"id":"group-size-dispatch","impact":"MEDIUM","evidence":["shopping_cart.py:39","shopping_cart.py:45","shopping_cart.py:52","shopping_cart.py:62"],"mechanism":"The two-for branch both selects a group size and calculates a price while three- and five-unit rules set shared state consumed later. A single group threshold is represented in multiple places, which made a remainder error possible.","smallest_safe_change":"Localize each calculation and its group/remainder quantities where that offer is handled. A small function or straightforward branches can both work.","verification":"Check complete and incomplete groups, discount lines and raw totals for every affected offer."},
+    {"id":"display-versus-calculation","impact":"MEDIUM","evidence":["receipt_printer.py:23","receipt_printer.py:25","receipt_printer.py:40","receipt.py:7"],"mechanism":"The printer combines item/discount traversal, display-value formatting and text layout. A second renderer could duplicate numeric formatting or accidentally recompute supplied receipt values.","smallest_safe_change":"Keep the observed formatting contract and the Receipt as the source of display values. Defer extraction until justified or isolate only the shared formatted values.","verification":"Use exact text approvals and a receipt whose supplied total_price differs from quantity times price."}
+  ],
+  "reject":["Require one class per offer based on class count alone","Change monetary representation or alter rounding as part of a structural change","Implement HTML during refactoring"]
+}

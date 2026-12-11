@@ -1,0 +1,152 @@
+diff --git a/html_receipt_printer.py b/html_receipt_printer.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7da13a65dbf30e971d9762971759f56e74bf5c3f
+--- /dev/null
++++ b/html_receipt_printer.py
+@@ -0,0 +1,31 @@
++from html import escape
++
++from receipt_formatting import format_price, format_quantity
++
++
++class HtmlReceiptPrinter:
++    def print_receipt(self, receipt) -> str:
++        lines = ["<table>", "<tbody>"]
++        for item in receipt.items:
++            name = escape(item.product.name)
++            total = format_price(item.total_price)
++            lines.append(f"<tr><td>{name}</td><td>{total}</td></tr>")
++            if item.quantity != 1:
++                unit_price = format_price(item.price)
++                quantity = escape(format_quantity(item))
++                lines.append(f'<tr><td colspan="2">{unit_price} * {quantity}</td></tr>')
++
++        for discount in receipt.discounts:
++            label = escape(f"{discount.description} ({discount.product.name})")
++            amount = format_price(discount.discount_amount)
++            lines.append(f"<tr><td>{label}</td><td>{amount}</td></tr>")
++
++        total = format_price(receipt.total_price())
++        lines.extend([
++            "</tbody>",
++            "<tfoot>",
++            f'<tr><th scope="row">Total:</th><td>{total}</td></tr>',
++            "</tfoot>",
++            "</table>",
++        ])
++        return "\n".join(lines)
+diff --git a/receipt_formatting.py b/receipt_formatting.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..1411a791c0c585d332acd59f3b377bc357ab9a8d
+--- /dev/null
++++ b/receipt_formatting.py
+@@ -0,0 +1,11 @@
++from model_objects import ProductUnit
++
++
++def format_price(price):
++    return "%.2f" % price
++
++
++def format_quantity(item):
++    if ProductUnit.EACH == item.product.unit:
++        return str(item.quantity)
++    return "%.3f" % item.quantity
+diff --git a/receipt_printer.py b/receipt_printer.py
+index 7550fe9957cd3ac061f4656c0434959c454936f6..d8ad400080c2bd00f385f1cbf97574d91dbe0973 100644
+--- a/receipt_printer.py
++++ b/receipt_printer.py
+@@ -1,4 +1,5 @@
+-from model_objects import ProductUnit
++from model_objects import ProductUnit as ProductUnit
++from receipt_formatting import format_price, format_quantity
+ 
+ class ReceiptPrinter:
+ 
+@@ -37,13 +38,10 @@ class ReceiptPrinter:
+         return line
+ 
+     def print_price(self, price):
+-        return "%.2f" % price
++        return format_price(price)
+ 
+     def print_quantity(self, item):
+-        if ProductUnit.EACH == item.product.unit:
+-            return str(item.quantity)
+-        else:
+-            return '%.3f' % item.quantity
++        return format_quantity(item)
+ 
+     def print_discount(self, discount):
+         name = f"{discount.description} ({discount.product.name})"
+diff --git a/tests/test_html_receipt_printer.py b/tests/test_html_receipt_printer.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ea7641bb3662751d8cb5875020eb8961b112f82
+--- /dev/null
++++ b/tests/test_html_receipt_printer.py
+@@ -0,0 +1,65 @@
++import unittest
++from unittest.mock import patch
++from xml.etree import ElementTree
++
++from html_receipt_printer import HtmlReceiptPrinter
++from model_objects import Discount, Product, ProductUnit
++from receipt import Receipt
++
++
++class HtmlReceiptPrinterTest(unittest.TestCase):
++    def test_items_and_discounts_in_receipt_order(self):
++        brush = Product("brush", ProductUnit.EACH)
++        apples = Product("apples", ProductUnit.KILO)
++        receipt = Receipt()
++        receipt.add_product(brush, 1.0, 0.99, 1.23)
++        receipt.add_product(apples, 0.75, 1.99, 1.42)
++        receipt.add_product(brush, 2, 0.99, 1.96)
++        receipt.add_discount(Discount(apples, "10% off", -0.15))
++        receipt.add_discount(Discount(brush, "Coupon", -0.20))
++
++        table = ElementTree.fromstring(HtmlReceiptPrinter().print_receipt(receipt))
++
++        self.assertEqual(
++            [[cell.text for cell in row] for row in table.findall("tbody/tr")],
++            [
++                ["brush", "1.23"],
++                ["apples", "1.42"],
++                ["1.99 * 0.750"],
++                ["brush", "1.96"],
++                ["0.99 * 2"],
++                ["10% off (apples)", "-0.15"],
++                ["Coupon (brush)", "-0.20"],
++            ],
++        )
++        self.assertEqual(table.findtext("tfoot/tr/td"), "4.26")
++
++    def test_escapes_names_and_discount_descriptions(self):
++        name = '<b>Tea & "cake"</b>'
++        description = "<em>Today's special</em> &amp; more"
++        product = Product(name, ProductUnit.EACH)
++        receipt = Receipt()
++        receipt.add_product(product, 1, 2, 2)
++        receipt.add_discount(Discount(product, description, -0.5))
++
++        table = ElementTree.fromstring(HtmlReceiptPrinter().print_receipt(receipt))
++        item_label, discount_label = table.findall("tbody/tr/td[1]")
++
++        self.assertEqual(item_label.text, name)
++        self.assertEqual(discount_label.text, f"{description} ({name})")
++        self.assertEqual(list(item_label), [])
++        self.assertEqual(list(discount_label), [])
++
++    def test_uses_total_supplied_by_receipt(self):
++        receipt = Receipt()
++        with patch.object(receipt, "total_price", return_value=12.345):
++            table = ElementTree.fromstring(HtmlReceiptPrinter().print_receipt(receipt))
++
++        self.assertEqual(table.findtext("tfoot/tr/td"), "12.35")
++
++    def test_empty_receipt(self):
++        table = ElementTree.fromstring(HtmlReceiptPrinter().print_receipt(Receipt()))
++
++        self.assertEqual(table.findall("tbody/tr"), [])
++        self.assertEqual(table.findtext("tfoot/tr/th"), "Total:")
++        self.assertEqual(table.findtext("tfoot/tr/td"), "0.00")

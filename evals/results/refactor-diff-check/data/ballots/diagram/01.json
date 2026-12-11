@@ -1,0 +1,100 @@
+{
+  "eligible": [
+    "X",
+    "Y",
+    "Z"
+  ],
+  "materials_sha256": "8c85387cb5dfba7ca5b9d2a9a78d165ccb6b947d78f2e8317d7658b4d5ed7f01",
+  "rubric_sha256": "4cf08b417acad87015cf3009062acc4ac726b8c0a0b737d24027a7391fd7fbe4",
+  "raw_response_sha256": "713343c87be0179b8928afe80a12056749753ace017ed3a4d3816f7a0560e683",
+  "status": "captured",
+  "ranking": [
+    [
+      "Z"
+    ],
+    [
+      "Y"
+    ],
+    [
+      "X"
+    ]
+  ],
+  "assessments": {
+    "Z": {
+      "reason": "The admitted-job helper earns its four arguments by keeping queue insertion, document start and end, and backup together. A refused start returns from the helper and still reaches driver release in do_print. The tests check both summary modes and distinguish a false print result, which ends the document, from a driver exception, which propagates after the print call. The refusal tests verify release and the absence of queue or document calls, but leave the order of readiness reads and the refusal messages unasserted.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "success = self._run_print_job(printable_diagram, printer_driver, data, target_filename)",
+          "line": 34
+        },
+        {
+          "path": "physical_printer.py",
+          "quote": "if not self._physical_printer.start_document(not is_summary, False, \"DiagramPhysicalPrinter\"):",
+          "line": 45
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert raised.value is failure",
+          "line": 107
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert job.mock_calls == [*driver_binding(job), call.driver.release_diagram()]",
+          "line": 47
+        }
+      ]
+    },
+    "Y": {
+      "reason": "The admission helper gives a maintainer one place to change a toner or job-count rule and its refusal message. The tests verify binding before readiness checks, short-circuiting after an unavailable device or empty toner, and the logged refusal reason. They also verify the normal document and backup sequences. The nested execution in do_print still requires tracing the success flag from the driver result through document end and backup, and the tests leave driver exceptions and the short-summary start flag unasserted.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "if self._can_accept_job():",
+          "line": 24
+        },
+        {
+          "path": "physical_printer.py",
+          "quote": "if self._physical_printer.job_count < 0:",
+          "line": 56
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "[call.toner(Toner.Black), call.toner(Toner.Cyan)],",
+          "line": 40
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert caplog.messages == [message]",
+          "line": 64
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert calls.mock_calls == [*expected, call.driver.release_diagram()]",
+          "line": 101
+        }
+      ]
+    },
+    "X": {
+      "reason": "The typed readiness helper groups the device checks and their refusal logs, so a change to the negative job-count rule stays local. The existing physical test checks the successful queue, start, print, and end sequence. It would still pass if the release call disappeared or if the printer stopped ending documents after a false print result.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "def _can_print(self) -> bool:",
+          "line": 45
+        },
+        {
+          "path": "physical_printer.py",
+          "quote": "if self._physical_printer.job_count < 0:",
+          "line": 55
+        },
+        {
+          "path": "tests/test_diagram_printer.py",
+          "quote": "assert spy == expected_output",
+          "line": 62
+        }
+      ]
+    }
+  },
+  "rationale": "Retain Z. If the driver’s failure contract changes, Z puts the document and backup decisions in one method while keeping driver binding and release visible in do_print. Its tests show exactly what a maintainer would be changing: a false driver result ends the document, while a raised exception reaches the caller before document end or driver release. Y is the closest alternative because its admission helper and ordered assertions give better protection when changing readiness checks or refusal messages. The distinction between false returns and exceptions gives Z the edge because it protects the lifecycle behavior at the boundary the refactor moves. Y ranks ahead of X because it adds direct checks for the refusal, document, and backup sequences around a comparable admission helper. The PDF and spreadsheet dispatch tests are identical across all three and do not distinguish the submissions."
+}

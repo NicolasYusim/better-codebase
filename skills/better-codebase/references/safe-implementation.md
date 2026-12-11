@@ -58,4 +58,6 @@ Stop implementation and report the blocker when:
 
 ## Completion report
 
+For a refactor, inspect the finished diff against the maintenance problem that motivated it. Trace the same plausible next change through the old and new code. Identify which places still need to change together. If the original difficulty remains, improve the patch within scope or state the remaining limitation.
+
 List changed files, behavior preserved or intentionally changed, verification commands and results, deferred findings, and any rollback or follow-up requirement.

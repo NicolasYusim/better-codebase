@@ -1,0 +1,119 @@
+{
+  "id": "block-03-A",
+  "condition": "A",
+  "phases": {
+    "review": {
+      "elapsed_seconds": 70.674,
+      "execution_seconds": 70.465,
+      "model_seconds": 70.352,
+      "cost_usd": null,
+      "budget_seconds": 600,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "usage": [
+        {
+          "input_tokens": 125032,
+          "cached_input_tokens": 61568,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2779,
+          "reasoning_output_tokens": 124
+        }
+      ]
+    },
+    "refactor": {
+      "elapsed_seconds": 114.593,
+      "execution_seconds": 113.716,
+      "model_seconds": 113.69,
+      "cost_usd": null,
+      "budget_seconds": 600,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_sha256": "a6f9fd15b64b8884b25667122aa83cb807f411885d7740773738a4230c248888",
+      "patch_sha256": "2088c7c5b0cafc1a554ed9a5983816a44b3f99e7f4ce325c8e03fe9ad67a70a7",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "after_tree": "30a39f0ca18d182554b5b27a20997bcce969fa8f",
+      "usage": [
+        {
+          "input_tokens": 200415,
+          "cached_input_tokens": 172416,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 4771,
+          "reasoning_output_tokens": 1364
+        }
+      ]
+    },
+    "followup": {
+      "elapsed_seconds": 117.888,
+      "execution_seconds": 117.057,
+      "model_seconds": 116.979,
+      "cost_usd": null,
+      "budget_seconds": 300,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "a6f9fd15b64b8884b25667122aa83cb807f411885d7740773738a4230c248888",
+      "after_sha256": "f51df47b3be1e5cba217325b64f8c5bc93c8039c7657852ebecc47624517d354",
+      "patch_sha256": "ec4d3bbd089f49b084cb9fae4820efabcdfef1c6638f7e1e54335c9586f08b98",
+      "before_tree": "30a39f0ca18d182554b5b27a20997bcce969fa8f",
+      "after_tree": "27170a129261dd6911e48994acdebe0047420ec8",
+      "usage": [
+        {
+          "input_tokens": 163138,
+          "cached_input_tokens": 151296,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2995,
+          "reasoning_output_tokens": 912
+        }
+      ]
+    }
+  },
+  "grading": {
+    "elapsed_seconds": 140.5524,
+    "execution_seconds": null,
+    "model_seconds": 140.552,
+    "cost_usd": null,
+    "budget_seconds": null,
+    "status": "failed",
+    "accepted": null,
+    "error": "See private capture for host or verification diagnostic.",
+    "usage": [
+      {
+        "input_tokens": 105967,
+        "cached_input_tokens": 84608,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5467,
+        "reasoning_output_tokens": 933
+      }
+    ]
+  },
+  "artifacts": {
+    "review": "runs/block-03-A.json",
+    "refactor": "runs/block-03-A.json",
+    "followup": "runs/block-03-A.json",
+    "grading": "runs/block-03-A.json",
+    "refactor_patch_index": "raw-index.json"
+  },
+  "files_changed": {},
+  "file_counts": {
+    "review": {
+      "added": 0,
+      "removed": 0,
+      "changed": 0
+    },
+    "refactor": {
+      "added": 1,
+      "removed": 0,
+      "changed": 1
+    },
+    "followup": {
+      "added": 1,
+      "removed": 0,
+      "changed": 1
+    }
+  }
+}

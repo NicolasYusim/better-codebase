@@ -30,8 +30,11 @@ def review(args):
         root = Path(temp if args.commit else snap["root"])
         output = external_dir(args.out, snap["root"]) if args.out else None
         graph = build(root, snap, output, mode=args.graph, timeout=args.timeout)
-        impact = query(graph, "impact", "", limit=40) if graph["nodes"] else {
-            "nodes": [], "edges": [], "truncated": False, "limitations": graph["limitations"]}
+        if graph["status"] == "disabled":
+            impact = dict(nodes=[], edges=[], truncated=False, traversal="not_run", limitations=[
+                "Impact traversal skipped; inspect changed paths and consumers directly."])
+        else:
+            impact = query(graph, "impact", "", limit=40)
         diet = load(args.diet_result) if args.diet_result else None
         if diet is not None:
             if not isinstance(diet, dict) or not all(key in diet for key in (

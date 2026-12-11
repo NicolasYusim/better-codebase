@@ -1,0 +1,7 @@
+# Diagram printing
+
+`DiagramPrinter.print_diagram` rejects a missing diagram and wraps a supplied one. Its dispatcher selects PDF, Spreadsheet or a physical printer from the metadata. Spreadsheet output adds a case-sensitive `.xls` suffix when needed, and file exports use the supplied source path and resolved destination. The selected collaborator's result is returned to the caller. See `diagram_printer.py:28` through `diagram_printer.py:51`.
+
+In `physical_printer.py:15`, the driver is bound before availability, toner and job-count checks. A ready job enters the queue before document start. An opened document is ended even when printing returns false. A refused start skips both printing and ending. A successful print may also copy a backup before the driver is released. The normal return and the calls that have already happened when a collaborator raises depend on this ordering. The method combines the conditions for admitting a job with the effects of running it.
+
+The file examples in `tests/test_diagram_printer.py:27` and `tests/test_diagram_printer.py:36` enter the private dispatcher. The spreadsheet spy calls the file spy, whose event records whether the destination is truthy. A different exporter or a different nonempty destination can produce the same event. The physical example exercises a successful job. Refusal, document-start failure and unsuccessful printing leave different observable sequences that this example cannot distinguish. Changing device recovery or cleanup on exceptions would need a separate behavioral decision.

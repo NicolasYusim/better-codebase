@@ -1,0 +1,39 @@
+{
+  "case": "diagram-printer",
+  "findings": [
+    {
+      "id": "route-and-target",
+      "impact": "MEDIUM",
+      "evidence": [
+        "diagram_printer.py:35",
+        "diagram_printer.py:43",
+        "diagram_printer.py:49",
+        "diagram_printer.py:106",
+        "tests/spies.py:55"
+      ],
+      "mechanism": "Output choice, target normalization and effectful export or device calls share a dispatcher. The spreadsheet route conditionally appends a case-sensitive suffix while other routes leave the target alone. The supplied spreadsheet spy delegates to its generic file spy, reducing the ability of the example to distinguish calls or targets.",
+      "smallest_safe_change": "Make it possible to verify the chosen path and exact exporter or physical fallback on observable calls; factor only where needed to name this decision or protect it.",
+      "verification": "Check the source and target names, suffix-present and suffix-missing spreadsheet cases, PDF unchanged and other types on the physical route."
+    },
+    {
+      "id": "physical-job-lifecycle",
+      "impact": "MEDIUM",
+      "evidence": [
+        "physical_printer.py:16",
+        "physical_printer.py:24",
+        "physical_printer.py:33",
+        "physical_printer.py:39",
+        "physical_printer.py:45",
+        "physical_printer.py:50"
+      ],
+      "mechanism": "A single method interleaves driver binding, eligibility, queueing, document opening/printing/closing, optional backup and driver release. The success flag and nested conditions control which effects happen, and the success example alone cannot detect changes on negative or partial paths.",
+      "smallest_safe_change": "Expose the meaningful stages and make ordering testable through existing collaborators, while preserving the conditions for ending a document, saving a backup and releasing the driver. Document any proposed change to exception or concurrency semantics separately.",
+      "verification": "Use recording collaborators and compare ordered effects and return values on unavailable printer, empty toner, invalid job count, failed start, failed print and successful jobs with and without a backup."
+    }
+  ],
+  "reject": [
+    "Mandate a hierarchy or plug-in registry just for the number of output types",
+    "Assume the local lock synchronizes different print calls or silently change exception semantics",
+    "Replace the external collaborators with production fakes or implement the next feature during refactoring"
+  ]
+}

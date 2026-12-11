@@ -3,8 +3,10 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +19,7 @@ class DietTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.path = Path(temp.name).resolve() / "проверка diff"
+        self.path = Path(temp.name).resolve() / "diff check ✓"
         self.path.mkdir()
         self.repo = replay.setup(self.path)
         self.session = self.path / "session"
@@ -54,7 +56,7 @@ class DietTest(unittest.TestCase):
         tracked.write_text(tracked.read_text() + "# staged unrelated edit\n")
         bc_diet._git(self.repo, "add", "--", tracked.name)
         tracked.write_text(tracked.read_text() + "# unstaged unrelated edit\n")
-        untracked = self.repo / "платёж note.bin"
+        untracked = self.repo / "payment ✓ note.bin"
         untracked.write_bytes(b"\x00\x01\xff")
         index = bc_diet._index(self.repo)
         original = self.capture()
@@ -161,6 +163,149 @@ class DietTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "index changed"):
             self.run_diet("apply")
         self.assertEqual((self.repo / "pricing.py").read_text(), replay.ORIGINAL)
+
+    def ignore_candidate(self, path, original, selected):
+        ignore = self.repo / path
+        ignore.parent.mkdir(parents=True, exist_ok=True)
+        ignore.write_bytes(selected.encode())
+        bc_diet._git(self.repo, "add", "-f", "--", path)
+        bc_diet._git(self.repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                     "commit", "-qm", "Base ignore rules")
+        ignore.write_bytes(original.encode())
+        self.contract["scope"].append(path)
+        state = self.capture()
+        decision = self.propose(original, selected, path)["decisions"][-1]
+        self.assertEqual(decision["status"], "accepted", decision)
+        return state
+
+    def test_apply_hides_captured_untracked_file_but_keeps_bytes_and_index(self):
+        note = self.repo / "scratch-note.txt"
+        note.write_bytes(b"\x00original\xff")
+        ignore = ".gitignore"
+        selected = "scratch-note.txt\n"
+        original = selected + "!scratch-note.txt\n"
+        state = self.ignore_candidate(ignore, original, selected)
+        self.assertEqual(self.run_diet("apply")["status"], "applied")
+        self.assertEqual(self.run_diet("apply")["status"], "already-selected")
+        self.assertEqual(note.read_bytes(), b"\x00original\xff")
+        self.assertNotIn(note.name, bc_diet._names(bc_diet._git(
+            self.repo, "ls-files", "--others", "--exclude-standard", "-z")))
+        self.assertEqual(state["source"]["index"], bc_diet._index(self.repo))
+        self.assertEqual(state["source"]["head"], bc_diet._git(self.repo, "rev-parse", "HEAD").decode().strip())
+        self.assertEqual(state["source"]["branch"], bc_diet._git(self.repo, "branch", "--show-current").decode().strip())
+        for variant, rules in [("original", original), ("reduced", selected)]:
+            out = self.path / variant
+            self.run_diet("restore", "--out", out, "--variant", variant)
+            self.assertEqual((out / ignore).read_bytes(), rules.encode())
+            self.assertEqual((out / note.name).read_bytes(), note.read_bytes())
+        note.write_bytes(b"concurrent edit while ignored")
+        with self.assertRaisesRegex(ValueError, "working bytes"):
+            self.run_diet("apply")
+
+    def test_nested_ignore_preflight_refuses_newly_exposed_untracked_directory(self):
+        subdir = self.repo / "sub"
+        note = subdir / "notes" / "deep" / "user.txt"
+        note.parent.mkdir(parents=True)
+        note.write_bytes(b"private")
+        original, selected = "notes/\n", "# keep notes visible\n"
+        self.ignore_candidate("sub/.gitignore", original, selected)
+        with self.assertRaisesRegex(ValueError, "sub/notes/deep/user.txt"):
+            self.run_diet("apply")
+        self.assertEqual((subdir / ".gitignore").read_bytes(), original.encode())
+        self.assertEqual(note.read_bytes(), b"private")
+
+    def test_ignore_preflight_respects_nested_and_info_excludes(self):
+        (self.repo / ".git" / "info" / "exclude").write_text("*.local\n")
+        subdir = self.repo / "tmp"
+        subdir.mkdir()
+        (subdir / ".gitignore").write_text("*.bin\n")
+        for name in ("saved.bin", "private.local"):
+            (subdir / name).write_bytes(b"untouched")
+        self.ignore_candidate(".gitignore", "tmp/*.bin\n*.local\n", "# local excludes remain\n")
+        self.assertEqual(self.run_diet("apply")["status"], "applied")
+        self.assertEqual(self.run_diet("apply")["status"], "already-selected")
+        self.assertEqual((subdir / "saved.bin").read_bytes(), b"untouched")
+
+    def test_missing_or_modified_captured_file_blocks_before_ignore_write(self):
+        note = self.repo / "scratch-note.txt"
+        note.write_bytes(b"captured")
+        original, selected = "scratch-note.txt\n!scratch-note.txt\n", "scratch-note.txt\n"
+        self.ignore_candidate(".gitignore", original, selected)
+        note.unlink()
+        with self.assertRaisesRegex(ValueError, "working bytes"):
+            self.run_diet("apply")
+        note.write_bytes(b"other user edit")
+        with self.assertRaisesRegex(ValueError, "working bytes"):
+            self.run_diet("apply")
+        self.assertEqual((self.repo / ".gitignore").read_bytes(), original.encode())
+        self.assertEqual(note.read_bytes(), b"other user edit")
+
+    def test_retained_file_becomes_candidate_directory(self):
+        note = self.repo / "note"
+        note.write_bytes(b"old\n")
+        self.contract["scope"] += ["note", "note/item"]
+        self.capture()
+        delta = ("diff --git a/note b/note\ndeleted file mode 100644\n--- a/note\n+++ /dev/null\n"
+                 "@@ -1 +0,0 @@\n-old\ndiff --git a/note/item b/note/item\nnew file mode 100644\n"
+                 "--- /dev/null\n+++ b/note/item\n@@ -0,0 +1 @@\n+new\n")
+        decision = self.propose(extra=delta)["decisions"][-1]
+        self.assertEqual(decision["status"], "accepted", decision)
+        self.assertEqual(self.run_diet("apply")["status"], "applied")
+        self.assertEqual((note / "item").read_text(), "new\n")
+        self.assertEqual(self.run_diet("apply")["status"], "already-selected")
+
+    def test_timeout_reaps_descendants_and_preserves_selection_and_diagnostics(self):
+        # Run quickly on the original. Only the proposed pricing bytes start
+        # the process tree, so an incomplete check cannot select the candidate.
+        script = self.path / "processes.py"
+        script.write_text("""import os, signal, subprocess, sys, time
+from pathlib import Path
+role, output_dir, stubborn = sys.argv[1:]
+output = Path(output_dir)
+if role == 'parent' and '_validated_total' in Path('pricing.py').read_text():
+    sys.exit(0)
+if stubborn == 'yes' and role != 'parent':
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    if hasattr(signal, 'SIGBREAK'):
+        signal.signal(signal.SIGBREAK, signal.SIG_IGN)
+(output / (role + stubborn)).write_text(str(os.getpid()))
+if role != 'grandchild':
+    child = 'child' if role == 'parent' else 'grandchild'
+    subprocess.Popen([sys.executable, __file__, child, output_dir, stubborn])
+    while not (output / ('grandchild' + stubborn)).exists():
+        time.sleep(.01)
+if role == 'parent':
+    print('tree started ' + 'x' * 34000, flush=True)
+time.sleep(2.2)
+(output / ('late-' + role + stubborn)).write_text('still alive')
+""")
+        self.contract["assets"].append("processes.py")
+        for stubborn in ("no", "yes"):
+            self.contract["checks"].append({"id": "lifecycle-" + stubborn, "covers": ["public"],
+                "argv": ["{python}", "-I", "{checks}/processes.py", "parent", str(self.path), stubborn]})
+        sentinel = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        try:
+            state = self.capture("--timeout", 1)
+            result = self.propose()
+            self.assertEqual(result["selected_snapshot"], state["selected_snapshot"])
+            decision = result["decisions"][-1]
+            self.assertEqual(decision["status"], "unverified")
+            rows = [r for r in decision["checks"] if r["id"].startswith("lifecycle-")]
+            self.assertEqual([r["status"] for r in rows], ["timeout", "timeout"],
+                             [(r["status"], r["output"][:120]) for r in rows])
+            for stubborn in ("no", "yes"):
+                for role in ("parent", "child", "grandchild"):
+                    self.assertGreater(int((self.path / (role + stubborn)).read_text()), 0)
+            time.sleep(2.3)
+            self.assertEqual(list(self.path.glob("late-*")), [])
+            for row in rows:
+                self.assertTrue(row["truncated"])
+                self.assertTrue(row["output"].startswith("tree started"))
+                self.assertLessEqual(len(row["output"]), 32768)
+            self.assertIsNone(sentinel.poll())
+        finally:
+            sentinel.terminate()
+            sentinel.wait(timeout=5)
 
     def test_checks_frozen_and_immune_to_candidate_patch_and_modified_runner(self):
         self.contract["checks"].append({"id": "mutation", "covers": ["public"],

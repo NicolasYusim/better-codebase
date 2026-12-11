@@ -1,0 +1,2 @@
+# The protocol is referenced by its exact pre-run hash.
+frozen-protocol.json -text

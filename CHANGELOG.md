@@ -2,6 +2,19 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.2.1] - 2026-12-11
+
+- Check a finished refactor against the maintenance problem that prompted it. Trace one plausible change through both versions and look for places a maintainer would still have to edit together. [Implementation guide](skills/better-codebase/references/safe-implementation.md#completion-report)
+- Compare 36 refactors on Supermarket Receipt and DiagramPrinter. With a common review per exercise and the graph off, blind judges preferred the revised skill to ordinary Sol in 7 of 11 scored pairs and to the previous skill in 6 of 11. All 36 submissions passed behavior checks. [Study design and results](evals/results/refactor-diff-check/README.md)
+- Reassess the 12 revised-versus-previous pairs using production code alone. The revised skill was preferred in five, the previous skill in two, and five were tied. [Examples and votes](evals/results/refactor-diff-check/production-review.md)
+- Report bounded Diff impact traversal, missing deleted paths, and extraction uncertainty in JSON, Markdown, HTML and exports.
+- Check captured Diff Diet paths even after ignore rules hide them. Preflight candidate visibility and preserve the selected snapshot across repeat apply and restore.
+- Give acceptance checks a managed process lifetime, including children that ignore graceful termination.
+- Resolve explicit Python package bindings and conservative re-exports before named-import submodule fallback. Preserve uncertainty for competing bindings and invalidate previous graph caches.
+- Rehash the whole captured source for ballots, scores and comparison, including uncited files and empty reviews.
+- Require a completed Codex turn, a matching final response and a successful process exit. Retain partial output and expose explicit reasoning effort.
+- Add the pinned, prepared Supermarket Receipt kata, independent receipt gates, and a sequential three-condition experiment with fresh sessions and patch replay. With 180 seconds for review, joint refactor and HTML success was 6/6 ordinary, 1/6 skill, and 0/6 skill with graph. See the [protocol](evals/experiments/supermarket-receipt/README.md) and [study record](evals/results/0.2.1-supermarket-receipt/README.md). A separate 600-second review series recorded 6/6 joint passes in each condition. [Patches, HTML receipts and comparison](evals/results/0.2.1-supermarket-receipt-review-600/README.md)
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

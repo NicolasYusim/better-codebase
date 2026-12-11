@@ -31,7 +31,9 @@ For Claude, use `--host claude --model "$CLAUDE_MODEL"`. Run each condition in f
 
 Use `--variant original --patch /path/to/original.patch` and `--variant reduced --patch /path/to/reduced.patch` with the same fixture base to compare candidate reviews. Each review receives just that patch applied to the fixture. The `skill-graph` condition runs the [bundled structural extractor](../skills/better-codebase/references/graph.md) locally and captures its normalized graph. Its language coverage depends on the parsers available to the runner. Timings include cold build and bounded in-memory query. A patched run also times a refresh after the working bytes change. A missing timing is unknown.
 
-The Codex adapter uses the CLI's read-only sandbox, JSON events and ephemeral mode. The Claude adapter uses print mode with a verbose JSON stream, the Read/Glob/Grep/LSP toolset, no MCP servers, and `dontAsk`. LSP availability depends on the host. These tool profiles differ between hosts. Native Claude PR review assumes a remote PR and is outside these local fixture cases. The host's requested model identifier and any observed model revision are separate fields. [Codex non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode) · [Claude CLI reference](https://code.claude.com/docs/en/cli-reference)
+The Codex adapter uses the CLI's read-only sandbox, JSON events and ephemeral mode. Pass `--reasoning-effort medium` to request that explicit Codex setting. The requested value and host-reported evidence have separate fields. Capture requires exit zero, a successful terminal event for the final turn and an answer matching the CLI's final-message file. Incomplete streams retain their latest available answer, stdout and stderr. A terminal event can omit usage.
+
+The Claude adapter uses print mode with a verbose JSON stream, the Read/Glob/Grep/LSP toolset, no MCP servers, and `dontAsk`. LSP availability depends on the host. These tool profiles differ between hosts. Native Claude PR review assumes a remote PR and is outside these local fixture cases. The host's requested model identifier and any observed model revision are separate fields. [Codex non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode) · [Claude CLI reference](https://code.claude.com/docs/en/cli-reference)
 
 `run.json` records status, fixture and skill digests, repository revision, argv, limits, UTC time, usage reported by the host and observed errors. The directory also contains the exact prompt, final response, raw stdout stream, stderr, file digests, and captured fixture bytes. Patched runs include the input patch. Retain the original directory privately, including failed attempts. For publication, review the source and responses for sharing permission and remove local paths, account identifiers and credentials from any shared copies. Append `--recorded /path/to/response.txt` to exercise the pipeline offline. Such records carry `kind: recorded` and have no model telemetry. Ordinary CI uses local fixture and regression tests.
 
@@ -77,7 +79,9 @@ python3 evals/harness.py score --run /tmp/evals/skill-1 --ballot /tmp/evals/grad
 python3 evals/harness.py compare /tmp/evals/ordinary-1 /tmp/evals/skill-1 --out /tmp/evals/comparison.json
 ```
 
-The ballot binds the source, response and answer-key digests. Set `reviewer`, `complete`, `scope_compliant` and `scope_reason`. Fill `judgments` with one record per distinct proposal. A review explaining zero actionable findings can have an empty list. A failed or empty run cannot receive a score.
+Ballot, score and compare re-enumerate all regular files in the captured source and hash their bytes. Capture and verification both exclude the technical basenames `.git`, `__pycache__`, `*.pyc` and `.DS_Store` at every level. Symlinks and other special entries among the included paths fail verification. Review inventory covers paths and bytes. The experiment's Git trees also record modes. These checks establish consistency among the retained artifacts. Anyone able to replace the entire capture can also replace its hashes.
+
+The ballot binds the run manifest, source, response and answer-key digests. Original 0.2.0 source inventories still verify. Regenerate historical ballots and scores against the verified capture to add the run-manifest binding. Set `reviewer`, `complete`, `scope_compliant` and `scope_reason`. Fill `judgments` with one record per distinct proposal. A review explaining zero actionable findings can have an empty list. A failed or empty run cannot receive a score.
 
 | Judgment field | Meaning |
 | --- | --- |
@@ -112,3 +116,18 @@ done
 python3 evals/harness.py compare /tmp/evals/checkout/original /tmp/evals/checkout/reduced \
   --diet /tmp/evals/checkout/session/comparison.json --out /tmp/evals/checkout/compared.json
 ```
+
+
+## Supermarket Receipt 0.2.1
+
+Use the [dedicated runner and setup](experiments/supermarket-receipt/README.md) for the three-stage refactoring study. It retains actual patches, independent behavior gates and neutral follow-up outcomes for the six counterbalanced blocks. With 180 seconds for review, all 18 trajectories started. Seven passed the full sequence (A 6/6, B 1/6, C 0/6). Eleven reviews reached the deadline. The original read-only review harness remains available for its existing fixtures. [Study results and data index](results/0.2.1-supermarket-receipt/README.md)
+
+The separately frozen repeat increased the review deadline to 600 seconds for every arm. All 18 refactors and neutral HTML tasks passed. Each exact patch can be replayed from the fixture, and the gallery renders the same receipt through all 18 implementations. [Second study and reproduction](results/0.2.1-supermarket-receipt-review-600/README.md) · [Inspect the patches and receipts](results/0.2.1-supermarket-receipt-review-600/outputs/index.html)
+
+## DiagramPrinter 0.2.1
+
+Six blocks use the same 600-second review, 600-second refactor and 300-second neutral follow-up budgets as the second Supermarket Receipt study. The fixture is the Python implementation from the upstream `with_tests` branch. The neutral feature previews a print route and its source and destination in HTML, without submitting a print job. All 17 eligible follow-ups passed both on their refactored trees and on the original fixture with the identical patch. [Setup and commands](experiments/diagram-printer/README.md) · [Results](results/0.2.1-diagram-printer/README.md) · [Patch and preview gallery](results/0.2.1-diagram-printer/outputs/index.html)
+
+## Shared-review blind refactoring comparison
+
+Ordinary Sol, the previous Better Codebase and the guide with a final diff check each produced six refactors per kata. The same review was supplied within each kata and the graph was off throughout. All 36 patches passed. Twelve anonymously presented blocks produced 11 valid primary rankings. The new guide beat the old guide 4–1 on Supermarket Receipt and lost 2–4 on DiagramPrinter. A separately sealed supplemental judgment favored the new guide in the remaining receipt block. [Design and local replay](experiments/refactor-diff-check/README.md) · [Results, rankings and patches](results/refactor-diff-check/README.md)

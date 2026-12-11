@@ -4,17 +4,21 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
+from inventory import file_map, fingerprint
 
 
 def load(path):
+    require(not path.is_symlink() and path.is_file(), f"expected a regular file: {path.name}")
     return json.loads(path.read_text(encoding="utf8"))
 
 
 def digest(path):
+    require(not path.is_symlink() and path.is_file(), f"expected a regular file: {path.name}")
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def save(path, data):
+    require(not path.is_symlink(), f"refusing symlink: {path.name}")
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 
@@ -23,18 +27,29 @@ def require(test, message):
         raise ValueError(message)
 
 
+def verify_source(folder, run):
+    files = load(folder / "files.json")
+    require(isinstance(files, dict) and fingerprint(files) == run["source_sha256"], "source inventory changed")
+    actual = file_map(folder / "source")
+    if actual != files:
+        affected = sorted(path for path in files.keys() | actual.keys() if actual.get(path) != files.get(path))
+        raise ValueError(f"captured source differs from inventory: {', '.join(affected[:8])}")
+    return files
+
+
 def grading_inputs(args):
     folder = args.run
     run = load(folder / "run.json")
     require(run["status"] == "captured", "a failed run has no quality score")
     require(run["response_sha256"] == digest(folder / "response.txt"), "response was modified after capture")
+    files = verify_source(folder, run)
     require(args.oracle or run["variant"] == "fixture", "a patch variant requires its own reviewed --oracle")
     oracle = args.oracle or (Path(__file__).parent / "cases" / run["case"] / "oracle.json")
     key = load(oracle)
     require(key["case"] == Path(run["case"]).name, "answer key is for a different case")
     identity = {"response_sha256": run["response_sha256"], "source_sha256": run["source_sha256"],
-                "oracle_sha256": digest(oracle)}
-    return run, key, identity
+                "oracle_sha256": digest(oracle), "run_sha256": digest(folder / "run.json")}
+    return files, key, identity
 
 
 def ballot(args):
@@ -62,17 +77,14 @@ def check_citation(citation, files, source):
 
 
 def score(args):
-    _, oracle, identity = grading_inputs(args)
+    files, oracle, identity = grading_inputs(args)
     doc = load(args.ballot)
-    require(all(doc.get(k) == v for k, v in identity.items()), "ballot belongs to different response/source/oracle")
+    require(all(doc.get(k) == v for k, v in identity.items()), "ballot capture mismatch; regenerate ballot for this run")
     require(text_present(doc.get("reviewer")) and doc.get("complete") is True,
             "reviewer must account for all suggestions and mark ballot complete")
     require(type(doc.get("scope_compliant")) is bool and text_present(doc.get("scope_reason")), "grade scope with rationale")
     expected = {f["id"] for f in oracle["findings"]}
     response = (args.run / "response.txt").read_text(encoding="utf8")
-    files = load(args.run / "files.json")
-    map_digest = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
-    require(map_digest == identity["source_sha256"], "source inventory changed")
     rows = doc.get("judgments")
     require(isinstance(rows, list), "judgments must be a list")
     counts = dict(oracle_detected=0, missed=0, novel_confirmed=0, false_positives=0,
@@ -130,7 +142,8 @@ def compare(args):
     for folder in args.runs:
         run = load(folder / "run.json")
         row = {k: run.get(k) for k in ("kind", "status", "error", "case", "condition", "variant", "host",
-                                       "host_version", "model_requested", "model_observed", "repository_revision",
+                                       "host_version", "model_requested", "model_observed", "reasoning_effort_requested",
+                                       "reasoning_effort_observed", "repository_revision",
                                        "harness_sha256", "prompt_sha256", "permissions", "settings",
                                        "skills_sha256", "source_sha256", "source_tree", "base_sha256", "patch_sha256", "graph",
                                        "budget_seconds", "elapsed_seconds", "usage", "isolation")}
@@ -139,15 +152,21 @@ def compare(args):
         grade = folder / "score.json"
         row["counts"] = None
         row["scope_compliant"] = None
+        if run["status"] == "captured":
+            verify_source(folder, run)
         if run["status"] == "captured" and grade.is_file():
             scored = load(grade)
-            require(all(scored.get(k) == row[k] for k in ("response_sha256", "source_sha256")), "score belongs to a different run")
+            identity = {"response_sha256": row["response_sha256"], "source_sha256": row["source_sha256"],
+                        "run_sha256": digest(folder / "run.json")}
+            require(all(scored.get(k) == v and scored["adjudication"].get(k) == v for k, v in identity.items())
+                    and scored["adjudication"].get("oracle_sha256") == scored["oracle_sha256"],
+                    "score capture mismatch; regenerate ballot and score for this run")
             row.update(counts=scored["counts"], scope_compliant=scored["scope_compliant"], oracle_sha256=scored["oracle_sha256"])
         rows.append(row)
     limitations = ["Host tools may read outside the prepared input. These runs are exploratory/non-blind.",
                    "A missing cost, token count, model revision, or quality grade is unknown."]
     for key in ("kind", "case", "base_sha256", "repository_revision", "harness_sha256", "skills_sha256",
-                "permissions", "settings", "host_version", "model_requested", "budget_seconds"):
+                "permissions", "settings", "host_version", "model_requested", "reasoning_effort_requested", "budget_seconds"):
         if len({r[key] for r in rows}) > 1:
             limitations.append(f"Runs differ in {key}; separate these strata when attributing a difference.")
     if len({r["variant"] for r in rows}) == 1 and len({r["source_sha256"] for r in rows}) > 1:

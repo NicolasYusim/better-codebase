@@ -1,0 +1,175 @@
+diff --git a/offer_pricing.py b/offer_pricing.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8f9eb2d11b13aaf92aae43bd64146834420a1d51
+--- /dev/null
++++ b/offer_pricing.py
+@@ -0,0 +1,40 @@
++import math
++
++from model_objects import Discount, SpecialOfferType
++
++
++def calculate_discount(product, offer, quantity, unit_price):
++    """Return the discount for one product's aggregate quantity, if eligible."""
++    whole_quantity = int(quantity)
++    offer_type = offer.offer_type
++    bundle_size = 1
++    discount = None
++
++    # Bundle charges use whole units, including for weighed products.
++    if offer_type == SpecialOfferType.THREE_FOR_TWO:
++        bundle_size = 3
++    elif offer_type == SpecialOfferType.TWO_FOR_AMOUNT:
++        bundle_size = 2
++        if whole_quantity >= bundle_size:
++            bundles, remainder = divmod(whole_quantity, bundle_size)
++            promotional_total = offer.argument * bundles + remainder * unit_price
++            savings = unit_price * quantity - promotional_total
++            discount = Discount(product, "2 for " + str(offer.argument), -savings)
++    elif offer_type == SpecialOfferType.FIVE_FOR_AMOUNT:
++        bundle_size = 5
++
++    bundles = math.floor(whole_quantity / bundle_size)
++    if offer_type == SpecialOfferType.THREE_FOR_TWO and whole_quantity >= bundle_size:
++        savings = quantity * unit_price - (
++            bundles * 2 * unit_price + whole_quantity % bundle_size * unit_price
++        )
++        return Discount(product, "3 for 2", -savings)
++    if offer_type == SpecialOfferType.TEN_PERCENT_DISCOUNT:
++        amount = -quantity * unit_price * offer.argument / 100.0
++        return Discount(product, str(offer.argument) + "% off", amount)
++    if offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and whole_quantity >= bundle_size:
++        savings = unit_price * quantity - (
++            offer.argument * bundles + whole_quantity % bundle_size * unit_price
++        )
++        return Discount(product, "5 for " + str(offer.argument), -savings)
++    return discount
+diff --git a/shopping_cart.py b/shopping_cart.py
+index 3c25385e3f052900a6ded52e22166c77d2b7ca02..3602196e920b183b2fb2c6f3fb3828fba9c71088 100644
+--- a/shopping_cart.py
++++ b/shopping_cart.py
+@@ -1,6 +1,5 @@
+-import math
+-
+-from model_objects import ProductQuantity, SpecialOfferType, Discount
++from model_objects import ProductQuantity
++from offer_pricing import calculate_discount
+ 
+ 
+ class ShoppingCart:
+@@ -28,41 +27,11 @@ class ShoppingCart:
+             self._product_quantities[product] = quantity
+ 
+     def handle_offers(self, receipt, offers, catalog):
+-        for p in self._product_quantities.keys():
+-            quantity = self._product_quantities[p]
+-            if p in offers.keys():
+-                offer = offers[p]
+-                unit_price = catalog.unit_price(p)
+-                quantity_as_int = int(quantity)
+-                discount = None
+-                x = 1
+-                if offer.offer_type == SpecialOfferType.THREE_FOR_TWO:
+-                    x = 3
+-
+-                elif offer.offer_type == SpecialOfferType.TWO_FOR_AMOUNT:
+-                    x = 2
+-                    if quantity_as_int >= 2:
+-                        total = offer.argument * (quantity_as_int // x) + quantity_as_int % 2 * unit_price
+-                        discount_n = unit_price * quantity - total
+-                        discount = Discount(p, "2 for " + str(offer.argument), -discount_n)
+-
+-                if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT:
+-                    x = 5
+-
+-                number_of_x = math.floor(quantity_as_int / x)
+-                if offer.offer_type == SpecialOfferType.THREE_FOR_TWO and quantity_as_int > 2:
+-                    discount_amount = quantity * unit_price - (
+-                                (number_of_x * 2 * unit_price) + quantity_as_int % 3 * unit_price)
+-                    discount = Discount(p, "3 for 2", -discount_amount)
+-
+-                if offer.offer_type == SpecialOfferType.TEN_PERCENT_DISCOUNT:
+-                    discount = Discount(p, str(offer.argument) + "% off",
+-                                        -quantity * unit_price * offer.argument / 100.0)
+-
+-                if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and quantity_as_int >= 5:
+-                    discount_total = unit_price * quantity - (
+-                                offer.argument * number_of_x + quantity_as_int % 5 * unit_price)
+-                    discount = Discount(p, str(x) + " for " + str(offer.argument), -discount_total)
+-
+-                if discount:
++        for product in self._product_quantities.keys():
++            quantity = self._product_quantities[product]
++            if product in offers.keys():
++                offer = offers[product]
++                unit_price = catalog.unit_price(product)
++                discount = calculate_discount(product, offer, quantity, unit_price)
++                if discount is not None:
+                     receipt.add_discount(discount)
+diff --git a/tests/test_offer_checkout.py b/tests/test_offer_checkout.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0e4616b29829f12ffac591b27c00eedf30a0d4e8
+--- /dev/null
++++ b/tests/test_offer_checkout.py
+@@ -0,0 +1,61 @@
++import unittest
++
++from model_objects import Product, ProductUnit, SpecialOfferType
++from shopping_cart import ShoppingCart
++from teller import Teller
++from tests.fake_catalog import FakeCatalog
++
++
++class OfferCheckoutTest(unittest.TestCase):
++    def setUp(self):
++        self.apples = Product("apples", ProductUnit.KILO)
++        self.catalog = FakeCatalog()
++        self.catalog.add_product(self.apples, 2.0)
++        self.teller = Teller(self.catalog)
++
++    def test_bundle_discounts_and_totals(self):
++        cases = [
++            (SpecialOfferType.THREE_FOR_TWO, 99, 3, "3 for 2", -2.0),
++            (SpecialOfferType.TWO_FOR_AMOUNT, 3.0, 2, "2 for 3.0", -1.0),
++            (SpecialOfferType.FIVE_FOR_AMOUNT, 6.0, 5, "5 for 6.0", -4.0),
++        ]
++        for offer_type, argument, size, description, discount in cases:
++            self.teller.add_special_offer(offer_type, self.apples, argument)
++            for quantity, expected_discounts, total in [
++                (size - 0.5, [], (size - 0.5) * 2),
++                (size, [(description, discount)], size * 2 + discount),
++                (size * 2 + 1, [(description, discount * 2)], size * 4 + 2 + discount * 2),
++                # Preserve the current charge for the fractional remainder.
++                (size + 0.5, [(description, discount - 1)], size * 2 + discount),
++            ]:
++                with self.subTest(offer=offer_type, quantity=quantity):
++                    cart = ShoppingCart()
++                    cart.add_item_quantity(self.apples, quantity)
++                    receipt = self.teller.checks_out_articles_from(cart)
++                    self.assertEqual(
++                        [(entry.description, entry.discount_amount) for entry in receipt.discounts],
++                        expected_discounts,
++                    )
++                    self.assertEqual(receipt.total_price(), total)
++
++    def test_checkout_preserves_line_and_discount_order(self):
++        rice = Product("rice", ProductUnit.EACH)
++        self.catalog.add_product(rice, 4.0)
++        self.teller.add_special_offer(SpecialOfferType.TWO_FOR_AMOUNT, rice, 5.0)
++        self.teller.add_special_offer(SpecialOfferType.TEN_PERCENT_DISCOUNT, self.apples, 25)
++        cart = ShoppingCart()
++        cart.add_item_quantity(self.apples, 1.5)
++        cart.add_item(rice)
++        cart.add_item(rice)
++
++        receipt = self.teller.checks_out_articles_from(cart)
++
++        self.assertEqual(
++            [(item.product, item.quantity, item.price, item.total_price) for item in receipt.items],
++            [(self.apples, 1.5, 2.0, 3.0), (rice, 1.0, 4.0, 4.0), (rice, 1.0, 4.0, 4.0)],
++        )
++        self.assertEqual(
++            [(entry.product, entry.description, entry.discount_amount) for entry in receipt.discounts],
++            [(self.apples, "25% off", -0.75), (rice, "2 for 5.0", -3.0)],
++        )
++        self.assertEqual(receipt.total_price(), 7.25)

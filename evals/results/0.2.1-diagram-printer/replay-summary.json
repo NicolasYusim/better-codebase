@@ -1,0 +1,96 @@
+{
+  "mode": "recorded-chain",
+  "manifest_sha256": "f76e8ae73935e2f175a1b55398ca368effdf9cf7fbfe7bcc048355aac52c7127",
+  "results": {
+    "block-01-A": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-01-B": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-01-C": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-02-A": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-02-B": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-02-C": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-03-A": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-03-B": {
+      "review": "tree matched",
+      "refactor": "skipped",
+      "followup": "skipped"
+    },
+    "block-03-C": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-04-A": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-04-B": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-04-C": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-05-A": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-05-B": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-05-C": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-06-A": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-06-B": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    },
+    "block-06-C": {
+      "review": "tree matched",
+      "refactor": "tree and acceptance matched",
+      "followup": "tree and acceptance matched"
+    }
+  }
+}

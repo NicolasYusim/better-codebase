@@ -1,0 +1,55 @@
+{
+  "reference_series": "receipt-series-01",
+  "new_series": "receipt-series-02",
+  "reference_protocol_sha256": "0cda9ebbc1e3046afed3cfa8c9232dbfddf987c657c6091014175f1f5615ba71",
+  "new_protocol_sha256": "a810b6c31e568ea351b8fb361ad168ef061f71e9536cef2f361b3e09fbfde9b8",
+  "frozen_inputs": 164,
+  "changed_budget": {
+    "review": {
+      "previous_seconds": 180,
+      "new_seconds": 600
+    }
+  },
+  "changed_inputs": [
+    "evals/experiments/supermarket-receipt/README.md",
+    "evals/experiments/supermarket-receipt/run.py"
+  ],
+  "fixture": {
+    "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+    "tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+    "commit": "ca38c8ac30646bd8d566c94f063de06fe28e7f23"
+  },
+  "equal_protocol_fields": [
+    "schema",
+    "orders",
+    "first_showcase_block",
+    "retries",
+    "source",
+    "host_version",
+    "host",
+    "model",
+    "effort",
+    "environment",
+    "token_and_tool_limits",
+    "grading",
+    "partial_graph_rule"
+  ],
+  "preflight": {
+    "status": "passed",
+    "elapsed_seconds": 64.717,
+    "recheck_command_passed": true,
+    "review_source_index_head_unchanged": true,
+    "live_shell_canary_denied": true
+  },
+  "preflight_usage": [
+    {
+      "input_tokens": 182967,
+      "cached_input_tokens": 159232,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2281,
+      "reasoning_output_tokens": 1121
+    }
+  ],
+  "model_observed": "gpt-6.2-sol",
+  "effort_observed": "medium"
+}

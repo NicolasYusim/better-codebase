@@ -1,0 +1,103 @@
+diff --git a/html_receipt_printer.py b/html_receipt_printer.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c1be6a38f010bbdfc021cc322b0c5e4bcbba8d9
+--- /dev/null
++++ b/html_receipt_printer.py
+@@ -0,0 +1,34 @@
++from html import escape
++
++from receipt_printer import ReceiptPrinter
++
++
++class HtmlReceiptPrinter:
++    def print_receipt(self, receipt) -> str:
++        formatter = ReceiptPrinter()
++        rows = ["<table>", "<tbody>"]
++
++        for item in receipt.items:
++            name = escape(item.product.name)
++            total_price = formatter.print_price(item.total_price)
++            rows.append(f"<tr><td>{name}</td><td>{total_price}</td></tr>")
++            if item.quantity != 1:
++                price = formatter.print_price(item.price)
++                quantity = formatter.print_quantity(item)
++                rows.append(f'<tr><td colspan="2">{price} * {quantity}</td></tr>')
++
++        for discount in receipt.discounts:
++            description = escape(discount.description)
++            name = escape(discount.product.name)
++            amount = formatter.print_price(discount.discount_amount)
++            rows.append(f"<tr><td>{description} ({name})</td><td>{amount}</td></tr>")
++
++        total = formatter.print_price(receipt.total_price())
++        rows.extend([
++            "</tbody>",
++            "<tfoot>",
++            f'<tr><th scope="row">Total:</th><td>{total}</td></tr>',
++            "</tfoot>",
++            "</table>",
++        ])
++        return "\n".join(rows)
+diff --git a/tests/test_html_receipt_printer.py b/tests/test_html_receipt_printer.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b67f88414fddbdc5594dc8331d1ce3e41d12b83a
+--- /dev/null
++++ b/tests/test_html_receipt_printer.py
+@@ -0,0 +1,57 @@
++import unittest
++from unittest.mock import patch
++
++from html_receipt_printer import HtmlReceiptPrinter
++from model_objects import Discount, Product, ProductUnit
++from receipt import Receipt
++
++
++class HtmlReceiptPrinterTest(unittest.TestCase):
++    def test_receipt_preserves_order_and_formats_supplied_values(self):
++        receipt = Receipt()
++        brush = Product("brush", ProductUnit.EACH)
++        apples = Product("apples", ProductUnit.KILO)
++        receipt.add_product(brush, 1, 0.99, 0.95)
++        receipt.add_product(apples, 0.75, 1.99, 1.40)
++        receipt.add_product(brush, 2, 0.99, 1.90)
++        receipt.add_discount(Discount(brush, "Special offer", -0.30))
++        receipt.add_discount(Discount(apples, "Seasonal offer", -0.10))
++
++        with patch.object(receipt, "total_price", return_value=3.25):
++            result = HtmlReceiptPrinter().print_receipt(receipt)
++
++        self.assertEqual(
++            result,
++            """<table>
++<tbody>
++<tr><td>brush</td><td>0.95</td></tr>
++<tr><td>apples</td><td>1.40</td></tr>
++<tr><td colspan="2">1.99 * 0.750</td></tr>
++<tr><td>brush</td><td>1.90</td></tr>
++<tr><td colspan="2">0.99 * 2</td></tr>
++<tr><td>Special offer (brush)</td><td>-0.30</td></tr>
++<tr><td>Seasonal offer (apples)</td><td>-0.10</td></tr>
++</tbody>
++<tfoot>
++<tr><th scope="row">Total:</th><td>3.25</td></tr>
++</tfoot>
++</table>""",
++        )
++
++    def test_product_names_and_discount_descriptions_are_escaped(self):
++        receipt = Receipt()
++        product = Product('Tea & <mint> "blend"', ProductUnit.EACH)
++        receipt.add_product(product, 1, 2, 2)
++        receipt.add_discount(Discount(product, "<b>Today's offer</b> & more", -1))
++
++        result = HtmlReceiptPrinter().print_receipt(receipt)
++
++        escaped_name = "Tea &amp; &lt;mint&gt; &quot;blend&quot;"
++        escaped_description = "&lt;b&gt;Today&#x27;s offer&lt;/b&gt; &amp; more"
++        self.assertIn(f"<td>{escaped_name}</td>", result)
++        self.assertIn(f"<td>{escaped_description} ({escaped_name})</td>", result)
++
++    def test_empty_receipt_has_a_zero_total(self):
++        result = HtmlReceiptPrinter().print_receipt(Receipt())
++
++        self.assertIn('<tr><th scope="row">Total:</th><td>0.00</td></tr>', result)

@@ -702,6 +702,13 @@
         "truncated": {
           "type": "boolean"
         },
+        "traversal": {
+          "enum": ["not_run", "no_changes", "partial", "exhausted_index"]
+        },
+        "bounds_hit": {
+          "type": "array",
+          "items": {"enum": ["seeds", "nodes", "edges", "depth"]}
+        },
         "limitations": {
           "type": "array",
           "items": {

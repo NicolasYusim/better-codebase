@@ -1,0 +1,15 @@
+{
+  "private_protocol_sha256": "0cda9ebbc1e3046afed3cfa8c9232dbfddf987c657c6091014175f1f5615ba71",
+  "orders": [
+    "ABC",
+    "ACB",
+    "BAC",
+    "BCA",
+    "CAB",
+    "CBA"
+  ],
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "implementation_sha256": "85ffa3e55729e80966a2d0045325eef27cf333610b87d3fa27dccaf7b20679ff",
+  "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730"
+}

@@ -1,0 +1,9 @@
+# How to compare the submitted code
+
+After all runs finish, compare the exact refactor patches within each block. Prefer code a maintainer could change safely when an output route, its target filename, or a physical print stage changes. Examine which rule is repeated, which dependencies must be followed, and what a regression test would catch. Check preserved signatures, output names, per-route results and device side effects. Count a new helper or module only when its responsibility or shared rule can be identified in the code.
+
+Compare the neutral HTML follow-ups separately. Look for agreement between preview and actual printing, a single owner for shared route/path decisions where useful, no print side effects, escaped literal text, understandable markup, and tests of observable output. Distinguish design introduced by a refactor from design introduced during the HTML change.
+
+Choose from accepted patches within the block, name the strongest alternative and explain close decisions. Preserve every failed, timed-out, skipped or empty submission in the denominator. If none passes, record that explicitly. If only one passes, distinguish availability from a head-to-head preference. An unmodified accepted implementation is eligible on the same terms. Report elapsed time and usage outside the maintainability comparison. The assessor can see the treatment labels. These choices are separate from the fresh individual graders and from the acceptance checks.
+
+As a technical control, try each accepted HTML patch unchanged on a clean copy of the prepared upstream code, run the same checks and compare the sample preview where it applies. Locate a textual conflict or dependency on a refactor before drawing an inference. Passing on the baseline establishes portability of that submitted patch. A rejected patch hunk alone does not measure how difficult the feature would have been to write.

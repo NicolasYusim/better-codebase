@@ -1,0 +1,7 @@
+# Checkout and offers
+
+`Teller.checks_out_articles_from` adds a receipt line for every scan, then calls the cart's `handle_offers` with that receipt, the offer mapping and the catalog. The cart stores both scan order and total quantity per product. For interleaved scans, receipt lines follow scan order while offers are evaluated on each product's combined quantity. See `teller.py:14` and `shopping_cart.py:23`.
+
+In `shopping_cart.py:30`, `handle_offers` looks up the unit price of an offered product, selects among four offers, determines eligibility, computes the amount and appends a labeled discount. Understanding a group offer currently requires following the assignments to `x` and several type checks. The two-for-amount calculation uses integer division for pairs; three-for-two and five-for-amount use the floor of a floating-point quotient. Whole units outside complete groups and the original, potentially fractional line quantity enter different terms. The percentage calculation uses the original quantity. These distinctions, the sign of the adjustment and the printed labels are observable in checkout.
+
+The checkout examples in `tests/test_supermarket.py:42` through `tests/test_supermarket.py:102` exercise offers through printed approvals, including five-for-amount at four, five, six and sixteen units. Those examples do not directly assert the unrounded adjustment or exercise interleaved scans of two discounted products. Preserve the behavior evidenced by this checkout; a change to the pricing policy would need a separate decision.

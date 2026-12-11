@@ -1,0 +1,8 @@
+{
+  "salt": "e446640c12fa0d3748409ada37392302d118b145e85be54c030df8de66e97145",
+  "new_to_original_alias": {
+    "X": "Y",
+    "Y": "Z",
+    "Z": "X"
+  }
+}

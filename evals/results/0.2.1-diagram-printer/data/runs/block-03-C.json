@@ -1,0 +1,151 @@
+{
+  "id": "block-03-C",
+  "condition": "C",
+  "phases": {
+    "review": {
+      "elapsed_seconds": 235.236,
+      "execution_seconds": 235.029,
+      "model_seconds": 234.638,
+      "cost_usd": null,
+      "budget_seconds": 600,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "usage": [
+        {
+          "input_tokens": 449441,
+          "cached_input_tokens": 406528,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 8574,
+          "reasoning_output_tokens": 593
+        }
+      ],
+      "graph": {
+        "cold_build_seconds": 0.04427454201504588,
+        "preparation_seconds": 0.189,
+        "query_seconds": 0.06,
+        "refresh_seconds": null,
+        "mode": "build",
+        "extracted_inputs": 11,
+        "recorded_participant_commands": 7
+      }
+    },
+    "refactor": {
+      "elapsed_seconds": 357.743,
+      "execution_seconds": 356.808,
+      "model_seconds": 356.483,
+      "cost_usd": null,
+      "budget_seconds": 600,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_sha256": "e5082e3f6d664f9537748336d924af845a176c8c6ec0b081120e0d15464a67d2",
+      "patch_sha256": "5fe929d93f3378438d4751c3a692964ee90133bf61b865743d4421ec0fbe4216",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "after_tree": "4e9e4f6ef3c0027dfdc8a08d292018aacaf57efe",
+      "usage": [
+        {
+          "input_tokens": 1051880,
+          "cached_input_tokens": 1011200,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 11717,
+          "reasoning_output_tokens": 1522
+        }
+      ],
+      "graph": {
+        "cold_build_seconds": 0.04587870798422955,
+        "preparation_seconds": 0.203,
+        "query_seconds": 0.06,
+        "refresh_seconds": null,
+        "mode": "build",
+        "extracted_inputs": 11,
+        "recorded_participant_commands": 13
+      }
+    },
+    "followup": {
+      "elapsed_seconds": 97.069,
+      "execution_seconds": 96.181,
+      "model_seconds": 96.111,
+      "cost_usd": null,
+      "budget_seconds": 300,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "e5082e3f6d664f9537748336d924af845a176c8c6ec0b081120e0d15464a67d2",
+      "after_sha256": "dc9e3548d9abfb270a6d17223dfc00deaf51f084b8d47135dee036abf7e853ac",
+      "patch_sha256": "ffe185eb4d8435cc90b2984483094e40cfc714887dc60c13f72d3f9f0a1457f6",
+      "before_tree": "4e9e4f6ef3c0027dfdc8a08d292018aacaf57efe",
+      "after_tree": "fcdf090d97fa0598f6788cad3de6ef4d4c037aea",
+      "usage": [
+        {
+          "input_tokens": 158163,
+          "cached_input_tokens": 144640,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 2820,
+          "reasoning_output_tokens": 825
+        }
+      ]
+    }
+  },
+  "grading": {
+    "elapsed_seconds": 104.0829,
+    "execution_seconds": null,
+    "model_seconds": 104.083,
+    "cost_usd": null,
+    "budget_seconds": null,
+    "status": "captured",
+    "accepted": null,
+    "usage": [
+      {
+        "input_tokens": 79122,
+        "cached_input_tokens": 61696,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4571,
+        "reasoning_output_tokens": 896
+      }
+    ],
+    "review_counts": {
+      "matches": 2,
+      "misses": 0,
+      "novel": 3,
+      "false_positives": 0,
+      "pending": 3
+    },
+    "ratings": {
+      "locality": "mixed",
+      "concepts": "supported",
+      "state_dependencies": "mixed",
+      "verification": "mixed",
+      "explanation": "mixed",
+      "report_usability": "mixed"
+    }
+  },
+  "artifacts": {
+    "review": "runs/block-03-C.json",
+    "refactor": "runs/block-03-C.json",
+    "followup": "runs/block-03-C.json",
+    "grading": "runs/block-03-C.json",
+    "refactor_patch_index": "raw-index.json"
+  },
+  "files_changed": {},
+  "file_counts": {
+    "review": {
+      "added": 0,
+      "removed": 0,
+      "changed": 0
+    },
+    "refactor": {
+      "added": 1,
+      "removed": 0,
+      "changed": 1
+    },
+    "followup": {
+      "added": 1,
+      "removed": 0,
+      "changed": 1
+    }
+  }
+}

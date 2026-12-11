@@ -1,0 +1,5 @@
+# Keep the bytes used for capture verification and replay.
+*.json text eol=lf
+*.md text eol=lf
+outputs/html/* -text
+outputs/patches/*.patch -text -whitespace

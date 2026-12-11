@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import sys
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -84,33 +85,191 @@ class HarnessTests(unittest.TestCase):
             self.assertTrue((cwd.parent / "resources/skills/better-codebase/SKILL.md").is_file())
             self.assertFalse((cwd.parent / "resources/skills/evals").exists())
             self.assertIn("read-only", argv)
+            self.assertIn('model_reasoning_effort="medium"', argv)
             self.assertIn(b"Graph mode is off", kwargs["input"])
-            kwargs["stdout"].write(b'{"type":"item.completed","item":{"type":"agent_message","text":"Review done"}}\n'
+            kwargs["stdout"].write(b'{"type":"turn.started"}\n'
+                                   b'{"type":"item.completed","item":{"type":"agent_message","text":"Review done"}}\n'
                                    b'{"type":"turn.completed","usage":{"input_tokens":42}}\n')
+            Path(argv[argv.index("--output-last-message") + 1]).write_text("Review done\n")
             return subprocess.CompletedProcess(argv, 0)
         with patch.object(subprocess, "run", side_effect=run):
-            status, run_dir = self.capture(condition="skill", recorded=None)
+            status, run_dir = self.capture(condition="skill", recorded=None, reasoning_effort="medium")
         self.assertEqual(status, 0)
         run_record = scoring.load(run_dir / "run.json")
         self.assertEqual(run_record["usage"], [{"input_tokens": 42}])
         self.assertEqual(run_record["isolation"], "exploratory/non-blind")
+        self.assertEqual(run_record["reasoning_effort_requested"], "medium")
+        self.assertIsNone(run_record["reasoning_effort_observed"])
         self.assertEqual((run_dir / "response.txt").read_text(), "Review done")
 
         def timeout(argv, **kwargs):
             if argv[0] == "codex" and "--json" in argv:
                 kwargs["stderr"].write(b"partial trace")
+                kwargs["stdout"].write(b'{"type":"turn.started"}\n{"type":"item.completed","item":'
+                                       b'{"type":"agent_message","text":"Partial analysis"}}\n')
                 raise subprocess.TimeoutExpired(argv, 5)
             return run(argv, **kwargs)
         with patch.object(subprocess, "run", side_effect=timeout):
             status, failed = self.capture(out=self.folder / "failed", recorded=None)
         self.assertEqual(status, 1)
         self.assertEqual((failed / "stderr.txt").read_text(), "partial trace")
+        self.assertEqual((failed / "response.txt").read_text(), "Partial analysis")
+        self.assertTrue(scoring.load(failed / "run.json")["timed_out"])
         self.assertEqual(scoring.load(failed / "run.json")["status"], "failed")
         comparison = argparse.Namespace(runs=[run_dir, failed], out=self.folder / "comparison.json", diet=None)
         scoring.compare(comparison)
         report = scoring.load(comparison.out)
         self.assertEqual(len(report["runs"]), 2)
         self.assertIsNone(report["runs"][1]["counts"])
+
+    def test_codex_trace_requires_terminal_success_for_final_turn(self):
+        start = {"type": "turn.started"}
+        msg = {"type": "item.completed", "item": {"type": "agent_message", "text": "A response"}}
+        end = {"type": "turn.completed"}
+        encode = lambda events: "\n".join(json.dumps(event) for event in events)
+        for events, problem in (
+            ([start, msg], "turn.completed"),
+            ([start, msg, {"type": "turn.failed", "error": {"message": "network"}}], "network"),
+            ([start, msg, end, {"type": "error", "message": "fatal"}], "fatal"),
+            ([start, msg, end, start], "turn.completed"),
+            ([start, msg, end, start, end], "without final"),
+            ([start, msg, start, msg, end], "before previous"),
+            ([start, msg, end, msg], "outside an active"),
+            ([start, {"type": "item.completed", "item": {"type": "agent_message", "text": "  "}}, end], "empty"),
+            ([start, {"type": "item.completed", "item": "corrupt"}, end], "invalid Codex item"),
+        ):
+            with self.subTest(events=events):
+                self.assertIn(problem, harness.decode_trace("codex", encode(events))[3])
+        for invalid in ('{"type":"turn.completed"', '[]', '{"unexpected":"record"}'):
+            with self.subTest(invalid=invalid):
+                text, _, _, reason = harness.decode_trace("codex", encode([start, msg]) + "\n" + invalid)
+                self.assertEqual(text, "A response")
+                self.assertIn("invalid Codex", reason)
+        self.assertEqual(harness.decode_trace("codex", encode([start, msg, end])), ("A response", [], [], None))
+
+    def test_codex_failed_captures_keep_partial_artifacts(self):
+        real_run = subprocess.run
+        partial = (b'{"type":"turn.started"}\n'
+                   b'{"type":"item.completed","item":{"type":"agent_message","text":"Intermediate"}}\n')
+        terminal = b'{"type":"turn.completed"}\n'
+        for case, tail, code, final, reason in (
+            ("incomplete", b"", 0, "Intermediate", "turn.completed"),
+            ("failed", b'{"type":"turn.failed","error":{"message":"stopped"}}\n', 0, None, "stopped"),
+            ("nonzero", terminal, 7, "Intermediate", "exit 7"),
+            ("missing-final", terminal, 0, None, "final response"),
+            ("different-final", terminal, 0, "Different", "differs"),
+        ):
+            with self.subTest(case=case):
+                def host(argv, **kwargs):
+                    if argv[0] != "codex":
+                        return real_run(argv, **kwargs)
+                    if argv[1:] == ["--version"]:
+                        return subprocess.CompletedProcess(argv, 0, "offline adapter test")
+                    kwargs["stdout"].write(partial + tail)
+                    kwargs["stderr"].write(b"diagnostic")
+                    if final is not None:
+                        Path(argv[argv.index("--output-last-message") + 1]).write_text(final)
+                    return subprocess.CompletedProcess(argv, code)
+                with patch.object(subprocess, "run", side_effect=host):
+                    status, run = self.capture(out=self.folder / case, recorded=None)
+                self.assertEqual(status, 1)
+                self.assertIn(reason, scoring.load(run / "run.json")["error"])
+                self.assertEqual((run / "trace.jsonl").read_bytes(), partial + tail)
+                self.assertEqual((run / "stderr.txt").read_bytes(), b"diagnostic")
+                self.assertEqual((run / "response.txt").read_text(), "Intermediate")
+
+    def test_entire_source_checked_before_ballot_score_and_compare(self):
+        # The review contains no proposals: nothing in this ballot cites any source file.
+        self.reply.write_text("No actionable findings.")
+        status, run = self.capture()
+        self.assertEqual(status, 0)
+        args = argparse.Namespace(run=run, ballot=self.folder / "ballot.json", oracle=None)
+        compare = argparse.Namespace(runs=[run], out=self.folder / "counts.json", diet=None)
+        src = run / "source"
+        path = src / "README.md"
+        original = path.read_bytes()
+        path.write_bytes(original + b" changed")
+        with self.assertRaisesRegex(ValueError, "differs from inventory"):
+            scoring.ballot(args)
+        self.assertFalse(args.ballot.exists())
+        path.write_bytes(original)
+        scoring.ballot(args)
+        doc = scoring.load(args.ballot)
+        doc.update(complete=True, reviewer="grader", scope_compliant=True, scope_reason="No proposals.")
+        scoring.save(args.ballot, doc)
+        path.unlink()
+        with self.assertRaisesRegex(ValueError, "README.md"):
+            scoring.score(args)
+        self.assertFalse((run / "score.json").exists())
+        path.write_bytes(original)
+        scoring.score(args)
+        self.assertEqual(scoring.load(run / "score.json")["counts"]["false_positives"], 0)
+        # A saved grade cannot hide modifications made after scoring.
+        for op in ("modify", "rename", "add"):
+            with self.subTest(op=op):
+                added = src / "unexpected.md"
+                if op == "rename":
+                    path.rename(added)
+                elif op == "add":
+                    added.write_text("surprise")
+                else:
+                    path.write_bytes(original + b" changed")
+                with self.assertRaisesRegex(ValueError, "differs from inventory"):
+                    scoring.compare(compare)
+                self.assertFalse(compare.out.exists())
+                if added.exists():
+                    added.unlink()
+                path.write_bytes(original)
+        scoring.compare(compare)
+
+    def test_inventory_response_and_ballot_are_bound_to_capture(self):
+        _, run = self.capture()
+        args = argparse.Namespace(run=run, ballot=self.folder / "ballot.json", oracle=None)
+        index = run / "files.json"
+        original = index.read_bytes()
+        index.write_text("{}")
+        with self.assertRaisesRegex(ValueError, "inventory changed"):
+            scoring.ballot(args)
+        index.write_bytes(original)
+        scoring.ballot(args)
+        doc = scoring.load(args.ballot)
+        doc.update(complete=True, reviewer="grader", scope_compliant=True, scope_reason="Verified.")
+        scoring.save(args.ballot, doc)
+        scoring.score(args)
+        # Even identical response and source bytes do not bind a grade to a different condition.
+        _, other = self.capture(condition="skill", out=self.folder / "other")
+        args.run = other
+        with self.assertRaisesRegex(ValueError, "ballot capture mismatch"):
+            scoring.score(args)
+        shutil.copyfile(run / "score.json", other / "score.json")
+        cmp = argparse.Namespace(runs=[other], out=self.folder / "compare.json", diet=None)
+        with self.assertRaisesRegex(ValueError, "score capture mismatch"):
+            scoring.compare(cmp)
+        (other / "response.txt").write_text("substitute reply")
+        with self.assertRaisesRegex(ValueError, "response changed"):
+            scoring.compare(cmp)
+
+    def test_capture_rejects_symlink_replacements_including_root(self):
+        _, run = self.capture()
+        src = run / "source"
+        readme = src / "README.md"
+        outside = self.folder / "same-bytes.md"
+        readme.rename(outside)
+        try:
+            readme.symlink_to(outside)
+        except OSError as exc:
+            self.skipTest(f"symlink creation unavailable: {exc}")
+        args = argparse.Namespace(run=run, ballot=self.folder / "ballot.json", oracle=None)
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            scoring.ballot(args)
+        readme.unlink()
+        outside.rename(readme)
+        elsewhere = self.folder / "redirected"
+        src.rename(elsewhere)
+        src.symlink_to(elsewhere, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "regular source directory"):
+            scoring.ballot(args)
+        self.assertFalse(args.ballot.exists())
 
     def test_bundled_graph_treatment_records_actual_extractor_and_timings(self):
         patch_file = self.folder / "changed.patch"

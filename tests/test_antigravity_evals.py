@@ -40,7 +40,7 @@ class AntigravityEvaluation(unittest.TestCase):
                 host.prepare(work, resources, "test-model", 20, {})
 
     def test_stream_contract_and_incomplete_or_unexpected_tools(self):
-        prompt = "Review the checkout.\nПуть"
+        prompt = "Review the checkout.\nPath ✓"
         self.assertEqual(prompt, json.loads(host.encode_input(prompt))["message"]["content"])
         init = {"event": "init", "init": {"model": "test", "agent": host.AGENT,
                 "tools": list(host.READ_TOOLS), "permission_mode": "request-review"}}

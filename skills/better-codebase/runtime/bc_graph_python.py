@@ -26,6 +26,8 @@ class PythonGraph:
         self.nodes = {}
         self.scopes = {}
         self.modules = defaultdict(set)
+        self.explicit_modules = set()
+        self.named_issues = set()
         self.edges = []
         self.pending = []
         self.diagnostics = []
@@ -58,16 +60,40 @@ class PythonGraph:
         key = self.node(path.rsplit(".", 1)[0], Path(path).name, "file", path, 1)
         scope = Scope(key, path, module, "file")
         self.scopes[key] = scope
-        try:
-            tree = ast.parse((root / path).read_bytes(), filename=path)
-        except (SyntaxError, ValueError, RecursionError) as exc:
-            self.diagnostics.append(f"Python parse failure in {path}:{getattr(exc, 'lineno', None) or '?'}: {exc}")
-            return
-        self.inputs.append(path)
         self.modules[module].add(key)
         if parts[:1] == ["src"] and len(parts) > 1:
             self.modules[".".join(parts[1:])].add(key)
+        try:
+            tree = ast.parse((root / path).read_bytes(), filename=path)
+        except (SyntaxError, ValueError, RecursionError) as exc:
+            scope.wildcard = True  # The module exists but its bindings could not be indexed.
+            self.diagnostics.append(f"Python parse failure in {path}:{getattr(exc, 'lineno', None) or '?'}: {exc}")
+            return
+        self.inputs.append(path)
         Index(self, scope).visit(tree)
+
+    def named_targets(self, module, name, attrs, seen):
+        qualified = f"{module}.{name}"
+        owners = self.modules.get(module, ())
+        if len(owners) == 1:
+            scope = self.scopes[next(iter(owners))]
+            bindings = scope.bindings.get(name, ())
+            if len(bindings) == 1 and not scope.wildcard:
+                target = next(iter(bindings))
+                competing_load = qualified in self.explicit_modules and qualified in self.modules
+                if not competing_load or target == ("module", qualified):
+                    resolved = self.targets(target, (), seen)
+                    if resolved:
+                        return set().union(*(self.targets(("node", key), attrs, seen) for key in resolved))
+            if bindings or scope.wildcard or "__getattr__" in scope.bindings:
+                self.named_issues.add(f"Named import {qualified}: package or module binding is ambiguous, "
+                                      "dynamic or unresolved; inspect declarations and submodule load order.")
+                return set()
+        elif owners:
+            self.named_issues.add(f"Named import {qualified}: more than one local module matches {module}.")
+            return set()
+        # No indexed attribute. A namespace package need not have an __init__.py.
+        return self.targets(("module", qualified), attrs, seen)
 
     def targets(self, binding, attrs=(), seen=frozenset()):
         """Follow only locally indexed modules, declarations and explicit imports."""
@@ -86,7 +112,7 @@ class PythonGraph:
                                          for k in self.modules[module]))
         if kind == "export":
             module, name = value
-            return self.targets(("module", module), (name, *attrs), seen)
+            return self.named_targets(module, name, attrs, seen)
         if kind == "node":
             if not attrs:
                 return {value}
@@ -132,6 +158,7 @@ class PythonGraph:
             resolution = "possible" if relation == "calls" or len(targets) > 1 else "resolved"
             for target in sorted(targets):
                 self.edge(scope, target, relation, line, resolution=resolution, column=column)
+        self.diagnostics.extend(sorted(self.named_issues))
         for path, places in self.omitted_scopes.items():
             self.diagnostics.append(f"Python skipped {len(places)} transient expression scope(s) in {path}, "
                                     f"first at line {places[0]}.")
@@ -151,6 +178,27 @@ class Index(ast.NodeVisitor):
     def __init__(self, graph, scope):
         self.g = graph
         self.scope = scope
+        self.conditional = False
+
+    def bind(self, name, binding):
+        entries = self.scope.bindings[name]
+        entries.add(binding)
+        if self.conditional:
+            entries.add(("unknown", ""))
+
+    def visit_conditional(self, node):
+        outer = self.conditional
+        self.conditional = True
+        self.generic_visit(node)
+        self.conditional = outer
+
+    visit_If = visit_For = visit_AsyncFor = visit_While = visit_conditional
+    visit_Try = visit_TryStar = visit_Match = visit_conditional
+
+    def record_module_load(self, module):
+        parts = module.split(".")
+        for size in range(2, len(parts) + 1):
+            self.g.explicit_modules.add(".".join(parts[:size]))
 
     def pending(self, expr, relation, args):
         self.g.pending.append((self.scope, relation, args, expr.lineno, expr.col_offset))
@@ -171,7 +219,7 @@ class Index(ast.NodeVisitor):
         key = self.g.node(self.scope.id + "_" + node.name, node.name + ("" if cls else "()"),
                           kind, self.scope.path, node.lineno)
         self.g.edge(self.scope, key, "contains", node.lineno, syntax=True)
-        self.scope.bindings[node.name].add(("node", key))
+        self.bind(node.name, ("node", key))
         sub = Scope(key, self.scope.path, self.scope.module, kind, self.scope)
         self.g.scopes[key] = sub
         outer = node.decorator_list.copy()
@@ -194,7 +242,8 @@ class Index(ast.NodeVisitor):
     def visit_Import(self, node):
         for alias in node.names:
             local = alias.asname or alias.name.split(".")[0]
-            self.scope.bindings[local].add(("module", alias.name if alias.asname else local))
+            self.record_module_load(alias.name)
+            self.bind(local, ("module", alias.name if alias.asname else local))
             self.pending(node, "imports", ("module", alias.name))
 
     def visit_ImportFrom(self, node):
@@ -208,6 +257,7 @@ class Index(ast.NodeVisitor):
             else:
                 package = package[:len(package) - node.level + 1]
                 module = ".".join([*package, *([module] if module else [])])
+        self.record_module_load(module)
         self.pending(node, "imports_from", ("module", module))
         for alias in node.names:
             if alias.name == "*":
@@ -216,7 +266,11 @@ class Index(ast.NodeVisitor):
                 continue
             binding = ("export", (module, alias.name))
             local = alias.asname or alias.name
-            self.scope.bindings[local].add(binding)
+            if (self.scope.kind == "file" and module == self.scope.module and local == alias.name and
+                    Path(self.scope.path).stem == "__init__" and local not in self.scope.bindings):
+                # 'from . import child' in the package initializer introduces its own binding.
+                binding = ("module", f"{module}.{local}")
+            self.bind(local, binding)
             self.pending(node, "imports", binding)
             if self.scope.kind == "file" and (local in self.scope.exports or
                     (Path(self.scope.path).stem == "__init__" and not local.startswith("_"))):

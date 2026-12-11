@@ -49,7 +49,7 @@ def smoke(cli, node):
         raise RuntimeError(f"expected to install eight skills, found {sorted(expected)}")
     with tempfile.TemporaryDirectory(prefix="bc-skills-install-") as temporary:
         area = Path(temporary).resolve()
-        project, profile, fixture = area / "проект with spaces", area / "test profile", area / "исходники"
+        project, profile, fixture = area / "project ✓ with spaces", area / "test profile", area / "source ✓"
         for directory in (project, profile, fixture):
             directory.mkdir()
         # A child-only profile also isolates host-specific fallbacks on Windows.
@@ -85,7 +85,7 @@ def smoke(cli, node):
                 # installation. Exercise both paths from an unrelated directory.
                 runtime = target / "better-codebase" / "runtime" / "bc.py"
                 result = json.loads(run([sys.executable, "-I", "-B", str(runtime), "map",
-                                         "--repo", str(fixture), "--out", str(area / ("граф " + host))], area, env))
+                                         "--repo", str(fixture), "--out", str(area / ("graph ✓ " + host))], area, env))
                 report = json.loads(Path(result["report"]).read_bytes())
                 graph = report["graph"]
                 nodes = {n["id"]: n for n in graph["nodes"]}

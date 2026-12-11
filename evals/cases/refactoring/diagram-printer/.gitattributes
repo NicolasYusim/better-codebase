@@ -1,0 +1,2 @@
+# Keep the pinned upstream file bytes and whitespace on every checkout.
+repo/** -text -whitespace

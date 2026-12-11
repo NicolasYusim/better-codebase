@@ -39,6 +39,20 @@ policy: {allow_implicit_invocation: false}
             v.validate_agent("better-codebase", self.valid + "policy: {allow_implicit_invocation: false}\n")
 
 
+class RepositoryDocsTests(unittest.TestCase):
+    def test_links_in_private_run_captures_are_outside_repository_docs(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name).resolve()
+            for directory in (root / ".local-evals" / "capture", root / "evals" / "results"):
+                directory.mkdir(parents=True)
+                (directory / "report.md").write_text("[Source](missing.md)", encoding="utf-8")
+            with patch.object(v, "ROOT", root):
+                errors = []
+                v.validate_repository_docs(errors)
+            broken = [error for error in errors if "broken relative link" in error]
+            self.assertEqual(broken, ["evals/results/report.md: broken relative link: missing.md"])
+
+
 class SkillLicenseTests(unittest.TestCase):
     def test_each_standalone_skill_ships_the_full_notice(self):
         with tempfile.TemporaryDirectory() as name:

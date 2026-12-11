@@ -14,6 +14,12 @@ Snapshot 4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12 (workt
 - **performance** — not_reviewed. Outside initial reconnaissance
 - **simplicity** — reviewed. pricing.py:1–8 and its only caller in checkout.py:5.
 
+## Diff impact
+
+1 changed paths · 7 potentially affected nodes.
+
+- Traversal coverage is unknown. Inspect changed paths and their consumers directly.
+
 ## Findings
 
 ### BC-e9248c3a42d63abb · simplicity

@@ -142,6 +142,8 @@ def make_report(snap, root, args, observations, graph, impact, diet):
     coverage = {owner: dict(status="not_reviewed", reason=selected.get(owner, "Outside initial reconnaissance"))
                 for owner in OWNERS}
     limitations = list(graph["limitations"])
+    # Standalone queries carry extractor caveats. The report already stores them under graph.
+    impact = dict(impact, limitations=[s for s in impact["limitations"] if s not in limitations])
     if snap["omitted"]:
         limitations.append(f"{len(snap['omitted'])} filesystem entries omitted; inspect snapshot.omitted")
     report = dict(schema_version=1, tool_version=VERSION, snapshot=snap, scope=snap["scope"],

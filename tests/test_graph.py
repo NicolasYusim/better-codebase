@@ -18,7 +18,7 @@ class StructuralGraph(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.area = Path(self.tmp.name).resolve()
-        self.repo = self.area / "source путь"
+        self.repo = self.area / "source path ✓"
         self.output = self.area / "graph output"
         self.repo.mkdir()
         self.git("init", "-q", "-b", "initial")
@@ -100,6 +100,79 @@ class StructuralGraph(unittest.TestCase):
         empty = dict(snap, files={})
         self.assertEqual("disabled", graph.build(self.repo, empty)["status"])
         self.assertEqual("partial", graph.build(self.repo, empty, mode="build")["status"])
+
+    def test_impact_reports_seed_depth_and_edge_limits(self):
+        self.write("many.py", "def first(): pass\n" + "".join(f"def f{i}(): pass\n" for i in range(48)))
+        self.write("client.py", "from many import first\ndef use(): first()\n")
+        self.write("next.py", "from client import use\ndef run(): use()\n")
+        data = self.build()
+        limited = graph.query(data, "impact", "many.py")
+        self.assertEqual(50, limited["seed_count"])
+        self.assertTrue(limited["truncated"])
+        self.assertIn("seeds", limited["bounds_hit"])
+        self.assertEqual(40, len(limited["nodes"]))
+        self.assertNotIn("next.py", {n["path"] for n in limited["nodes"]})
+        self.assertIn("next.py", {n["path"] for n in graph.query(data, "impact", "many.py", limit=100)["nodes"]})
+        self.write("last.py", "from next import run\ndef entry(): run()\n")
+        deep = graph.query(self.build(), "impact", "many.py", limit=100)
+        self.assertIn("depth", deep["bounds_hit"])
+        self.assertIn("2 hops", " ".join(deep["limitations"]))
+        self.write("many.py", "def first(): pass\n")
+        self.write("client.py", "from many import first\ndef use():\n" + "    first()\n" * 40)
+        dense = graph.query(self.build(), "impact", "many.py", limit=6)
+        self.assertIn("edges", dense["bounds_hit"])
+        self.assertEqual(24, len(dense["edges"]))
+        self.assertIn("24-edge", " ".join(dense["limitations"]))
+
+    def test_named_import_and_explicit_module_path(self):
+        self.write("pkg/service.py", "def operation(): pass\n")
+        self.write("pkg/impl.py", "def service(): pass\n")
+        self.write("app.py", "from pkg import service as perform\nperform()\n")
+        self.write("pkg/relative.py", "from . import service\nservice()\n")
+        for init, target in [
+            ("__all__ = []\ndef service(): pass\n", "pkg_init_service"),
+            ("from .impl import service\n", "pkg_impl_service"),
+        ]:
+            with self.subTest(init=init):
+                self.write("pkg/__init__.py", init)
+                data = self.build()
+                for source in ("app", "pkg_relative"):
+                    edges = [e for e in data["edges"] if e["source"] == source]
+                    self.assertEqual([(target, "resolved")],
+                                     [(e["target"], e["resolution"]) for e in edges if e["relation"] == "imports"])
+                    self.assertEqual([(target, "possible")],
+                                     [(e["target"], e["resolution"]) for e in edges if e["relation"] == "calls"])
+        self.write("explicit.py", "import pkg.service\nfrom pkg.service import operation\n"
+                   "pkg.service.operation()\noperation()\n")
+        data = self.build()
+        explicit = [e for e in data["edges"] if e["source"] == "explicit"]
+        self.assertEqual({"pkg_service", "pkg_service_operation"}, {e["target"] for e in explicit
+                                                                    if e["relation"] == "imports"})
+        self.assertEqual(["pkg_service_operation"] * 2, [e["target"] for e in explicit if e["relation"] == "calls"])
+        self.assertEqual(["unresolved"], [e["resolution"] for e in data["edges"]
+                                          if e["source"] == "app" and e["relation"] == "imports"])
+        self.write("app.py", "from pkg import service\nservice.operation()\n")
+        for namespace in (False, True):
+            if namespace:
+                (self.repo / "pkg/__init__.py").unlink()
+            else:
+                self.write("pkg/__init__.py", "")
+            edges = [e for e in self.build()["edges"] if e["source"] == "app"]
+            self.assertEqual(["pkg_service"], [e["target"] for e in edges if e["relation"] == "imports"])
+            self.assertEqual(["pkg_service_operation"], [e["target"] for e in edges if e["relation"] == "calls"])
+
+    def test_unknown_package_bindings_and_cycles_remain_unresolved(self):
+        self.write("pkg/service.py", "def unrelated(): pass\n")
+        self.write("pkg/cycle.py", "from pkg import service\n")
+        self.write("app.py", "from pkg import service\nservice()\n")
+        for init in ("service = factory()\n", "if enabled:\n    def service(): pass\n",
+                     "def service(): pass\ndef service(): pass\n", "from .cycle import service\n"):
+            with self.subTest(init=init):
+                self.write("pkg/__init__.py", init)
+                data = self.build()
+                imports = [e for e in data["edges"] if e["source"] == "app" and e["relation"] == "imports"]
+                self.assertEqual(["unresolved"], [e["resolution"] for e in imports])
+                self.assertIn("Named import pkg.service", " ".join(data["limitations"]))
 
     def test_refresh_invalidates_callers_index_edits_deleted_renamed_config_worktree(self):
         first = self.build()

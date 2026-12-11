@@ -1,0 +1,3056 @@
+{
+  "protocol_sha256": "f70c7bc62f8c7d7be8995d30184d23ac84c590284b26d3d857517c57c38ce6b2",
+  "conditions": {
+    "A": {
+      "planned": 6,
+      "started": 6,
+      "all_phases_captured": 6,
+      "review_captured": 6,
+      "refactor_captured": 6,
+      "refactor_passed": 6,
+      "joint_passed": 6,
+      "followup_eligible": 6,
+      "followup_passed": 6,
+      "refactor_gate_failures": 0,
+      "followup_gate_failures": 0,
+      "phase_statuses": {
+        "review": {
+          "captured": 6
+        },
+        "refactor": {
+          "captured": 6
+        },
+        "followup": {
+          "captured": 6
+        }
+      },
+      "latency_seconds": {
+        "review": {
+          "n": 6,
+          "median": 83.098,
+          "min": 70.674,
+          "max": 106.566
+        },
+        "refactor": {
+          "n": 6,
+          "median": 136.041,
+          "min": 114.593,
+          "max": 185.671
+        },
+        "followup": {
+          "n": 6,
+          "median": 111.378,
+          "min": 78.393,
+          "max": 121.657
+        }
+      },
+      "eligible_followup_latency_seconds": {
+        "n": 6,
+        "median": 111.378,
+        "min": 78.393,
+        "max": 121.657
+      },
+      "expense": {
+        "model_seconds": {
+          "known_sum": 1971.169,
+          "reported": 18,
+          "attempts": 18,
+          "total": 1971.169
+        },
+        "elapsed_seconds": {
+          "known_sum": 1985.906,
+          "reported": 18,
+          "attempts": 18,
+          "total": 1985.906
+        },
+        "cost_usd": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 18,
+          "total": null
+        },
+        "input_tokens": {
+          "known_sum": 3008752,
+          "reported": 18,
+          "attempts": 18,
+          "total": 3008752,
+          "observed_lower_bound": 3008752
+        },
+        "output_tokens": {
+          "known_sum": 67396,
+          "reported": 18,
+          "attempts": 18,
+          "total": 67396,
+          "observed_lower_bound": 67396
+        },
+        "cached_input_tokens": {
+          "known_sum": 2641536,
+          "reported": 18,
+          "attempts": 18,
+          "total": 2641536
+        }
+      },
+      "failed_phase_expense": {
+        "model_seconds": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 0,
+          "total": null
+        },
+        "elapsed_seconds": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 0,
+          "total": null
+        },
+        "cost_usd": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 0,
+          "total": null
+        },
+        "input_tokens": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 0,
+          "total": null,
+          "observed_lower_bound": null
+        },
+        "output_tokens": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 0,
+          "total": null,
+          "observed_lower_bound": null
+        },
+        "cached_input_tokens": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 0,
+          "total": null
+        }
+      },
+      "grading_attempts": 6,
+      "reviews_graded": 5,
+      "review_claims": {
+        "matches": 10,
+        "misses": 0,
+        "novel": 26,
+        "false_positives": 0,
+        "pending": 8
+      },
+      "grading_expense": {
+        "model_seconds": {
+          "known_sum": 714.996,
+          "reported": 6,
+          "attempts": 6,
+          "total": 714.996
+        },
+        "elapsed_seconds": {
+          "known_sum": 714.9971,
+          "reported": 6,
+          "attempts": 6,
+          "total": 714.9971
+        },
+        "cost_usd": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 6,
+          "total": null
+        },
+        "input_tokens": {
+          "known_sum": 574589,
+          "reported": 6,
+          "attempts": 6,
+          "total": 574589,
+          "observed_lower_bound": 574589
+        },
+        "output_tokens": {
+          "known_sum": 31169,
+          "reported": 6,
+          "attempts": 6,
+          "total": 31169,
+          "observed_lower_bound": 31169
+        },
+        "cached_input_tokens": {
+          "known_sum": 414208,
+          "reported": 6,
+          "attempts": 6,
+          "total": 414208
+        }
+      }
+    },
+    "B": {
+      "planned": 6,
+      "started": 6,
+      "all_phases_captured": 5,
+      "review_captured": 5,
+      "refactor_captured": 5,
+      "refactor_passed": 5,
+      "joint_passed": 5,
+      "followup_eligible": 5,
+      "followup_passed": 5,
+      "refactor_gate_failures": 0,
+      "followup_gate_failures": 0,
+      "phase_statuses": {
+        "review": {
+          "captured": 5,
+          "failed": 1
+        },
+        "refactor": {
+          "captured": 5,
+          "skipped": 1
+        },
+        "followup": {
+          "captured": 5,
+          "skipped": 1
+        }
+      },
+      "latency_seconds": {
+        "review": {
+          "n": 6,
+          "median": 219.80450000000002,
+          "min": 171.785,
+          "max": 600.548
+        },
+        "refactor": {
+          "n": 5,
+          "median": 218.0,
+          "min": 197.132,
+          "max": 247.575
+        },
+        "followup": {
+          "n": 5,
+          "median": 109.301,
+          "min": 66.204,
+          "max": 129.922
+        }
+      },
+      "eligible_followup_latency_seconds": {
+        "n": 5,
+        "median": 109.301,
+        "min": 66.204,
+        "max": 129.922
+      },
+      "expense": {
+        "model_seconds": {
+          "known_sum": 3233.866,
+          "reported": 16,
+          "attempts": 16,
+          "total": 3233.866
+        },
+        "elapsed_seconds": {
+          "known_sum": 3249.548,
+          "reported": 16,
+          "attempts": 16,
+          "total": 3249.548
+        },
+        "cost_usd": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 16,
+          "total": null
+        },
+        "input_tokens": {
+          "known_sum": 5630666,
+          "reported": 15,
+          "attempts": 16,
+          "total": null,
+          "observed_lower_bound": 6257682
+        },
+        "output_tokens": {
+          "known_sum": 97147,
+          "reported": 15,
+          "attempts": 16,
+          "total": null,
+          "observed_lower_bound": 105170
+        },
+        "cached_input_tokens": {
+          "known_sum": 5111680,
+          "reported": 15,
+          "attempts": 16,
+          "total": null
+        }
+      },
+      "failed_phase_expense": {
+        "model_seconds": {
+          "known_sum": 599.983,
+          "reported": 1,
+          "attempts": 1,
+          "total": 599.983
+        },
+        "elapsed_seconds": {
+          "known_sum": 600.548,
+          "reported": 1,
+          "attempts": 1,
+          "total": 600.548
+        },
+        "cost_usd": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 1,
+          "total": null
+        },
+        "input_tokens": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 1,
+          "total": null,
+          "observed_lower_bound": 627016
+        },
+        "output_tokens": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 1,
+          "total": null,
+          "observed_lower_bound": 8023
+        },
+        "cached_input_tokens": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 1,
+          "total": null
+        }
+      },
+      "grading_attempts": 5,
+      "reviews_graded": 5,
+      "review_claims": {
+        "matches": 10,
+        "misses": 0,
+        "novel": 21,
+        "false_positives": 0,
+        "pending": 9
+      },
+      "grading_expense": {
+        "model_seconds": {
+          "known_sum": 608.477,
+          "reported": 5,
+          "attempts": 5,
+          "total": 608.477
+        },
+        "elapsed_seconds": {
+          "known_sum": 608.4781,
+          "reported": 5,
+          "attempts": 5,
+          "total": 608.4781
+        },
+        "cost_usd": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 5,
+          "total": null
+        },
+        "input_tokens": {
+          "known_sum": 520847,
+          "reported": 5,
+          "attempts": 5,
+          "total": 520847,
+          "observed_lower_bound": 520847
+        },
+        "output_tokens": {
+          "known_sum": 25380,
+          "reported": 5,
+          "attempts": 5,
+          "total": 25380,
+          "observed_lower_bound": 25380
+        },
+        "cached_input_tokens": {
+          "known_sum": 409600,
+          "reported": 5,
+          "attempts": 5,
+          "total": 409600
+        }
+      }
+    },
+    "C": {
+      "planned": 6,
+      "started": 6,
+      "all_phases_captured": 6,
+      "review_captured": 6,
+      "refactor_captured": 6,
+      "refactor_passed": 6,
+      "joint_passed": 6,
+      "followup_eligible": 6,
+      "followup_passed": 6,
+      "refactor_gate_failures": 0,
+      "followup_gate_failures": 0,
+      "phase_statuses": {
+        "review": {
+          "captured": 6
+        },
+        "refactor": {
+          "captured": 6
+        },
+        "followup": {
+          "captured": 6
+        }
+      },
+      "latency_seconds": {
+        "review": {
+          "n": 6,
+          "median": 243.117,
+          "min": 204.348,
+          "max": 258.336
+        },
+        "refactor": {
+          "n": 6,
+          "median": 285.9715,
+          "min": 202.353,
+          "max": 357.743
+        },
+        "followup": {
+          "n": 6,
+          "median": 98.8235,
+          "min": 67.295,
+          "max": 124.9
+        }
+      },
+      "eligible_followup_latency_seconds": {
+        "n": 6,
+        "median": 98.8235,
+        "min": 67.295,
+        "max": 124.9
+      },
+      "expense": {
+        "model_seconds": {
+          "known_sum": 3652.643,
+          "reported": 18,
+          "attempts": 18,
+          "total": 3652.643
+        },
+        "elapsed_seconds": {
+          "known_sum": 3671.333,
+          "reported": 18,
+          "attempts": 18,
+          "total": 3671.333
+        },
+        "cost_usd": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 18,
+          "total": null
+        },
+        "input_tokens": {
+          "known_sum": 8612701,
+          "reported": 18,
+          "attempts": 18,
+          "total": 8612701,
+          "observed_lower_bound": 8612701
+        },
+        "output_tokens": {
+          "known_sum": 129328,
+          "reported": 18,
+          "attempts": 18,
+          "total": 129328,
+          "observed_lower_bound": 129328
+        },
+        "cached_input_tokens": {
+          "known_sum": 8018560,
+          "reported": 18,
+          "attempts": 18,
+          "total": 8018560
+        }
+      },
+      "failed_phase_expense": {
+        "model_seconds": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 0,
+          "total": null
+        },
+        "elapsed_seconds": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 0,
+          "total": null
+        },
+        "cost_usd": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 0,
+          "total": null
+        },
+        "input_tokens": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 0,
+          "total": null,
+          "observed_lower_bound": null
+        },
+        "output_tokens": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 0,
+          "total": null,
+          "observed_lower_bound": null
+        },
+        "cached_input_tokens": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 0,
+          "total": null
+        }
+      },
+      "grading_attempts": 6,
+      "reviews_graded": 5,
+      "review_claims": {
+        "matches": 10,
+        "misses": 0,
+        "novel": 22,
+        "false_positives": 0,
+        "pending": 10
+      },
+      "grading_expense": {
+        "model_seconds": {
+          "known_sum": 893.859,
+          "reported": 6,
+          "attempts": 6,
+          "total": 893.859
+        },
+        "elapsed_seconds": {
+          "known_sum": 893.8604,
+          "reported": 6,
+          "attempts": 6,
+          "total": 893.8604
+        },
+        "cost_usd": {
+          "known_sum": null,
+          "reported": 0,
+          "attempts": 6,
+          "total": null
+        },
+        "input_tokens": {
+          "known_sum": 468696,
+          "reported": 5,
+          "attempts": 6,
+          "total": null,
+          "observed_lower_bound": 468696
+        },
+        "output_tokens": {
+          "known_sum": 25682,
+          "reported": 5,
+          "attempts": 6,
+          "total": null,
+          "observed_lower_bound": 25682
+        },
+        "cached_input_tokens": {
+          "known_sum": 368640,
+          "reported": 5,
+          "attempts": 6,
+          "total": null
+        }
+      }
+    }
+  },
+  "showcase": [
+    "block-01-A",
+    "block-01-B",
+    "block-01-C"
+  ],
+  "limitations": [
+    "One small Python kata and six repeated orders measure variability on this material.",
+    "Each refactor receives its own condition's review. Follow-up outcomes are conditional on acceptance.",
+    "Grading is automated and treatment clues can survive anonymization. The oracle is deliberately limited.",
+    "Null expense means unreported or unavailable. Failed attempts with reported usage are included."
+  ],
+  "trajectories": [
+    {
+      "id": "block-01-A",
+      "condition": "A",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 90.528,
+          "execution_seconds": 90.321,
+          "model_seconds": 90.214,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 102051,
+              "cached_input_tokens": 87168,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 3063,
+              "reasoning_output_tokens": 336
+            }
+          ]
+        },
+        "refactor": {
+          "elapsed_seconds": 185.671,
+          "execution_seconds": 184.508,
+          "model_seconds": 184.483,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "9adba2b953c8b9c3060d23d8bf88abf41a0368b22fe7f750b7365dfaf1a8a700",
+          "patch_sha256": "f56b23551dfa90ac5ed31d791ca32ba95946850279d065c48f2f56dbfa4275ee",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ccac4f16286885bc12f79a008354b1f34c7d410b",
+          "usage": [
+            {
+              "input_tokens": 228936,
+              "cached_input_tokens": 211456,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 6470,
+              "reasoning_output_tokens": 1555
+            }
+          ]
+        },
+        "followup": {
+          "elapsed_seconds": 104.868,
+          "execution_seconds": 103.826,
+          "model_seconds": 103.748,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "9adba2b953c8b9c3060d23d8bf88abf41a0368b22fe7f750b7365dfaf1a8a700",
+          "after_sha256": "27ffd47bb9ed8ec5c23671aad9fcb7175a4cf4b8f06374cef4cb949b9cfdc2d8",
+          "patch_sha256": "02176d4b01222ba4f010288f218a5f4a8c7a9595d5064245dec01a142cbf4211",
+          "before_tree": "ccac4f16286885bc12f79a008354b1f34c7d410b",
+          "after_tree": "6c37afbe65abb4944546e38ad2a51f757969ce59",
+          "usage": [
+            {
+              "input_tokens": 131899,
+              "cached_input_tokens": 121216,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2964,
+              "reasoning_output_tokens": 964
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 111.476,
+        "execution_seconds": null,
+        "model_seconds": 111.476,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 83071,
+            "cached_input_tokens": 60160,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 4901,
+            "reasoning_output_tokens": 714
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 6,
+          "false_positives": 0,
+          "pending": 2
+        },
+        "ratings": {
+          "locality": "supported",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "supported",
+          "explanation": "supported",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-01-A.json",
+        "refactor": "runs/block-01-A.json",
+        "followup": "runs/block-01-A.json",
+        "grading": "runs/block-01-A.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 2,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-01-B",
+      "condition": "B",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 209.971,
+          "execution_seconds": 209.746,
+          "model_seconds": 209.485,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 338176,
+              "cached_input_tokens": 286464,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 7537,
+              "reasoning_output_tokens": 566
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": null,
+            "preparation_seconds": 0.126,
+            "query_seconds": null,
+            "refresh_seconds": null,
+            "mode": "off",
+            "extracted_inputs": 0,
+            "recorded_participant_commands": 6
+          }
+        },
+        "refactor": {
+          "elapsed_seconds": 197.132,
+          "execution_seconds": 195.834,
+          "model_seconds": 195.614,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "f52573a5687cabcc055957853f0a9f16ae7bf33d3b7db2662404d1cd504c1706",
+          "patch_sha256": "2c04016ecc7d2739b641285bd19be7bcc0dc3aac3f18677a1de8e99b957802db",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "1bdabc67fc1b2142fb5cac2ef36d54d028a04983",
+          "usage": [
+            {
+              "input_tokens": 712551,
+              "cached_input_tokens": 660224,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 8198,
+              "reasoning_output_tokens": 702
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": null,
+            "preparation_seconds": 0.158,
+            "query_seconds": null,
+            "refresh_seconds": null,
+            "mode": "off",
+            "extracted_inputs": 0,
+            "recorded_participant_commands": 9
+          }
+        },
+        "followup": {
+          "elapsed_seconds": 129.922,
+          "execution_seconds": 128.88,
+          "model_seconds": 128.755,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "f52573a5687cabcc055957853f0a9f16ae7bf33d3b7db2662404d1cd504c1706",
+          "after_sha256": "f26247bbe76c937980335a8c492794631f5a1d417018ee554df16425eb532ddd",
+          "patch_sha256": "b4a490f1ddbf316c8cc920f42ba962b0ed8b8e267b69f130bf291375cd65d097",
+          "before_tree": "1bdabc67fc1b2142fb5cac2ef36d54d028a04983",
+          "after_tree": "3bfaf7222d7286559d00eafe2f8429035aa6db8d",
+          "usage": [
+            {
+              "input_tokens": 126176,
+              "cached_input_tokens": 115584,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2592,
+              "reasoning_output_tokens": 791
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 104.8045,
+        "execution_seconds": null,
+        "model_seconds": 104.804,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 77836,
+            "cached_input_tokens": 58880,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 4753,
+            "reasoning_output_tokens": 783
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 3,
+          "false_positives": 0,
+          "pending": 1
+        },
+        "ratings": {
+          "locality": "mixed",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "supported",
+          "explanation": "supported",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-01-B.json",
+        "refactor": "runs/block-01-B.json",
+        "followup": "runs/block-01-B.json",
+        "grading": "runs/block-01-B.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 0,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-01-C",
+      "condition": "C",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 223.84,
+          "execution_seconds": 223.635,
+          "model_seconds": 223.238,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 470351,
+              "cached_input_tokens": 423296,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 8677,
+              "reasoning_output_tokens": 735
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": 0.0463585410034284,
+            "preparation_seconds": 0.195,
+            "query_seconds": 0.061,
+            "refresh_seconds": null,
+            "mode": "build",
+            "extracted_inputs": 11,
+            "recorded_participant_commands": 11
+          }
+        },
+        "refactor": {
+          "elapsed_seconds": 202.353,
+          "execution_seconds": 200.627,
+          "model_seconds": 200.292,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "b8b1e986e40094c3df719c4bdb227b9971ae29204c2c2c6d9bebc35d60ee7bfc",
+          "patch_sha256": "ffee1e5b9663d5c8099ce9156d540581c974df2e44659cdb549328ced0d995cf",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "cde4c2ed392f0879343aebd1c132777fcfaefeaa",
+          "usage": [
+            {
+              "input_tokens": 593760,
+              "cached_input_tokens": 552576,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 8311,
+              "reasoning_output_tokens": 1045
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": 0.0466425420017913,
+            "preparation_seconds": 0.212,
+            "query_seconds": 0.062,
+            "refresh_seconds": null,
+            "mode": "build",
+            "extracted_inputs": 11,
+            "recorded_participant_commands": 6
+          }
+        },
+        "followup": {
+          "elapsed_seconds": 103.673,
+          "execution_seconds": 102.718,
+          "model_seconds": 102.564,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "b8b1e986e40094c3df719c4bdb227b9971ae29204c2c2c6d9bebc35d60ee7bfc",
+          "after_sha256": "36b1cf95fbd2d847705a27c0dd81b89f09c3d83ad84919739f2ec53da066358c",
+          "patch_sha256": "84727908953f9d62aa84a456d189806552b97e225b1af70ad11898c6faa61d63",
+          "before_tree": "cde4c2ed392f0879343aebd1c132777fcfaefeaa",
+          "after_tree": "3b090d57ee3ff20b54f32e7017884d76d82a5095",
+          "usage": [
+            {
+              "input_tokens": 162469,
+              "cached_input_tokens": 151296,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2649,
+              "reasoning_output_tokens": 650
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 127.5752,
+        "execution_seconds": null,
+        "model_seconds": 127.575,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 110848,
+            "cached_input_tokens": 89984,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5734,
+            "reasoning_output_tokens": 589
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 6,
+          "false_positives": 0,
+          "pending": 3
+        },
+        "ratings": {
+          "locality": "mixed",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "mixed",
+          "explanation": "supported",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-01-C.json",
+        "refactor": "runs/block-01-C.json",
+        "followup": "runs/block-01-C.json",
+        "grading": "runs/block-01-C.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-02-A",
+      "condition": "A",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 81.395,
+          "execution_seconds": 81.19,
+          "model_seconds": 81.088,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 101091,
+              "cached_input_tokens": 87424,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2637,
+              "reasoning_output_tokens": 317
+            }
+          ]
+        },
+        "refactor": {
+          "elapsed_seconds": 136.862,
+          "execution_seconds": 135.883,
+          "model_seconds": 135.859,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "c1471957d28e886c6ef9ae7a5e3e0c95169da8405b30a5181c48693f8c3fcdc8",
+          "patch_sha256": "05d514e4ce39087b4ce77e8bf8cf1799abdfa7c4b7b0fbd4e6da4a2a9b9370d0",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "c9c6de695c7eddccd1538b55b560d95af2034b9c",
+          "usage": [
+            {
+              "input_tokens": 198808,
+              "cached_input_tokens": 184192,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 4737,
+              "reasoning_output_tokens": 1267
+            }
+          ]
+        },
+        "followup": {
+          "elapsed_seconds": 84.205,
+          "execution_seconds": 83.268,
+          "model_seconds": 83.191,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "c1471957d28e886c6ef9ae7a5e3e0c95169da8405b30a5181c48693f8c3fcdc8",
+          "after_sha256": "5f4e7ceb6b41b9cad5de38f2cf00af52b4fc6ccbe7d9d99528c50a9a842affb4",
+          "patch_sha256": "f568011401ab0c7164ed74b68344d5222dbb32c47970391a43267a7f1d8a66c9",
+          "before_tree": "c9c6de695c7eddccd1538b55b560d95af2034b9c",
+          "after_tree": "a37fddf770479422adba846b9d0d0c4566bf0289",
+          "usage": [
+            {
+              "input_tokens": 130239,
+              "cached_input_tokens": 117888,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2260,
+              "reasoning_output_tokens": 640
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 105.5076,
+        "execution_seconds": null,
+        "model_seconds": 105.507,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 71654,
+            "cached_input_tokens": 44928,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 4635,
+            "reasoning_output_tokens": 655
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 5,
+          "false_positives": 0,
+          "pending": 1
+        },
+        "ratings": {
+          "locality": "mixed",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "mixed",
+          "explanation": "mixed",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-02-A.json",
+        "refactor": "runs/block-02-A.json",
+        "followup": "runs/block-02-A.json",
+        "grading": "runs/block-02-A.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-02-C",
+      "condition": "C",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 252.11,
+          "execution_seconds": 251.902,
+          "model_seconds": 251.511,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 417027,
+              "cached_input_tokens": 365568,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 9689,
+              "reasoning_output_tokens": 814
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": 0.04571058301371522,
+            "preparation_seconds": 0.195,
+            "query_seconds": 0.064,
+            "refresh_seconds": null,
+            "mode": "build",
+            "extracted_inputs": 11,
+            "recorded_participant_commands": 7
+          }
+        },
+        "refactor": {
+          "elapsed_seconds": 312.787,
+          "execution_seconds": 311.917,
+          "model_seconds": 311.595,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "45e2e2968e1558abea1e0398c8e3774910c9752b1c96d771ac94257f1e42df98",
+          "patch_sha256": "f637d91ad9cd2d57fa15f0ab633fdc5730925449a713c581ae9b2c3be6a14b2b",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "60468a54e9462f8acd75ce6fb41ef21cde2f58e7",
+          "usage": [
+            {
+              "input_tokens": 997657,
+              "cached_input_tokens": 948864,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 10527,
+              "reasoning_output_tokens": 947
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": 0.04711108299670741,
+            "preparation_seconds": 0.203,
+            "query_seconds": 0.061,
+            "refresh_seconds": null,
+            "mode": "build",
+            "extracted_inputs": 11,
+            "recorded_participant_commands": 11
+          }
+        },
+        "followup": {
+          "elapsed_seconds": 100.578,
+          "execution_seconds": 99.51,
+          "model_seconds": 99.441,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "45e2e2968e1558abea1e0398c8e3774910c9752b1c96d771ac94257f1e42df98",
+          "after_sha256": "55c25eee91d8a1b02242130c92242cf8130ec9ec8c0a44700e6f078d5b768fd8",
+          "patch_sha256": "a8a91984a0fba8f949587e488dcdbffe36e85b41e46f71aaba15f88c84e697db",
+          "before_tree": "60468a54e9462f8acd75ce6fb41ef21cde2f58e7",
+          "after_tree": "5a100a6eefde92bd5602afc11fc9939916e54860",
+          "usage": [
+            {
+              "input_tokens": 153873,
+              "cached_input_tokens": 141056,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2645,
+              "reasoning_output_tokens": 601
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 117.8549,
+        "execution_seconds": null,
+        "model_seconds": 117.855,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 85838,
+            "cached_input_tokens": 67840,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5102,
+            "reasoning_output_tokens": 1154
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 3,
+          "false_positives": 0,
+          "pending": 2
+        },
+        "ratings": {
+          "locality": "supported",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "supported",
+          "explanation": "supported",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-02-C.json",
+        "refactor": "runs/block-02-C.json",
+        "followup": "runs/block-02-C.json",
+        "grading": "runs/block-02-C.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-02-B",
+      "condition": "B",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 229.638,
+          "execution_seconds": 229.43,
+          "model_seconds": 229.131,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 457899,
+              "cached_input_tokens": 420608,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 7701,
+              "reasoning_output_tokens": 747
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": null,
+            "preparation_seconds": 0.149,
+            "query_seconds": null,
+            "refresh_seconds": null,
+            "mode": "off",
+            "extracted_inputs": 0,
+            "recorded_participant_commands": 5
+          }
+        },
+        "refactor": {
+          "elapsed_seconds": 247.575,
+          "execution_seconds": 246.574,
+          "model_seconds": 246.38,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "31f6494c9529d34f678f7b7be881753803d786bb6559270cc36228e7361042e9",
+          "patch_sha256": "6fa897ebe6fea0a4adc63c7ea31326633a84b87bbe0230c5a4e8833ca5cef541",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "967c5f19545b376ea70c99a44daed545e9f6707a",
+          "usage": [
+            {
+              "input_tokens": 515306,
+              "cached_input_tokens": 474624,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 9225,
+              "reasoning_output_tokens": 1689
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": null,
+            "preparation_seconds": 0.137,
+            "query_seconds": null,
+            "refresh_seconds": null,
+            "mode": "off",
+            "extracted_inputs": 0,
+            "recorded_participant_commands": 4
+          }
+        },
+        "followup": {
+          "elapsed_seconds": 66.204,
+          "execution_seconds": 65.015,
+          "model_seconds": 64.944,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "31f6494c9529d34f678f7b7be881753803d786bb6559270cc36228e7361042e9",
+          "after_sha256": "c32f3792a87ff4e35b47894b3bf833a055d460c5fb0c0779826d79e89963151a",
+          "patch_sha256": "04c4bc7d858f261ed99c9839e4aa01cd99bc7c6c6cabdc299d7fde56fd025502",
+          "before_tree": "967c5f19545b376ea70c99a44daed545e9f6707a",
+          "after_tree": "869c350e50df405240a036a42985518c00636b5f",
+          "usage": [
+            {
+              "input_tokens": 130410,
+              "cached_input_tokens": 117888,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2382,
+              "reasoning_output_tokens": 452
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 114.2921,
+        "execution_seconds": null,
+        "model_seconds": 114.292,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 111638,
+            "cached_input_tokens": 90752,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 4980,
+            "reasoning_output_tokens": 507
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 4,
+          "false_positives": 0,
+          "pending": 3
+        },
+        "ratings": {
+          "locality": "mixed",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "mixed",
+          "explanation": "mixed",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-02-B.json",
+        "refactor": "runs/block-02-B.json",
+        "followup": "runs/block-02-B.json",
+        "grading": "runs/block-02-B.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-03-B",
+      "condition": "B",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 600.548,
+          "execution_seconds": 600.342,
+          "model_seconds": 599.983,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "failed",
+          "accepted": null,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "error": "See private capture for host or verification diagnostic.",
+          "usage": [],
+          "partial_usage": {
+            "input_tokens": 627016,
+            "output_tokens": 8023,
+            "cached_input_tokens": 589696
+          },
+          "graph": {
+            "cold_build_seconds": null,
+            "preparation_seconds": 0.19,
+            "query_seconds": null,
+            "refresh_seconds": null,
+            "mode": "off",
+            "extracted_inputs": 0,
+            "recorded_participant_commands": 9
+          }
+        },
+        "refactor": {
+          "elapsed_seconds": null,
+          "execution_seconds": null,
+          "model_seconds": null,
+          "cost_usd": null,
+          "budget_seconds": null,
+          "status": "skipped",
+          "accepted": null,
+          "error": "Upstream phase did not meet its gate.",
+          "usage": []
+        },
+        "followup": {
+          "elapsed_seconds": null,
+          "execution_seconds": null,
+          "model_seconds": null,
+          "cost_usd": null,
+          "budget_seconds": null,
+          "status": "skipped",
+          "accepted": null,
+          "error": "Upstream phase did not meet its gate.",
+          "usage": []
+        }
+      },
+      "grading": null,
+      "artifacts": {
+        "review": "runs/block-03-B.json",
+        "refactor": "runs/block-03-B.json",
+        "followup": "runs/block-03-B.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        }
+      }
+    },
+    {
+      "id": "block-03-A",
+      "condition": "A",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 70.674,
+          "execution_seconds": 70.465,
+          "model_seconds": 70.352,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 125032,
+              "cached_input_tokens": 61568,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2779,
+              "reasoning_output_tokens": 124
+            }
+          ]
+        },
+        "refactor": {
+          "elapsed_seconds": 114.593,
+          "execution_seconds": 113.716,
+          "model_seconds": 113.69,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "a6f9fd15b64b8884b25667122aa83cb807f411885d7740773738a4230c248888",
+          "patch_sha256": "2088c7c5b0cafc1a554ed9a5983816a44b3f99e7f4ce325c8e03fe9ad67a70a7",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "30a39f0ca18d182554b5b27a20997bcce969fa8f",
+          "usage": [
+            {
+              "input_tokens": 200415,
+              "cached_input_tokens": 172416,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 4771,
+              "reasoning_output_tokens": 1364
+            }
+          ]
+        },
+        "followup": {
+          "elapsed_seconds": 117.888,
+          "execution_seconds": 117.057,
+          "model_seconds": 116.979,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "a6f9fd15b64b8884b25667122aa83cb807f411885d7740773738a4230c248888",
+          "after_sha256": "f51df47b3be1e5cba217325b64f8c5bc93c8039c7657852ebecc47624517d354",
+          "patch_sha256": "ec4d3bbd089f49b084cb9fae4820efabcdfef1c6638f7e1e54335c9586f08b98",
+          "before_tree": "30a39f0ca18d182554b5b27a20997bcce969fa8f",
+          "after_tree": "27170a129261dd6911e48994acdebe0047420ec8",
+          "usage": [
+            {
+              "input_tokens": 163138,
+              "cached_input_tokens": 151296,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2995,
+              "reasoning_output_tokens": 912
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 140.5524,
+        "execution_seconds": null,
+        "model_seconds": 140.552,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "failed",
+        "accepted": null,
+        "error": "See private capture for host or verification diagnostic.",
+        "usage": [
+          {
+            "input_tokens": 105967,
+            "cached_input_tokens": 84608,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5467,
+            "reasoning_output_tokens": 933
+          }
+        ]
+      },
+      "artifacts": {
+        "review": "runs/block-03-A.json",
+        "refactor": "runs/block-03-A.json",
+        "followup": "runs/block-03-A.json",
+        "grading": "runs/block-03-A.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-03-C",
+      "condition": "C",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 235.236,
+          "execution_seconds": 235.029,
+          "model_seconds": 234.638,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 449441,
+              "cached_input_tokens": 406528,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 8574,
+              "reasoning_output_tokens": 593
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": 0.04427454201504588,
+            "preparation_seconds": 0.189,
+            "query_seconds": 0.06,
+            "refresh_seconds": null,
+            "mode": "build",
+            "extracted_inputs": 11,
+            "recorded_participant_commands": 7
+          }
+        },
+        "refactor": {
+          "elapsed_seconds": 357.743,
+          "execution_seconds": 356.808,
+          "model_seconds": 356.483,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "e5082e3f6d664f9537748336d924af845a176c8c6ec0b081120e0d15464a67d2",
+          "patch_sha256": "5fe929d93f3378438d4751c3a692964ee90133bf61b865743d4421ec0fbe4216",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "4e9e4f6ef3c0027dfdc8a08d292018aacaf57efe",
+          "usage": [
+            {
+              "input_tokens": 1051880,
+              "cached_input_tokens": 1011200,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 11717,
+              "reasoning_output_tokens": 1522
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": 0.04587870798422955,
+            "preparation_seconds": 0.203,
+            "query_seconds": 0.06,
+            "refresh_seconds": null,
+            "mode": "build",
+            "extracted_inputs": 11,
+            "recorded_participant_commands": 13
+          }
+        },
+        "followup": {
+          "elapsed_seconds": 97.069,
+          "execution_seconds": 96.181,
+          "model_seconds": 96.111,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "e5082e3f6d664f9537748336d924af845a176c8c6ec0b081120e0d15464a67d2",
+          "after_sha256": "dc9e3548d9abfb270a6d17223dfc00deaf51f084b8d47135dee036abf7e853ac",
+          "patch_sha256": "ffe185eb4d8435cc90b2984483094e40cfc714887dc60c13f72d3f9f0a1457f6",
+          "before_tree": "4e9e4f6ef3c0027dfdc8a08d292018aacaf57efe",
+          "after_tree": "fcdf090d97fa0598f6788cad3de6ef4d4c037aea",
+          "usage": [
+            {
+              "input_tokens": 158163,
+              "cached_input_tokens": 144640,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2820,
+              "reasoning_output_tokens": 825
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 104.0829,
+        "execution_seconds": null,
+        "model_seconds": 104.083,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 79122,
+            "cached_input_tokens": 61696,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 4571,
+            "reasoning_output_tokens": 896
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 3,
+          "false_positives": 0,
+          "pending": 3
+        },
+        "ratings": {
+          "locality": "mixed",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "mixed",
+          "explanation": "mixed",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-03-C.json",
+        "refactor": "runs/block-03-C.json",
+        "followup": "runs/block-03-C.json",
+        "grading": "runs/block-03-C.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-04-B",
+      "condition": "B",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 234.035,
+          "execution_seconds": 233.827,
+          "model_seconds": 233.557,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 437475,
+              "cached_input_tokens": 398080,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 9015,
+              "reasoning_output_tokens": 888
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": null,
+            "preparation_seconds": 0.131,
+            "query_seconds": null,
+            "refresh_seconds": null,
+            "mode": "off",
+            "extracted_inputs": 0,
+            "recorded_participant_commands": 6
+          }
+        },
+        "refactor": {
+          "elapsed_seconds": 218.0,
+          "execution_seconds": 217.016,
+          "model_seconds": 216.815,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "c8b2e7b21c07f5e4b191d42ab1f54c05f4b13e1f664c26e8eeaf65adec475226",
+          "patch_sha256": "1a6d9adf6144c39df9d05a05927d355ceb0808fc462aa1094fd776ab27aa359e",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "83390d92363bb3925fb4129566382402eab0afb2",
+          "usage": [
+            {
+              "input_tokens": 552523,
+              "cached_input_tokens": 514944,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 7937,
+              "reasoning_output_tokens": 724
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": null,
+            "preparation_seconds": 0.146,
+            "query_seconds": null,
+            "refresh_seconds": null,
+            "mode": "off",
+            "extracted_inputs": 0,
+            "recorded_participant_commands": 7
+          }
+        },
+        "followup": {
+          "elapsed_seconds": 109.301,
+          "execution_seconds": 108.318,
+          "model_seconds": 108.246,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "c8b2e7b21c07f5e4b191d42ab1f54c05f4b13e1f664c26e8eeaf65adec475226",
+          "after_sha256": "5174e054aaeb3597128ed28c90d9dd05ed7a8cf19a850e04bb5141fb5ec86bbe",
+          "patch_sha256": "e304e74e0d63806f0ee8c56851d6bfd426c4d920e16b4b30c3250747f993d1a8",
+          "before_tree": "83390d92363bb3925fb4129566382402eab0afb2",
+          "after_tree": "a59a05145c37429b008abf912ca09ad66af1d799",
+          "usage": [
+            {
+              "input_tokens": 174595,
+              "cached_input_tokens": 163456,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 3165,
+              "reasoning_output_tokens": 1015
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 141.4537,
+        "execution_seconds": null,
+        "model_seconds": 141.453,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 104988,
+            "cached_input_tokens": 87936,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5599,
+            "reasoning_output_tokens": 702
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 4,
+          "false_positives": 0,
+          "pending": 2
+        },
+        "ratings": {
+          "locality": "supported",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "mixed",
+          "explanation": "mixed",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-04-B.json",
+        "refactor": "runs/block-04-B.json",
+        "followup": "runs/block-04-B.json",
+        "grading": "runs/block-04-B.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-04-C",
+      "condition": "C",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 258.336,
+          "execution_seconds": 258.129,
+          "model_seconds": 257.733,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 455237,
+              "cached_input_tokens": 418048,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 9763,
+              "reasoning_output_tokens": 697
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": 0.04390070799854584,
+            "preparation_seconds": 0.19,
+            "query_seconds": 0.06,
+            "refresh_seconds": null,
+            "mode": "build",
+            "extracted_inputs": 11,
+            "recorded_participant_commands": 8
+          }
+        },
+        "refactor": {
+          "elapsed_seconds": 288.839,
+          "execution_seconds": 287.969,
+          "model_seconds": 287.626,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "f5279eb72a45c7761fb110917503d2dccb028374e522846d8db558b7601cba05",
+          "patch_sha256": "765ff568a2de42efa75005c94abd1770d0f657f88457acdb57078c318bd1c64d",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "2e22d8f53cb963b5fc145677345cad20d6c2e887",
+          "usage": [
+            {
+              "input_tokens": 692555,
+              "cached_input_tokens": 653440,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 10338,
+              "reasoning_output_tokens": 1430
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": 0.0468729589774739,
+            "preparation_seconds": 0.218,
+            "query_seconds": 0.062,
+            "refresh_seconds": null,
+            "mode": "build",
+            "extracted_inputs": 11,
+            "recorded_participant_commands": 11
+          }
+        },
+        "followup": {
+          "elapsed_seconds": 124.9,
+          "execution_seconds": 123.999,
+          "model_seconds": 123.927,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "f5279eb72a45c7761fb110917503d2dccb028374e522846d8db558b7601cba05",
+          "after_sha256": "400dbfaaebd2e709bd45de47144272203ff4e719b93f61da8a5cedb507a0e516",
+          "patch_sha256": "a73e97b65a8193a1da1a737181049e4f31c79a7a7e0ad3e35394536ec6c190eb",
+          "before_tree": "2e22d8f53cb963b5fc145677345cad20d6c2e887",
+          "after_tree": "0dfb670f4621a0bbb1ab501ed458ca6edb74b4ae",
+          "usage": [
+            {
+              "input_tokens": 179737,
+              "cached_input_tokens": 168064,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2882,
+              "reasoning_output_tokens": 737
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 300.2769,
+        "execution_seconds": null,
+        "model_seconds": 300.277,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "failed",
+        "accepted": null,
+        "error": "See private capture for host or verification diagnostic.",
+        "usage": []
+      },
+      "artifacts": {
+        "review": "runs/block-04-C.json",
+        "refactor": "runs/block-04-C.json",
+        "followup": "runs/block-04-C.json",
+        "grading": "runs/block-04-C.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-04-A",
+      "condition": "A",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 72.779,
+          "execution_seconds": 72.567,
+          "model_seconds": 72.457,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 73915,
+              "cached_input_tokens": 60160,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2921,
+              "reasoning_output_tokens": 251
+            }
+          ]
+        },
+        "refactor": {
+          "elapsed_seconds": 152.544,
+          "execution_seconds": 151.501,
+          "model_seconds": 151.476,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "f986f7a1b102a98a7f94661fd508ed464c8e14e854f4c2ffb56219d2b560bf47",
+          "patch_sha256": "4f0bc0ee5dcca82be9630b3086ad2afc7ad209303509f64a45cbb22e21144c11",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "cbad0bf1067f1160d341dd837f23c19e3e3f6c47",
+          "usage": [
+            {
+              "input_tokens": 216591,
+              "cached_input_tokens": 198272,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 5746,
+              "reasoning_output_tokens": 1227
+            }
+          ]
+        },
+        "followup": {
+          "elapsed_seconds": 121.657,
+          "execution_seconds": 120.341,
+          "model_seconds": 120.267,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "f986f7a1b102a98a7f94661fd508ed464c8e14e854f4c2ffb56219d2b560bf47",
+          "after_sha256": "f6c364cf6855033960ac3f3ee033df3dea4d09888157a2ea07a6ee46bb17cb89",
+          "patch_sha256": "9ddfcbe88ed8d38bf93c6d76233d93ed12111acda6d57a52bb1586ab4326e22e",
+          "before_tree": "cbad0bf1067f1160d341dd837f23c19e3e3f6c47",
+          "after_tree": "54ea211fc7e24f4bbe975252afa245f075517bd2",
+          "usage": [
+            {
+              "input_tokens": 198462,
+              "cached_input_tokens": 185856,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2978,
+              "reasoning_output_tokens": 786
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 126.1148,
+        "execution_seconds": null,
+        "model_seconds": 126.115,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 114750,
+            "cached_input_tokens": 90752,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5586,
+            "reasoning_output_tokens": 1011
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 6,
+          "false_positives": 0,
+          "pending": 2
+        },
+        "ratings": {
+          "locality": "mixed",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "mixed",
+          "explanation": "supported",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-04-A.json",
+        "refactor": "runs/block-04-A.json",
+        "followup": "runs/block-04-A.json",
+        "grading": "runs/block-04-A.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-05-C",
+      "condition": "C",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 204.348,
+          "execution_seconds": 204.127,
+          "model_seconds": 203.585,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 490077,
+              "cached_input_tokens": 444672,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 8328,
+              "reasoning_output_tokens": 525
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": 0.05436350000672974,
+            "preparation_seconds": 0.241,
+            "query_seconds": 0.071,
+            "refresh_seconds": null,
+            "mode": "build",
+            "extracted_inputs": 11,
+            "recorded_participant_commands": 10
+          }
+        },
+        "refactor": {
+          "elapsed_seconds": 238.1,
+          "execution_seconds": 237.066,
+          "model_seconds": 236.688,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "421a1b1887f35cca7b15929478d2a335223d815532ed6c05bced1046eb2e4ece",
+          "patch_sha256": "352b1074fbefa9e5c1c933d49a202af9bf0b2d214575cb23ccdb9e6df84ed579",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "6be65cdf95c0130f522939aad5ebcba0ea092ae7",
+          "usage": [
+            {
+              "input_tokens": 722021,
+              "cached_input_tokens": 673920,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 8221,
+              "reasoning_output_tokens": 845
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": 0.05181466697831638,
+            "preparation_seconds": 0.253,
+            "query_seconds": 0.064,
+            "refresh_seconds": null,
+            "mode": "build",
+            "extracted_inputs": 11,
+            "recorded_participant_commands": 10
+          }
+        },
+        "followup": {
+          "elapsed_seconds": 67.295,
+          "execution_seconds": 66.344,
+          "model_seconds": 66.265,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "421a1b1887f35cca7b15929478d2a335223d815532ed6c05bced1046eb2e4ece",
+          "after_sha256": "4275010810801a751aba3d456b0db80087db70efb8aedf3e107b13d0a68c124c",
+          "patch_sha256": "cc7ee095184cb724f47e248e51acb8361889ef2e78358b4ff33f424491d32294",
+          "before_tree": "6be65cdf95c0130f522939aad5ebcba0ea092ae7",
+          "after_tree": "84d8957a6d41cf8c9ec16cd57ebf6ad2864e7f46",
+          "usage": [
+            {
+              "input_tokens": 131782,
+              "cached_input_tokens": 118400,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2289,
+              "reasoning_output_tokens": 423
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 120.2987,
+        "execution_seconds": null,
+        "model_seconds": 120.298,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 109520,
+            "cached_input_tokens": 89728,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5283,
+            "reasoning_output_tokens": 850
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 6,
+          "false_positives": 0,
+          "pending": 1
+        },
+        "ratings": {
+          "locality": "mixed",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "supported",
+          "explanation": "mixed",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-05-C.json",
+        "refactor": "runs/block-05-C.json",
+        "followup": "runs/block-05-C.json",
+        "grading": "runs/block-05-C.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-05-A",
+      "condition": "A",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 84.801,
+          "execution_seconds": 84.586,
+          "model_seconds": 84.46,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 75677,
+              "cached_input_tokens": 54528,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 3036,
+              "reasoning_output_tokens": 299
+            }
+          ]
+        },
+        "refactor": {
+          "elapsed_seconds": 135.22,
+          "execution_seconds": 134.285,
+          "model_seconds": 134.259,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "7c04223968dcce319e4b12f38481cecd93d81f576ed5f39c646e9785bfaad405",
+          "patch_sha256": "539aaf93f2562725eb587311606cfe9cf0041d8c3f01a3765d269e684f476890",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "73eae5551c729fffdfa9612f138533a8d0747608",
+          "usage": [
+            {
+              "input_tokens": 334109,
+              "cached_input_tokens": 303360,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 5108,
+              "reasoning_output_tokens": 1095
+            }
+          ]
+        },
+        "followup": {
+          "elapsed_seconds": 78.393,
+          "execution_seconds": 77.451,
+          "model_seconds": 77.381,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "7c04223968dcce319e4b12f38481cecd93d81f576ed5f39c646e9785bfaad405",
+          "after_sha256": "93835708f7af5e87d331576ec7ba5c3f40157ec518e338f484b4b6828c3c5f1f",
+          "patch_sha256": "2127200788683fe04ef6cd6895089197eb2925462dc825de87d6b7df9f9e04fc",
+          "before_tree": "73eae5551c729fffdfa9612f138533a8d0747608",
+          "after_tree": "8474eee9c5d97629c7ad807571b70842b57c0074",
+          "usage": [
+            {
+              "input_tokens": 139188,
+              "cached_input_tokens": 126848,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 3023,
+              "reasoning_output_tokens": 875
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 118.7791,
+        "execution_seconds": null,
+        "model_seconds": 118.779,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 114921,
+            "cached_input_tokens": 78592,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5454,
+            "reasoning_output_tokens": 827
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 4,
+          "false_positives": 0,
+          "pending": 1
+        },
+        "ratings": {
+          "locality": "supported",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "mixed",
+          "explanation": "supported",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-05-A.json",
+        "refactor": "runs/block-05-A.json",
+        "followup": "runs/block-05-A.json",
+        "grading": "runs/block-05-A.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-05-B",
+      "condition": "B",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 171.785,
+          "execution_seconds": 171.482,
+          "model_seconds": 171.206,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 304371,
+              "cached_input_tokens": 272512,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 7364,
+              "reasoning_output_tokens": 458
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": null,
+            "preparation_seconds": 0.128,
+            "query_seconds": null,
+            "refresh_seconds": null,
+            "mode": "off",
+            "extracted_inputs": 0,
+            "recorded_participant_commands": 4
+          }
+        },
+        "refactor": {
+          "elapsed_seconds": 229.666,
+          "execution_seconds": 228.608,
+          "model_seconds": 228.298,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "9dfe7456ab69bf6e73e181dbe1c71dd10dec52b673a15618bc395606680c0f91",
+          "patch_sha256": "04fe0b5561ee30f310bab889811763cdfd9dc32c72982f941c271c00112d9273",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ff5f00d211b43a30edf39c8459d64e83fee060b9",
+          "usage": [
+            {
+              "input_tokens": 571845,
+              "cached_input_tokens": 535168,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 7932,
+              "reasoning_output_tokens": 1408
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": null,
+            "preparation_seconds": 0.245,
+            "query_seconds": null,
+            "refresh_seconds": null,
+            "mode": "off",
+            "extracted_inputs": 0,
+            "recorded_participant_commands": 6
+          }
+        },
+        "followup": {
+          "elapsed_seconds": 114.328,
+          "execution_seconds": 112.911,
+          "model_seconds": 112.84,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "9dfe7456ab69bf6e73e181dbe1c71dd10dec52b673a15618bc395606680c0f91",
+          "after_sha256": "40bef6627f6a4a990c68340f2d193802aacd71a5469b77b2cc062eb6c74f5b10",
+          "patch_sha256": "24242a54fc1b982bbfa50210631345ee86308c930e26a76e44eccfa6fcc3c944",
+          "before_tree": "ff5f00d211b43a30edf39c8459d64e83fee060b9",
+          "after_tree": "59aa085755c1a53cf46b5f6894a99b2ccc3eb1a0",
+          "usage": [
+            {
+              "input_tokens": 184655,
+              "cached_input_tokens": 158464,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 3624,
+              "reasoning_output_tokens": 1418
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 137.7889,
+        "execution_seconds": null,
+        "model_seconds": 137.789,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 111147,
+            "cached_input_tokens": 91520,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5191,
+            "reasoning_output_tokens": 896
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 5,
+          "false_positives": 0,
+          "pending": 2
+        },
+        "ratings": {
+          "locality": "mixed",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "supported",
+          "explanation": "supported",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-05-B.json",
+        "refactor": "runs/block-05-B.json",
+        "followup": "runs/block-05-B.json",
+        "grading": "runs/block-05-B.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-06-C",
+      "condition": "C",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 250.998,
+          "execution_seconds": 250.755,
+          "model_seconds": 250.323,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 490866,
+              "cached_input_tokens": 453760,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 9793,
+              "reasoning_output_tokens": 753
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": 0.05410533401300199,
+            "preparation_seconds": 0.216,
+            "query_seconds": 0.067,
+            "refresh_seconds": null,
+            "mode": "build",
+            "extracted_inputs": 11,
+            "recorded_participant_commands": 11
+          }
+        },
+        "refactor": {
+          "elapsed_seconds": 283.104,
+          "execution_seconds": 282.061,
+          "model_seconds": 281.632,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "12baf8a26c46244d41be46731953bf80f3c5ad079fa530ec5f19b920806285d1",
+          "patch_sha256": "fdd2a6207f472cc744b1017d55db447940b70c6e629edb8c32a646c7d88591a2",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "e05486120135eefd343a7f305b896ca3b58aded3",
+          "usage": [
+            {
+              "input_tokens": 867105,
+              "cached_input_tokens": 824576,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 9816,
+              "reasoning_output_tokens": 2228
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": 0.055146750004496425,
+            "preparation_seconds": 0.291,
+            "query_seconds": 0.07,
+            "refresh_seconds": null,
+            "mode": "build",
+            "extracted_inputs": 11,
+            "recorded_participant_commands": 10
+          }
+        },
+        "followup": {
+          "elapsed_seconds": 70.024,
+          "execution_seconds": 69.065,
+          "model_seconds": 68.991,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "12baf8a26c46244d41be46731953bf80f3c5ad079fa530ec5f19b920806285d1",
+          "after_sha256": "d290c9cf75ad825e0ca91dfb71d23cd5160aa3b7a1555623425c18a15fe76a18",
+          "patch_sha256": "706b348354267057e2c87b419f429e3a8e6766c23875df08133bd56cc7bd8f8f",
+          "before_tree": "e05486120135eefd343a7f305b896ca3b58aded3",
+          "after_tree": "d8ec6bd2141a8a484637c04f0174c6adce93f7fc",
+          "usage": [
+            {
+              "input_tokens": 128700,
+              "cached_input_tokens": 118656,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2289,
+              "reasoning_output_tokens": 474
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 123.7718,
+        "execution_seconds": null,
+        "model_seconds": 123.771,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 83368,
+            "cached_input_tokens": 59392,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 4992,
+            "reasoning_output_tokens": 447
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 4,
+          "false_positives": 0,
+          "pending": 1
+        },
+        "ratings": {
+          "locality": "mixed",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "mixed",
+          "explanation": "mixed",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-06-C.json",
+        "refactor": "runs/block-06-C.json",
+        "followup": "runs/block-06-C.json",
+        "grading": "runs/block-06-C.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-06-B",
+      "condition": "B",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 181.63,
+          "execution_seconds": 181.413,
+          "model_seconds": 181.147,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 337722,
+              "cached_input_tokens": 269056,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 8034,
+              "reasoning_output_tokens": 547
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": null,
+            "preparation_seconds": 0.135,
+            "query_seconds": null,
+            "refresh_seconds": null,
+            "mode": "off",
+            "extracted_inputs": 0,
+            "recorded_participant_commands": 6
+          }
+        },
+        "refactor": {
+          "elapsed_seconds": 217.14,
+          "execution_seconds": 216.041,
+          "model_seconds": 215.81,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "d7547e9cf63eb4b396ea24b29c636783de6d322afd2911bea7441180cf9845f3",
+          "patch_sha256": "f93b0a272bca71dbc8c1af9ee5650093c2c77d9b205d9976e6d37a610b11a934",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "b6f6a0d2415004cb82f6c3a137a8f4c175a668f1",
+          "usage": [
+            {
+              "input_tokens": 589558,
+              "cached_input_tokens": 551040,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 8915,
+              "reasoning_output_tokens": 1127
+            }
+          ],
+          "graph": {
+            "cold_build_seconds": null,
+            "preparation_seconds": 0.165,
+            "query_seconds": null,
+            "refresh_seconds": null,
+            "mode": "off",
+            "extracted_inputs": 0,
+            "recorded_participant_commands": 5
+          }
+        },
+        "followup": {
+          "elapsed_seconds": 92.673,
+          "execution_seconds": 91.729,
+          "model_seconds": 91.655,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "d7547e9cf63eb4b396ea24b29c636783de6d322afd2911bea7441180cf9845f3",
+          "after_sha256": "260b222264903085d9d93cb61c7f695650ea7ea66872e15bc574e50ff97406a5",
+          "patch_sha256": "815556a472b5a08edaf8ecff94757514a235cba41a516ff64fe4fe5fbc3cfa7b",
+          "before_tree": "b6f6a0d2415004cb82f6c3a137a8f4c175a668f1",
+          "after_tree": "b049dc24ee4e8cb5219d23ac3e940a37ebac3669",
+          "usage": [
+            {
+              "input_tokens": 197404,
+              "cached_input_tokens": 173568,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 3526,
+              "reasoning_output_tokens": 1274
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 110.1389,
+        "execution_seconds": null,
+        "model_seconds": 110.139,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 115238,
+            "cached_input_tokens": 80512,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 4857,
+            "reasoning_output_tokens": 530
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 5,
+          "false_positives": 0,
+          "pending": 1
+        },
+        "ratings": {
+          "locality": "mixed",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "mixed",
+          "explanation": "mixed",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-06-B.json",
+        "refactor": "runs/block-06-B.json",
+        "followup": "runs/block-06-B.json",
+        "grading": "runs/block-06-B.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    },
+    {
+      "id": "block-06-A",
+      "condition": "A",
+      "phases": {
+        "review": {
+          "elapsed_seconds": 106.566,
+          "execution_seconds": 106.311,
+          "model_seconds": 106.197,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "usage": [
+            {
+              "input_tokens": 127123,
+              "cached_input_tokens": 112896,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 3912,
+              "reasoning_output_tokens": 652
+            }
+          ]
+        },
+        "refactor": {
+          "elapsed_seconds": 126.846,
+          "execution_seconds": 125.809,
+          "model_seconds": 125.781,
+          "cost_usd": null,
+          "budget_seconds": 600,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+          "after_sha256": "7abd9390568c0a06b7c61eafa1ad3a0f349059e0258d4019c23c65daf26794f4",
+          "patch_sha256": "a4bdac120e69b3ccfa95e5f2f7720595a1e1ff20263e936c8b71a1daef9f3b61",
+          "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+          "after_tree": "bebbce31e79fd26bd0a82d240f9d914ad24cab77",
+          "usage": [
+            {
+              "input_tokens": 211891,
+              "cached_input_tokens": 166144,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 5041,
+              "reasoning_output_tokens": 1380
+            }
+          ]
+        },
+        "followup": {
+          "elapsed_seconds": 120.416,
+          "execution_seconds": 119.357,
+          "model_seconds": 119.287,
+          "cost_usd": null,
+          "budget_seconds": 300,
+          "status": "captured",
+          "accepted": true,
+          "source_sha256": "7abd9390568c0a06b7c61eafa1ad3a0f349059e0258d4019c23c65daf26794f4",
+          "after_sha256": "e0810aa8b9bb78e29091bcdba79218e9e2f79e2188dd48aec43d9a6249dbd515",
+          "patch_sha256": "80f281556982e74ce7b095ed8f01f01bd297b6ddf643cf4626b699f809f03e35",
+          "before_tree": "bebbce31e79fd26bd0a82d240f9d914ad24cab77",
+          "after_tree": "2948e63ce763e8606c6c42b91b04afac8c286022",
+          "usage": [
+            {
+              "input_tokens": 250187,
+              "cached_input_tokens": 238848,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 2955,
+              "reasoning_output_tokens": 708
+            }
+          ]
+        }
+      },
+      "grading": {
+        "elapsed_seconds": 112.5672,
+        "execution_seconds": null,
+        "model_seconds": 112.567,
+        "cost_usd": null,
+        "budget_seconds": null,
+        "status": "captured",
+        "accepted": null,
+        "usage": [
+          {
+            "input_tokens": 84226,
+            "cached_input_tokens": 55168,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5126,
+            "reasoning_output_tokens": 441
+          }
+        ],
+        "review_counts": {
+          "matches": 2,
+          "misses": 0,
+          "novel": 5,
+          "false_positives": 0,
+          "pending": 2
+        },
+        "ratings": {
+          "locality": "mixed",
+          "concepts": "supported",
+          "state_dependencies": "mixed",
+          "verification": "mixed",
+          "explanation": "supported",
+          "report_usability": "mixed"
+        }
+      },
+      "artifacts": {
+        "review": "runs/block-06-A.json",
+        "refactor": "runs/block-06-A.json",
+        "followup": "runs/block-06-A.json",
+        "grading": "runs/block-06-A.json",
+        "refactor_patch_index": "raw-index.json"
+      },
+      "files_changed": {},
+      "file_counts": {
+        "review": {
+          "added": 0,
+          "removed": 0,
+          "changed": 0
+        },
+        "refactor": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        },
+        "followup": {
+          "added": 1,
+          "removed": 0,
+          "changed": 1
+        }
+      }
+    }
+  ],
+  "redactions": [
+    "Account identifiers, absolute paths, transcripts, free-form diagnostics, code, prompts, patches, and grader rationales remain in the private capture. The public index includes SHA-256 for each artifact. It hashes participant-controlled path names; verify them against UTF-8 relative paths."
+  ]
+}

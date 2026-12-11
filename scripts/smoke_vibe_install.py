@@ -50,7 +50,7 @@ def main():
     name = manifest["name"]
     with tempfile.TemporaryDirectory(prefix="bc-vibe-install-") as temp:
         area = Path(temp).resolve()
-        home, project = area / "профиль Vibe", area / "проект with spaces"
+        home, project = area / "Vibe profile ✓", area / "project ✓ with spaces"
         project.mkdir()
         vibe_home = home / ".vibe"
         plugin = vibe_home / "plugins" / name

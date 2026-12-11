@@ -1,0 +1,95 @@
+{
+  "eligible": [
+    "X",
+    "Y",
+    "Z"
+  ],
+  "materials_sha256": "d2eca6a31e49fd5b6d2cceb53d36355a354231472f9ada9344c45c0c6de74424",
+  "rubric_sha256": "4cf08b417acad87015cf3009062acc4ac726b8c0a0b737d24027a7391fd7fbe4",
+  "raw_response_sha256": "fb3aa578e2f2beac424adaa34395dd5933cb8fda95ad71a3a23b001b9981a91a",
+  "status": "captured",
+  "ranking": [
+    [
+      "X"
+    ],
+    [
+      "Z"
+    ],
+    [
+      "Y"
+    ]
+  ],
+  "assessments": {
+    "X": {
+      "reason": "The admission checks stay beside driver binding and release, and one helper keeps the admitted job's queue, document, and backup effects in execution order. The tests check the return values and ordered calls for refusals, unsuccessful prints, backup handling, and a driver exception. The refusal fixtures also protect short-circuiting by omitting toner entries that should never be read.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "success = self._run_print_job(printable_diagram, printer_driver, data, target_filename)",
+          "line": 34
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "calls.device.toner_levels = {}",
+          "line": 42
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "calls.device.toner_levels = {Toner.Black: 100, Toner.Cyan: 0}",
+          "line": 44
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert calls.mock_calls == expected + [call.driver.release_diagram()]",
+          "line": 100
+        }
+      ]
+    },
+    "Z": {
+      "reason": "The admitted-job helper gives queueing, printing, and backup a single readable sequence. The tests distinguish a refused document start from an unsuccessful print and verify the metadata passed to the queue even on those paths. The refusal cases use a complete toner map, so eager reads of later toner entries could leave the tested return value and call sequence unchanged.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "success = self._print_job(printable_diagram, data, printer_driver, target_filename)",
+          "line": 32
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "calls.device.toner_levels = {toner: 100 for toner in Toner}",
+          "line": 15
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "pytest.param(True, False, True, \"Short\", False, DOCUMENT_FINISH, id=\"print-failed\")",
+          "line": 61
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert metadata.filename == backup_source",
+          "line": 83
+        }
+      ]
+    },
+    "Y": {
+      "reason": "The named admission check gives a maintainer a clear place to edit the job-count rule and its refusal log. The document helper also groups the device's start, print, and end calls, while the caller shows how the result gates backup. The submitted patch relies on the inherited successful physical-print example, which leaves the refusal, failed-print, and exception sequences unprotected by its tests.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "if self._physical_printer.job_count < 0:",
+          "line": 49
+        },
+        {
+          "path": "physical_printer.py",
+          "quote": "success = self._print_document(printer_driver, is_summary)",
+          "line": 30
+        },
+        {
+          "path": "tests/test_diagram_printer.py",
+          "quote": "expected_output = [\"Added metadata to print queue\",",
+          "line": 58
+        }
+      ]
+    }
+  },
+  "rationale": "Retain X. Z is the closest alternative because both keep the admitted job's effects together and test the important device outcomes through do_print. Z checks the queued metadata on more paths. X has the edge for a maintenance change to toner admission. If a maintainer makes the checks eager, X's unavailable-printer case catches an attempted toner lookup and its empty-cyan case catches a lookup of a later color. Z's complete toner maps can let both changes pass. Y makes the admission rule and device calls easier to locate, but its submitted tests offer less protection for changes to their ordering. The inherited file-export spy gives all three the same coverage gap because it records the destination's truthiness and folds the spreadsheet exporter into the file exporter."
+}

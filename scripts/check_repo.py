@@ -143,10 +143,10 @@ def check_markdown_links(path: Path, errors: list[str]) -> None:
         try:
             resolved.relative_to(ROOT)
         except ValueError:
-            errors.append(f"{path.relative_to(ROOT)}: link escapes repository: {target}")
+            errors.append(f"{path.relative_to(ROOT).as_posix()}: link escapes repository: {target}")
             continue
         if not resolved.exists():
-            errors.append(f"{path.relative_to(ROOT)}: broken relative link: {target}")
+            errors.append(f"{path.relative_to(ROOT).as_posix()}: broken relative link: {target}")
 
 
 def validate_skills(errors: list[str]) -> None:
@@ -415,7 +415,7 @@ def validate_repository_docs(errors: list[str]) -> None:
                 errors.append(f"skills/{name}/LICENSE: expected a regular file identical to the root LICENSE")
 
     for path in ROOT.rglob("*.md"):
-        if ".git" not in path.parts:
+        if ".git" not in path.parts and not path.is_relative_to(ROOT / ".local-evals"):
             check_markdown_links(path, errors)
 
 

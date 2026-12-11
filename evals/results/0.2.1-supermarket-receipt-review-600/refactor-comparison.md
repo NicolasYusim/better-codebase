@@ -1,0 +1,32 @@
+# How the 18 runs refactored checkout
+
+With 600 seconds for review, all six runs in each condition produced a refactoring patch that passed the checkout and text-receipt checks. The clearest difference was where the offer rules ended up. A introduced a pricing module six times, B once and C kept every change to production code in `shopping_cart.py`. With the earlier 180-second review limit, only six A runs and one B run reached an accepted refactor. [Experiment conditions](../../experiments/supermarket-receipt/README.md) · [Earlier series](../0.2.1-supermarket-receipt/code-comparison.md)
+
+| What changed | A · ordinary workflow | B · skill | C · skill and graph available |
+| --- | ---: | ---: | ---: |
+| New production module | 6/6 | 1/6 | 0/6 |
+| New function builds the complete, labeled `Discount` | 6/6 | 5/6 | 4/6 |
+| New function returns the signed adjustment, cart chooses the label | 0/6 | 0/6 | 1/6 |
+| Cart keeps all four rules and extracts only bundle arithmetic | 0/6 | 1/6 | 1/6 |
+
+## The first block, selected before the runs
+
+**01-A** moved the most responsibility. Its pricing module walks the cart quantities, looks up prices for offered products and yields discounts. The cart appends each one to the supplied receipt. **01-B** kept traversal and price lookup in the cart. Its local evaluator constructs each discount and shares the group-price-plus-remainder calculation across all three bundle offers. **01-C** also kept the evaluator in the cart module, retaining the four existing rule branches and their arithmetic. All three preserved separate receipt lines for interleaved scans and added a checkout test for discount order. [A patch](outputs/patches/block-01-A-refactor.patch) · [B patch](outputs/patches/block-01-B-refactor.patch) · [C patch](outputs/patches/block-01-C-refactor.patch)
+
+## The other five blocks
+
+| Block | A | B | C |
+| --- | --- | --- | --- |
+| 02 | A shared helper prices and labels both fixed-price bundles. Its callers supply group counts and remainders. [Patch](outputs/patches/block-02-A-refactor.patch) | Local evaluator retains the four rules. A test supplies a custom cart to verify checkout still calls its offer hook. [Patch](outputs/patches/block-02-B-refactor.patch) | Local evaluator retains the four rules. A test makes the mapping key differ from `Offer.product` and verifies which product appears on the discount. [Patch](outputs/patches/block-02-C-refactor.patch) |
+| 03 | Separate `offer_evaluator.py` holds the four rules. Tests cover fractional bundle totals and product identity. [Patch](outputs/patches/block-03-A-refactor.patch) | Local evaluator retains the four rules. Tests cover bundle thresholds, multiple bundles and interleaved scans. [Patch](outputs/patches/block-03-B-refactor.patch) | Local evaluator retains the four rules. A direct test also verifies that the cart appends the adjustment and returns `None`. [Patch](outputs/patches/block-03-C-refactor.patch) |
+| 04 | All three bundle rules share a threshold check, remainder calculation and final discount construction in the pricing module. [Patch](outputs/patches/block-04-A-refactor.patch) | B's one separate pricing module moves all four branches into `_offer_pricing.discount_for`. [Patch](outputs/patches/block-04-B-refactor.patch) | Local evaluator retains the branches. A mixed-cart test checks line order, discounts and raw amounts on repeated checkout. [Patch](outputs/patches/block-04-C-refactor.patch) |
+| 05 | Separate evaluator uses integer `divmod` for the pair offer and the existing floating-point group counts for three and five. [Patch](outputs/patches/block-05-A-refactor.patch) | Local evaluator shares the bundle total across three rules and handles the pair's integer quotient separately. [Patch](outputs/patches/block-05-B-refactor.patch) | Extracts just the price of the leftover whole units. Rule selection, labels and discount construction stay in the cart method. [Patch](outputs/patches/block-05-C-refactor.patch) |
+| 06 | Separate evaluator shares the bundle total and retains the float conversion after pricing the pair offer. [Patch](outputs/patches/block-06-A-refactor.patch) | Extracts just the bundle total, including leftover units. The percentage test checks the unrounded adjustment. [Patch](outputs/patches/block-06-B-refactor.patch) | Local function returns an amount or `None`. The cart chooses the label and builds the discount. A test checks the sign of a zero adjustment. [Patch](outputs/patches/block-06-C-refactor.patch) |
+
+## What the boundaries preserve
+
+All 18 kept the ordered scan list, the quantity map used to price each product once, and the existing checkout and cart method signatures. No patch introduced persistent pricing state. Building a complete `Discount` in the evaluator keeps a rule's amount and its receipt wording together. In 06-C the amount can be calculated without a product or receipt object, while the cart must inspect the offer type again for the label. The two arithmetic-only changes leave the four offer rules inside the original cart method. [Original cart](../../cases/refactoring/supermarket-receipt/repo/shopping_cart.py) · [Original checkout](../../cases/refactoring/supermarket-receipt/repo/teller.py)
+
+The patches retain the integer pair count and the floor of a floating-point quotient for three- and five-item offers. This distinction matters for sufficiently large quantities. One fractional example is easier to see in the new tests. In 02-A, 3.5 units at 2.00 on a three-for-two offer still give a 7.00 receipt line, a −3.00 discount and a 4.00 total. The independent checks use an absolute tolerance of 1e-9 for raw currency and compare the text receipt exactly. [02-A test and implementation](outputs/patches/block-02-A-refactor.patch) · [Independent checks](../../experiments/supermarket-receipt/checks.py)
+
+One compatibility detail falls outside the exercised checkout API. The original cart module also exposed `Discount` and `SpecialOfferType` through imports. Of the seven patches that introduced a module, 01-A retained both names in `shopping_cart`. The other six removed those bindings. The supplied callers import `ShoppingCart` from that module, so the checkout checks can pass either way. [01-A imports](outputs/patches/block-01-A-refactor.patch) · [Example of removed imports](outputs/patches/block-04-B-refactor.patch) · [Fixture caller](../../cases/refactoring/supermarket-receipt/repo/texttest_fixture.py)

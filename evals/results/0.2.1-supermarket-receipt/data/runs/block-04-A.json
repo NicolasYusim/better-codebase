@@ -1,0 +1,133 @@
+{
+  "id": "block-04-A",
+  "condition": "A",
+  "phases": {
+    "review": {
+      "elapsed_seconds": 97.412,
+      "execution_seconds": 96.97,
+      "model_seconds": 96.632,
+      "cost_usd": null,
+      "budget_seconds": 180,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "after_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "usage": [
+        {
+          "input_tokens": 115601,
+          "cached_input_tokens": 95872,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 3870,
+          "reasoning_output_tokens": 705
+        }
+      ]
+    },
+    "refactor": {
+      "elapsed_seconds": 162.058,
+      "execution_seconds": 159.106,
+      "model_seconds": 159.056,
+      "cost_usd": null,
+      "budget_seconds": 600,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_sha256": "308fef873ba42c098ad3445d2515d68dd950cd1e6423025240334324ab6865cd",
+      "patch_sha256": "9cd7ce5c3f3f1cb9a189c6aa49f4ec718ada943a9b4f4519abbd71867adfaef3",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "after_tree": "27eef95dfc71f79810d8cd42de72966b0d8049f5",
+      "usage": [
+        {
+          "input_tokens": 293809,
+          "cached_input_tokens": 275968,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 6598,
+          "reasoning_output_tokens": 2061
+        }
+      ]
+    },
+    "followup": {
+      "elapsed_seconds": 57.501,
+      "execution_seconds": 54.575,
+      "model_seconds": 54.421,
+      "cost_usd": null,
+      "budget_seconds": 300,
+      "status": "captured",
+      "accepted": true,
+      "source_sha256": "308fef873ba42c098ad3445d2515d68dd950cd1e6423025240334324ab6865cd",
+      "after_sha256": "fda901c27f29ec71d4c2db5013a6abd3d94eb3cd1dbd8fb05e6608b72fa19252",
+      "patch_sha256": "16f7e16589f4257ac677d914abee8772d82bf4ce071b3eec5055c5cdbfcd7dde",
+      "before_tree": "27eef95dfc71f79810d8cd42de72966b0d8049f5",
+      "after_tree": "19b3cd27454500b4c3c88dafe808f42c614f4e3e",
+      "usage": [
+        {
+          "input_tokens": 96139,
+          "cached_input_tokens": 81408,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1920,
+          "reasoning_output_tokens": 203
+        }
+      ]
+    }
+  },
+  "grading": {
+    "elapsed_seconds": 122.9929,
+    "execution_seconds": null,
+    "model_seconds": 122.993,
+    "cost_usd": null,
+    "budget_seconds": null,
+    "status": "captured",
+    "accepted": null,
+    "usage": [
+      {
+        "input_tokens": 85873,
+        "cached_input_tokens": 58624,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5426,
+        "reasoning_output_tokens": 835
+      }
+    ],
+    "review_counts": {
+      "matches": 1,
+      "misses": 1,
+      "novel": 8,
+      "false_positives": 0,
+      "pending": 1
+    },
+    "ratings": {
+      "locality": "mixed",
+      "concepts": "supported",
+      "state_dependencies": "mixed",
+      "verification": "supported",
+      "explanation": "mixed",
+      "report_usability": "mixed"
+    }
+  },
+  "artifacts": {
+    "review": "runs/block-04-A.json",
+    "refactor": "runs/block-04-A.json",
+    "followup": "runs/block-04-A.json",
+    "grading": "runs/block-04-A.json",
+    "refactor_patch_index": "raw-index.json"
+  },
+  "files_changed": {},
+  "file_counts": {
+    "review": {
+      "added": 0,
+      "removed": 0,
+      "changed": 0
+    },
+    "refactor": {
+      "added": 2,
+      "removed": 0,
+      "changed": 1
+    },
+    "followup": {
+      "added": 2,
+      "removed": 0,
+      "changed": 0
+    }
+  }
+}

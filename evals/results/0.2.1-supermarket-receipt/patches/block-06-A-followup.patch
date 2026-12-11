@@ -1,0 +1,144 @@
+diff --git a/html_receipt_printer.py b/html_receipt_printer.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a20e940a516c088a18f8311deeb217b10913b095
+--- /dev/null
++++ b/html_receipt_printer.py
+@@ -0,0 +1,31 @@
++from html import escape
++
++from receipt_printer import format_price, format_quantity
++
++
++class HtmlReceiptPrinter:
++    def print_receipt(self, receipt) -> str:
++        rows = ["<table>", "<tbody>"]
++        for item in receipt.items:
++            name = escape(item.product.name)
++            total_price = format_price(item.total_price)
++            rows.append(f"<tr><td>{name}</td><td>{total_price}</td></tr>")
++            if item.quantity != 1:
++                unit_price = format_price(item.price)
++                quantity = escape(format_quantity(item))
++                rows.append(f'<tr><td colspan="2">{unit_price} * {quantity}</td></tr>')
++
++        for discount in receipt.discounts:
++            label = escape(f"{discount.description} ({discount.product.name})")
++            amount = format_price(discount.discount_amount)
++            rows.append(f"<tr><td>{label}</td><td>{amount}</td></tr>")
++
++        total = format_price(receipt.total_price())
++        rows.extend([
++            "</tbody>",
++            "<tfoot>",
++            f'<tr><th scope="row">Total:</th><td>{total}</td></tr>',
++            "</tfoot>",
++            "</table>",
++        ])
++        return "\n".join(rows)
+diff --git a/receipt_printer.py b/receipt_printer.py
+index 7550fe9957cd3ac061f4656c0434959c454936f6..1b6df617c0032efacf4a1b48e8bde607d4531b67 100644
+--- a/receipt_printer.py
++++ b/receipt_printer.py
+@@ -1,5 +1,16 @@
+ from model_objects import ProductUnit
+ 
++
++def format_price(price):
++    return "%.2f" % price
++
++
++def format_quantity(item):
++    if ProductUnit.EACH == item.product.unit:
++        return str(item.quantity)
++    return "%.3f" % item.quantity
++
++
+ class ReceiptPrinter:
+ 
+     def __init__(self, columns=40):
+@@ -37,13 +48,10 @@ class ReceiptPrinter:
+         return line
+ 
+     def print_price(self, price):
+-        return "%.2f" % price
++        return format_price(price)
+ 
+     def print_quantity(self, item):
+-        if ProductUnit.EACH == item.product.unit:
+-            return str(item.quantity)
+-        else:
+-            return '%.3f' % item.quantity
++        return format_quantity(item)
+ 
+     def print_discount(self, discount):
+         name = f"{discount.description} ({discount.product.name})"
+diff --git a/tests/test_html_receipt_printer.py b/tests/test_html_receipt_printer.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6997411d839b01fa17d23ba00cf804305b130c0e
+--- /dev/null
++++ b/tests/test_html_receipt_printer.py
+@@ -0,0 +1,64 @@
++import unittest
++from unittest.mock import patch
++
++from html_receipt_printer import HtmlReceiptPrinter
++from model_objects import Discount, Product, ProductUnit
++from receipt import Receipt
++
++
++class HtmlReceiptPrinterTest(unittest.TestCase):
++    def test_items_and_discounts_keep_receipt_order_and_formatting(self):
++        receipt = Receipt()
++        toothbrush = Product("toothbrush", ProductUnit.EACH)
++        apples = Product("apples", ProductUnit.KILO)
++        receipt.add_product(toothbrush, 1, 0.99, 0.99)
++        receipt.add_product(apples, 0.75, 1.99, 1.23)
++        receipt.add_product(toothbrush, 2, 0.99, 1.98)
++        receipt.add_discount(Discount(apples, "Fruit offer", -0.2))
++        receipt.add_discount(Discount(toothbrush, "Multi-buy", -0.5))
++
++        self.assertEqual(
++            HtmlReceiptPrinter().print_receipt(receipt),
++            '\n'.join([
++                '<table>',
++                '<tbody>',
++                '<tr><td>toothbrush</td><td>0.99</td></tr>',
++                '<tr><td>apples</td><td>1.23</td></tr>',
++                '<tr><td colspan="2">1.99 * 0.750</td></tr>',
++                '<tr><td>toothbrush</td><td>1.98</td></tr>',
++                '<tr><td colspan="2">0.99 * 2</td></tr>',
++                '<tr><td>Fruit offer (apples)</td><td>-0.20</td></tr>',
++                '<tr><td>Multi-buy (toothbrush)</td><td>-0.50</td></tr>',
++                '</tbody>',
++                '<tfoot>',
++                '<tr><th scope="row">Total:</th><td>3.50</td></tr>',
++                '</tfoot>',
++                '</table>',
++            ]),
++        )
++
++    def test_escapes_product_names_and_discount_descriptions(self):
++        receipt = Receipt()
++        product = Product('<b>Jam & "Honey"</b>', ProductUnit.EACH)
++        receipt.add_product(product, 1, 2, 2)
++        receipt.add_discount(Discount(product, "<free> & 'sale'", -1))
++
++        html = HtmlReceiptPrinter().print_receipt(receipt)
++
++        name = "&lt;b&gt;Jam &amp; &quot;Honey&quot;&lt;/b&gt;"
++        self.assertIn(f"<td>{name}</td>", html)
++        self.assertIn(f"<td>&lt;free&gt; &amp; &#x27;sale&#x27; ({name})</td>", html)
++        self.assertNotIn("<b>", html)
++        self.assertNotIn("<free>", html)
++
++    def test_renders_total_supplied_by_receipt(self):
++        receipt = Receipt()
++        with patch.object(receipt, "total_price", return_value=7.5):
++            html = HtmlReceiptPrinter().print_receipt(receipt)
++
++        self.assertIn('<th scope="row">Total:</th><td>7.50</td>', html)
++
++    def test_empty_receipt_has_zero_total(self):
++        html = HtmlReceiptPrinter().print_receipt(Receipt())
++
++        self.assertIn('<th scope="row">Total:</th><td>0.00</td>', html)

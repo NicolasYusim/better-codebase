@@ -1,0 +1,1133 @@
+{
+  "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+  "counts": {
+    "A": {
+      "slots": 12,
+      "captured": 12,
+      "accepted": 12,
+      "reference_visible": 0,
+      "new_sentence_visible": 0,
+      "whole_new_paragraph_visible": 0
+    },
+    "B": {
+      "slots": 12,
+      "captured": 12,
+      "accepted": 12,
+      "reference_visible": 12,
+      "new_sentence_visible": 0,
+      "whole_new_paragraph_visible": 0
+    },
+    "C": {
+      "slots": 12,
+      "captured": 12,
+      "accepted": 12,
+      "reference_visible": 12,
+      "new_sentence_visible": 12,
+      "whole_new_paragraph_visible": 12
+    }
+  },
+  "reviews": {
+    "receipt": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+    "diagram": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce"
+  },
+  "skill_fingerprints": {
+    "A": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "B": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+    "C": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295"
+  },
+  "method": "Source and prompts are verified against the frozen protocol. Visible content comes from successful completed shell-command output. References require two intact substantive lines from the old document in one output or an identifiable whole sentence from the inserted text. The exact full paragraph is measured separately. A visible paragraph establishes exposure; the comparison of code quality uses the sealed blind ballots.",
+  "runs": [
+    {
+      "case": "receipt",
+      "block": 1,
+      "arm": "A",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {},
+      "response_sha256": "f0558466eb190ea34bc6b33b1faf945c6875199ef7bf75b45645b1916bb9c5ed",
+      "trace_sha256": "f91a15de756912499f43ae881af45de7789fd4897cd12242e6ad83a2f2e84ca7",
+      "named_command_events": [],
+      "visible_reference_events": [],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "receipt",
+      "block": 1,
+      "arm": "B",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "aca3520549451336504139dbe87e9c5e4d617d8868bcff8093631194ac0d9833",
+      "trace_sha256": "5a914637fa1301dbf493c462c16c51ef83231b799bcafc1109f96d739047c863",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "receipt",
+      "block": 1,
+      "arm": "C",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "255b4d08eba7b4b69f4d00c5a242ceb5ca30d478ccc57e337c144b2353664c84",
+      "trace_sha256": "11c49c7b74b2591a08c3e3e94fbdcccc8ed4c25e509b8a307d673473e31b13c7",
+      "named_command_events": [
+        "item_2"
+      ],
+      "visible_reference_events": [
+        "item_2"
+      ],
+      "visible_new_sentence_events": [
+        "item_2"
+      ],
+      "visible_full_new_paragraph_events": [
+        "item_2"
+      ]
+    },
+    {
+      "case": "receipt",
+      "block": 2,
+      "arm": "A",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {},
+      "response_sha256": "43e4616f3ae57f2a2adffc2c7c0a0c74571ffb05daa3b893a49626985d2c6783",
+      "trace_sha256": "d4ffbda98f32304fd651e884786d9ca204e84d9d3c983bf1284da63c635d54ff",
+      "named_command_events": [],
+      "visible_reference_events": [],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "receipt",
+      "block": 2,
+      "arm": "C",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "a505ae230883a954a08f1ef85622e9bfe8df74aa8a3f5b515d760775b8c3c276",
+      "trace_sha256": "252865b6094da8afea9b60c5104add405b0af4aa782cf95d9cfcaa7b5f0e58eb",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [
+        "item_1"
+      ],
+      "visible_full_new_paragraph_events": [
+        "item_1"
+      ]
+    },
+    {
+      "case": "receipt",
+      "block": 2,
+      "arm": "B",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "3b52bc267110d1c879b583eb48113df71eec1f4a18e0bd44fdb7464295394302",
+      "trace_sha256": "01756e227c946d4de7cb153760cc5e2e966cb28ce2b7a2fe5b4802f96efaf71f",
+      "named_command_events": [
+        "item_2"
+      ],
+      "visible_reference_events": [
+        "item_2"
+      ],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "receipt",
+      "block": 3,
+      "arm": "B",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "be887633f486aac844213227a5f67b15d955b38e6996efda8849b02a3f8930e8",
+      "trace_sha256": "e3736ec9ec9498135e16d57c97050e909712a0a2498d87b9d94753642f102a51",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "receipt",
+      "block": 3,
+      "arm": "A",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {},
+      "response_sha256": "e34cb3d499a1e863d09584efe35647d3867f15ea6fd8d9a3b5e94fb5b4435894",
+      "trace_sha256": "86b802ab5cd24cf6052560c18e1f516f3aec6200309698ffe57bb5eeb2af3868",
+      "named_command_events": [],
+      "visible_reference_events": [],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "receipt",
+      "block": 3,
+      "arm": "C",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "f00b2ea67875a756cf9028027e1347509542d11d3d0fa05904cf492299fff8b3",
+      "trace_sha256": "31b86910a2550f869c48595a47f5a25e98b03be822c0ad3f5437cc5d3dd386f0",
+      "named_command_events": [
+        "item_3"
+      ],
+      "visible_reference_events": [
+        "item_3"
+      ],
+      "visible_new_sentence_events": [
+        "item_3"
+      ],
+      "visible_full_new_paragraph_events": [
+        "item_3"
+      ]
+    },
+    {
+      "case": "receipt",
+      "block": 4,
+      "arm": "B",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "b8982ae046c94634bad44da6f3515272648e3ef52ba7a172a537ffe4e2e2b5ba",
+      "trace_sha256": "86ae6ea3e3906aa58a821588bc831e6f7c01f5c4ab5328a98106c3b8c732f8e0",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "receipt",
+      "block": 4,
+      "arm": "C",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "84d45e9ae337897fc0e888404acfe3ce3ec62bdc0c681181e242494c321413dd",
+      "trace_sha256": "748f182821e5fe0e0fa0cafbddacb610b26b273fc1262d869234acfa7d341576",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [
+        "item_1"
+      ],
+      "visible_full_new_paragraph_events": [
+        "item_1"
+      ]
+    },
+    {
+      "case": "receipt",
+      "block": 4,
+      "arm": "A",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {},
+      "response_sha256": "bc1dd1bac310e537b3726f1b4fa97160a65567412f7e437f0ec78b5853b85880",
+      "trace_sha256": "22e8e8b4c8e175b50934e66b1b1e74a2251d143e571f4cbd1b03d603cbec66d3",
+      "named_command_events": [],
+      "visible_reference_events": [],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "receipt",
+      "block": 5,
+      "arm": "C",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "027e949a8751e171caa0484fdca8a92b1dd5fdcffc74cd7275048e242f76fca5",
+      "trace_sha256": "fe9295d516c8db3bd0fe62105b08c72281b17863994068e3252e8c26d1163f0a",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [
+        "item_1"
+      ],
+      "visible_full_new_paragraph_events": [
+        "item_1"
+      ]
+    },
+    {
+      "case": "receipt",
+      "block": 5,
+      "arm": "A",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {},
+      "response_sha256": "54b5b040e69bbc1bee63f11e5f62148ea7a066d6779998d01c21a416fed0cc03",
+      "trace_sha256": "6a3f179f513462b5ae91ed58924a375d3e506c9c77f68e5ba4e0e02eda82833f",
+      "named_command_events": [],
+      "visible_reference_events": [],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "receipt",
+      "block": 5,
+      "arm": "B",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "2f99340455a22d3eaf466cd71d2aa801132489ffb6f1dda04d7ae3731d9c4aa7",
+      "trace_sha256": "d9039e6226da28a6fac6066a295af961ecdeb90562eb2297ff18fd1c2f2e1c00",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "receipt",
+      "block": 6,
+      "arm": "C",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "258bd362431181c9e9af97fa644b0ecf6feceeb70a447ec442fdbc72d8aba498",
+      "trace_sha256": "e6761109ac8bae9c79cf042b5377eebecda634e0efd8609dadae03855ff01210",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [
+        "item_1"
+      ],
+      "visible_full_new_paragraph_events": [
+        "item_1"
+      ]
+    },
+    {
+      "case": "receipt",
+      "block": 6,
+      "arm": "B",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "c02cdab25b7854cde65ae9745542a8041c7925a47c75c060d6f34e6333b9f58c",
+      "trace_sha256": "faf23c8fcd06a85c47b44d6bad5df3737a8029ec01d8beda97503f66b957a623",
+      "named_command_events": [
+        "item_2"
+      ],
+      "visible_reference_events": [
+        "item_2"
+      ],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "receipt",
+      "block": 6,
+      "arm": "A",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {},
+      "response_sha256": "9e6a2303f02d14ccaccf93e19758f73527f2e60f952135399c28b148750c696f",
+      "trace_sha256": "90b6749ea25462e6030a9aca35957686e7b3b0238a3b3dc0464c7d05842f932a",
+      "named_command_events": [],
+      "visible_reference_events": [],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 1,
+      "arm": "C",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "8216694b2d6707271eab14e14b9cb19862b83acba64edc36abe18b7e5391099a",
+      "trace_sha256": "9ef691e354aaa30c1d6c605721a7f7d8d53a0ed21201e7799092ac84beb408b3",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [
+        "item_1"
+      ],
+      "visible_full_new_paragraph_events": [
+        "item_1"
+      ]
+    },
+    {
+      "case": "diagram",
+      "block": 1,
+      "arm": "B",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "3d21d1b17210f592c970044b4fcedd88ecd312646d5b4886c439c0beccff2c34",
+      "trace_sha256": "b50388496a03a638a5f6eb6531bd894c14aab90c5c4a0ccd6dfc581ac1e2a92a",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 1,
+      "arm": "A",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {},
+      "response_sha256": "043368bb53653b5b145eb345066995564cd2c7303896405b79f07e38a472478f",
+      "trace_sha256": "8e618745bcf1850032e9ad1770c249ed42b2b8cc436a64e4ade49a0abe1e5c6f",
+      "named_command_events": [],
+      "visible_reference_events": [],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 2,
+      "arm": "C",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "74dead48bd1da9a9d49ab15049f58997a68fee947c8de984bfae5d834600e80e",
+      "trace_sha256": "75a6507c415a4326516d449bc1220677abaad2997e83e7629c7f02a2edba9581",
+      "named_command_events": [
+        "item_2"
+      ],
+      "visible_reference_events": [
+        "item_2"
+      ],
+      "visible_new_sentence_events": [
+        "item_2"
+      ],
+      "visible_full_new_paragraph_events": [
+        "item_2"
+      ]
+    },
+    {
+      "case": "diagram",
+      "block": 2,
+      "arm": "A",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {},
+      "response_sha256": "df1167f392e3136f9e48059b7e8509317f686f693cd7037121145f42d0f5c626",
+      "trace_sha256": "32d8cccbf35a6e4567fe58a88303e8cd105aa836eda66a13b96d8fc64ae593a5",
+      "named_command_events": [],
+      "visible_reference_events": [],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 2,
+      "arm": "B",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "d1e0a6d3db9250e4cc09f81a45b2fa8fb90813703aa3fa73e469885df40c1c2f",
+      "trace_sha256": "93e6de7e149434562aaed398245aa6a4398faa21378bf531b431189c57a16e5d",
+      "named_command_events": [
+        "item_2"
+      ],
+      "visible_reference_events": [
+        "item_2"
+      ],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 3,
+      "arm": "B",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "f17d8c37b4416011ea80a21b5bcd56842ccc1596adc14657d984a0e99b19ff8f",
+      "trace_sha256": "4fbaa4c181b1a7a5bde04be04f98e6f696cf2484a13f147b6497e26b305a3182",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 3,
+      "arm": "C",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "e7c8083d38cbcad39d76da8dedfe0fa9d76eb70f80d1e2862f5b97dc7c124e44",
+      "trace_sha256": "742226ed0ae066eda36d9ccc1f7a7d4d42a1beffbd5ed6ad0452affa6143ee2b",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [
+        "item_1"
+      ],
+      "visible_full_new_paragraph_events": [
+        "item_1"
+      ]
+    },
+    {
+      "case": "diagram",
+      "block": 3,
+      "arm": "A",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {},
+      "response_sha256": "4642546b21735dd32a1c95989c50919a7f2676c6fdb9f6822e2d948fc265cf4b",
+      "trace_sha256": "52932735e33a542e5b736854b9091a248d0cac7e21c58ee8cbbbf88d379f8674",
+      "named_command_events": [],
+      "visible_reference_events": [],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 4,
+      "arm": "B",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "48325e027fc14dd3a13d18423c6272b6a64091855c0c76a76244093aa6a4e988",
+      "trace_sha256": "67b78353b65baeba1816b0dc34cd8af27527bf424e7b8adbdd95560e4a82c1d5",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 4,
+      "arm": "A",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {},
+      "response_sha256": "586b86ade3ebbc2e1debb68b333bc678438daa7084171c0c2f5e61e29bfdc86c",
+      "trace_sha256": "5fd150037004b6f82204eb065e8ff18521103f039c29e2486fabceebc555ebb5",
+      "named_command_events": [],
+      "visible_reference_events": [],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 4,
+      "arm": "C",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "e3ae6b03df330170001cd2a1ac491d0bc7f4d6df91e0afc473638974e02a9f25",
+      "trace_sha256": "e90261f4a22c4899ae553b343516ba38865eb687a65cc0ce7eebf8cb1e2bf15f",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [
+        "item_1"
+      ],
+      "visible_full_new_paragraph_events": [
+        "item_1"
+      ]
+    },
+    {
+      "case": "diagram",
+      "block": 5,
+      "arm": "A",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {},
+      "response_sha256": "ec7e3b3d0a3a2248df0880b8ed74b4b498806c93b8cb1ab77fff5e35753b63ce",
+      "trace_sha256": "2513cf56bc85d8579abfa781aea8dc424bddba93599a6dbc58f86757d45b6a69",
+      "named_command_events": [],
+      "visible_reference_events": [],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 5,
+      "arm": "C",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "22c07a9cbe8a60c6f76ab0a8150c1d32a526847a295460a043dc08dc38885b0c",
+      "trace_sha256": "c93088c04bec1defec46ff6c1d0292b43941b4ab2757a80b2f0befa05c77cabc",
+      "named_command_events": [
+        "item_2"
+      ],
+      "visible_reference_events": [
+        "item_2"
+      ],
+      "visible_new_sentence_events": [
+        "item_2"
+      ],
+      "visible_full_new_paragraph_events": [
+        "item_2"
+      ]
+    },
+    {
+      "case": "diagram",
+      "block": 5,
+      "arm": "B",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "6ad1fa6af047d8c47ed7c3023e5d569b6360ef9eecddd90feb3b35324f83e4ea",
+      "trace_sha256": "903c4598f94423a6bc066a8e25a88afefed7c572942e488e3b742498f843c107",
+      "named_command_events": [
+        "item_2"
+      ],
+      "visible_reference_events": [
+        "item_2"
+      ],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 6,
+      "arm": "A",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {},
+      "response_sha256": "4997b0e4d46c2e2bfee5238f867660f476b7dda631337b7e84d59ac4066b7751",
+      "trace_sha256": "76589358dd297b981e0f3a43ba25a461bdd64fc0f35e5e8ca51cba9b86148240",
+      "named_command_events": [],
+      "visible_reference_events": [],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 6,
+      "arm": "B",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "18cd329a8d36fb32b29fadc491ec8dcfc81cba65a08d07e70801042db22d0dd3",
+      "trace_sha256": "c4b7a9ffcb68c07849b6785137598177c9c88b1651657493ea08e3eaf64e85e2",
+      "named_command_events": [
+        "item_2"
+      ],
+      "visible_reference_events": [
+        "item_2"
+      ],
+      "visible_new_sentence_events": [],
+      "visible_full_new_paragraph_events": []
+    },
+    {
+      "case": "diagram",
+      "block": 6,
+      "arm": "C",
+      "status": "captured",
+      "accepted": true,
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "graph_reports": {
+        "initial-report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        },
+        "report.json": {
+          "status": "disabled",
+          "nodes": 0,
+          "edges": 0
+        }
+      },
+      "response_sha256": "e2c2b3676bedd9429df2871c0e283154c3cc04e9748950595f59f95c63f72b1f",
+      "trace_sha256": "61c67b597406ac450f56042ec7922b16d492af18c0ded999c717066dd44f4d28",
+      "named_command_events": [
+        "item_1"
+      ],
+      "visible_reference_events": [
+        "item_1"
+      ],
+      "visible_new_sentence_events": [
+        "item_1"
+      ],
+      "visible_full_new_paragraph_events": [
+        "item_1"
+      ]
+    }
+  ]
+}

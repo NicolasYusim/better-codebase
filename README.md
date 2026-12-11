@@ -4,7 +4,7 @@ Better Codebase works with Codex, Claude Code, Mistral Vibe and Google Antigravi
 
 A review is read-only by default. If the evidence supports leaving the code alone, `No change` is a valid recommendation.
 
-[Install](#install) · [Run a review](#use) · [Evaluation cases](#reproducible-evals)
+[Install](#install) · [Run a review](#use) · [Refactoring experiment](#refactoring-experiment) · [Evaluation cases](#reproducible-evals)
 
 <a id="the-10-second-difference"></a>
 
@@ -163,6 +163,28 @@ To compare the skill with an ordinary review, give each fresh session only the c
 
 Run `python3 evals/harness.py fixtures` for the four quick fixture baselines. The harness records raw host responses or startup failures and supports independent scoring. The repository also includes targeted regression cases. No completed live comparison accompanies 0.2.0. [Evaluation protocol](evals/README.md) · [Verified tools and platforms](evals/results/0.2.0-compatibility.md)
 
+### Refactoring experiment
+
+Better Codebase 0.2.1 asks one extra question before handing back a refactor. If a maintainer had to change the same rule tomorrow, what would they edit in the old code and in the new? In one Supermarket Receipt patch, the revised skill put the eligibility check, price of leftover items and receipt label for a five-item offer in the same branch. Previously, understanding that offer required following two separate checks for its type. [Compare the previous patch](evals/results/refactor-diff-check/data/patches/receipt/block-03-B.patch) · [See the revised patch](evals/results/refactor-diff-check/data/patches/receipt/block-03-C.patch)
+
+We ran six blocks on each of two Python exercises, Supermarket Receipt and DiagramPrinter. In each block, ordinary Sol, Sol with the previous skill and Sol with the revised skill worked from the same code and written review, in fresh sessions with ten minutes each. The graph was off. All 36 refactors passed independent behavior checks. A model judge ranked each block’s anonymous patches, including their tests. The revised skill placed above ordinary Sol in **7 of 11 scored pairs** and above the previous skill in **6 of 11**. One of the 12 planned primary ballots was unavailable. Ordinary Sol and the revised skill each placed first in four blocks. [Full results and patches](evals/results/refactor-diff-check/README.md) · [Design and judging criteria](evals/experiments/refactor-diff-check/design.md)
+
+Three blinded model reviewers later compared just the production code from the two skill versions. Across 12 pairs they preferred the revised code in **5**, the previous code in **2**, and called **5** ties. The five-item offer above was a unanimous choice. These were repeated runs on two exercises. How much easier the next real feature would be to implement remains an open question. [Votes and code examples](evals/results/refactor-diff-check/production-review.md)
+
+### 0.2.1 verification and Supermarket Receipt
+
+Diff impact now exposes query limits in rendered reports and exports. Diff Diet preflights changes to ignore visibility and stops its timed-out checks and their descendants. The Python analyzer distinguishes explicit package bindings from qualified module paths. Eval grades verify every captured file, and live Codex reviews require a completed turn and matching final answer.
+
+The Supermarket Receipt study compares ordinary review, Better Codebase with graph off, and the same workflow with a local graph. It follows each review into refactoring and gates a fresh HTML receipt task on independent behavior checks. At the frozen 180-second review deadline, all six ordinary trajectories, one of six graph-off trajectories and zero of six graph-enabled trajectories passed both the refactor and HTML gates. All seven admitted HTML follow-ups passed. The common starting point includes a verified fix for incomplete groups of two. [Study protocol and commands](evals/experiments/supermarket-receipt/README.md) · [Results and limitations](evals/results/0.2.1-supermarket-receipt/README.md)
+
+A separately frozen series gave all three conditions 600 seconds for review. All 18 refactors and all 18 HTML follow-ups passed. In a post-study comparison of the code and tests, Codex preferred ordinary Sol in three refactoring blocks, Better Codebase with the graph off in two, and Better Codebase with the graph on in one close decision. Both graph-off selections put the rule for pricing leftover units in one place for all three bundle offers. Across six repetitions on this kata, no workflow showed a consistent maintainability advantage. [Six block decisions and exact patches](evals/results/0.2.1-supermarket-receipt-review-600/README.md#patch-selections-by-block)
+
+Each HTML follow-up ran in a fresh session with the same prompt. All 18 HTML patches also applied directly to the original prepared kata, passed acceptance and reproduced their sample receipts byte for byte. The original `Receipt` interface already supplied everything the HTML task needed. [Ten-minute study](evals/results/0.2.1-supermarket-receipt-review-600/README.md) · [Gallery of 18 receipts](evals/results/0.2.1-supermarket-receipt-review-600/outputs/index.html)
+
+### DiagramPrinter on Better Codebase 0.2.1
+
+The same ten-minute review protocol ran on Emily Bache’s Python DiagramPrinter kata. Seventeen of 18 trajectories passed both implementation stages. In six within-block comparisons, ordinary Sol supplied the preferred refactor four times and Better Codebase with the graph enabled twice. One graph-off review timed out. Every accepted refactor changed physical printing, and every HTML print-preview patch passed when applied directly to the original kata. Two refactors added public routing tests that remained useful during the HTML change. [Results and exact patches](evals/results/0.2.1-diagram-printer/README.md) · [Preview gallery](evals/results/0.2.1-diagram-printer/outputs/index.html)
+
 ## Development
 
 The skills use the tools available to the host agent. Repository validation uses PyYAML 6 or the system Ruby Psych parser. The installed runtime uses Python 3.10+ and Git. To check a change to this collection, run these commands from its root.
@@ -172,4 +194,4 @@ python3 scripts/check_repo.py
 python3 -m unittest discover -s tests -v
 ```
 
-The validator checks the skill definitions and their links, the plugin metadata and the evaluation fixtures. For changes to a review rule, the contribution guide identifies which specialist owns it. [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+The validator checks the skill definitions and their links, the plugin metadata and the evaluation fixtures. For changes to a review rule, the contribution guide identifies which specialist owns it. [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE) · [Third-party notices for the evaluation code](THIRD_PARTY_NOTICES.md)

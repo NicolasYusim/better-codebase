@@ -259,6 +259,8 @@ h2 { font-size: 1rem; font-weight: 600; line-height: 1.35; letter-spacing: -.015
 .check-status[data-status="blocked"]::before { background: var(--graph-changed); }
 .view-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .55rem 1rem; padding: 1.25rem var(--panel-space) 1.15rem; }
 .view-intro { min-width: 0; }
+body:not([data-view="impact"]) #impactNotes { display: none; }
+#impactNotes { padding-inline-start: 1.25rem; margin-block: .5rem 0; overflow-wrap: anywhere; }
 .view-heading h2 { font-size: clamp(1.35rem, 1.65vw, 1.85rem); line-height: 1.2; letter-spacing: -.028em; overflow-wrap: anywhere; }
 #caption { margin-top: .24rem; color: var(--muted); font-size: .84rem; }
 .search-block { position: relative; margin-inline: var(--panel-space); }

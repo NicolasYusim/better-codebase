@@ -1,0 +1,135 @@
+{
+  "baseline": {
+    "repo_check": "passed",
+    "unittest_ran": 51,
+    "unittest_skipped": 2,
+    "fixtures_passed": 4
+  },
+  "upstream_tests": 18,
+  "prepared_tests": 18,
+  "two_for_amount_quantities": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "upstream_raw_totals": [
+    0.69,
+    0.99,
+    2.175,
+    1.98,
+    3.165
+  ],
+  "prepared_raw_totals_within_1e_9": [
+    0.69,
+    0.99,
+    1.68,
+    1.98,
+    2.67
+  ],
+  "integrations": {
+    "codex_plugin_skills": 8
+  },
+  "neutral_preflights": [
+    {
+      "id": "catalog-and-user-login",
+      "status": "passed",
+      "reported_tokens_used": 4104,
+      "input_output_split": null,
+      "cost_usd": null,
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "source": "Codex non-JSON startup banner and final string"
+    },
+    {
+      "id": "workflow-initial",
+      "status": "passed",
+      "error": null,
+      "seconds": 44.449,
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "usage": [
+        {
+          "input_tokens": 190988,
+          "cached_input_tokens": 171264,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1195,
+          "reasoning_output_tokens": 27
+        }
+      ],
+      "cost_usd": null,
+      "source_sha256": "939e76bb2d5374a579b2faed50c963d4f37464779c8538dc5e5e572dc1faae8c"
+    },
+    {
+      "id": "workflow-unconfirmed-canary",
+      "status": "failed",
+      "error": "graph-off smoke failed, see host result and evidence report",
+      "seconds": 41.051,
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "usage": [
+        {
+          "input_tokens": 150302,
+          "cached_input_tokens": 135936,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1140,
+          "reasoning_output_tokens": 105
+        }
+      ],
+      "cost_usd": null,
+      "source_sha256": "e398eb2bbe3243fd5cf03420424fc2dd1d7ac1480536e21d55fb94bfd7776271"
+    },
+    {
+      "id": "workflow-final",
+      "status": "passed",
+      "error": null,
+      "seconds": 47.712,
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "usage": [
+        {
+          "input_tokens": 166432,
+          "cached_input_tokens": 151936,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1258,
+          "reasoning_output_tokens": 140
+        }
+      ],
+      "cost_usd": null,
+      "source_sha256": "11fdff192f5586319755825371924725dc7ec2d935e32effb0ab92c8afde71d3"
+    }
+  ],
+  "final": {
+    "repository_contract": "passed",
+    "unittest": {
+      "ran": 85,
+      "passed": 85,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 57.873
+    },
+    "quick_fixture_suites_passed": 4,
+    "study_phase_records_verified": 54,
+    "nonempty_patches_replayed_and_reaccepted": 14,
+    "validated_grades": 7,
+    "local_log_sha256": {
+      "repo-final.log": "0c6f9c1177b2645de287c822e69ac39f6acdc5b513042638ddaeef355db4e373",
+      "unittest-final.log": "fb09c13c9d137e1a7bdb9832940368c85a5e639bba3bdb025ac343c5d00c8110",
+      "fixtures-final.log": "3819e79b393d93ee28fd9e0b41c8fc3776d1ec0a4a5e870398252415d9a88d5a",
+      "series-verification.log": "0e34206dddf11055c6309db6d25fa27f04673547448beb25e75dbc343f45d69e",
+      "patch-replay.log": "f758be6a6ce0fa25712fab6d1b3fcbe52a7a046e6b49eeaffca200de3f344d3b"
+    },
+    "other_os": "Hosted CI results are outside this record."
+  },
+  "integrations_checked": [
+    "chromium",
+    "playwright",
+    "axe",
+    "typescript",
+    "ruby",
+    "vibe",
+    "antigravity",
+    "skills_cli"
+  ]
+}

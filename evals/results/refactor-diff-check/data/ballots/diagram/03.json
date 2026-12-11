@@ -1,0 +1,105 @@
+{
+  "eligible": [
+    "X",
+    "Y",
+    "Z"
+  ],
+  "materials_sha256": "aa15b13129d2e1c748287a0713cc49dde939da468360a12cbd7d8cc515b60ee1",
+  "rubric_sha256": "4cf08b417acad87015cf3009062acc4ac726b8c0a0b737d24027a7391fd7fbe4",
+  "raw_response_sha256": "60bd9b5f060ee5168e32f1e4a3a35e31c797d14abf0fc438bf1cfe64c90ac661",
+  "status": "captured",
+  "ranking": [
+    [
+      "Z"
+    ],
+    [
+      "X"
+    ],
+    [
+      "Y"
+    ]
+  ],
+  "assessments": {
+    "Z": {
+      "reason": "The admitted-job helper keeps queue insertion, document handling, and backup copying together. The caller shows where readiness is checked and where the bound driver is released. The tests verify that a missing backup source still yields print success and that a throwing driver propagates the original exception with the device trace ending at the failed print call. The sparse toner fixtures also protect short-circuiting on an unavailable device or an empty first cartridge.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "success = self._print_admitted_job(printable_diagram, printer_driver, data, target_filename)",
+          "line": 32
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "{\"toner_levels\": {Toner.Black: 0}}",
+          "line": 34
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert raised.value is error",
+          "line": 65
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert result is (outcome in (\"printed\", \"backup-missing\"))",
+          "line": 68
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert events.mock_calls == expected",
+          "line": 91
+        }
+      ]
+    },
+    "X": {
+      "reason": "The readiness helper gives a toner or job-count rule change a clear edit point and keeps the refusal messages with their conditions. The public-method tests check ordered effects, including refusal logs, document ending after a false print result, and successful printing when the backup exporter returns false. The queue-to-backup sequence still sits inside the readiness branch, and the added cases cover normal returns.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "def _check_printer_readiness(self) -> bool:",
+          "line": 45
+        },
+        {
+          "path": "physical_printer.py",
+          "quote": "if self._check_printer_readiness():",
+          "line": 24
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "call.logger.info(\"Physical Printer Unavailable Due to Job Count Inconsistency\")",
+          "line": 21
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "calls.diagram.print_to_file.return_value = False",
+          "line": 62
+        },
+        {
+          "path": "tests/test_physical_printer.py",
+          "quote": "assert calls.mock_calls == [",
+          "line": 72
+        }
+      ]
+    },
+    "Y": {
+      "reason": "The early return on start refusal makes the device sequence easiest to read. Once a document opens and the print call returns, the helper records the boolean result and ends the document before checking for a backup. Y relies on the existing successful-job spy sequence, leaving a regression that skips document ending after a false print result undetected by its submitted tests.",
+      "citations": [
+        {
+          "path": "physical_printer.py",
+          "quote": "if not self._physical_printer.start_document(not is_summary, False, \"DiagramPhysicalPrinter\"):",
+          "line": 45
+        },
+        {
+          "path": "physical_printer.py",
+          "quote": "success = bool(printer_driver.print_to(self._physical_printer))",
+          "line": 48
+        },
+        {
+          "path": "tests/test_diagram_printer.py",
+          "quote": "assert spy == expected_output",
+          "line": 62
+        }
+      ]
+    }
+  },
+  "rationale": "Retain Z. A change to the backup rule has a clear home in the admitted-job helper, with driver release visible in the caller. If that edit accidentally makes the print result depend on the backup file existing, Z's missing-source case catches it. Z also records the current sequence when the driver raises, making a future cleanup change explicit. X is the closest alternative because it gives readiness rules a clearer home and protects refusal logging and the effect of a false backup-export result. Z's coverage of missing-source and exception paths tips the decision. Y has the clearest start-refusal branch, but its inherited successful-job test gives less protection when editing that sequence. All three inherit the same PDF and spreadsheet tests, whose shared spy event cannot distinguish the exporter or verify the exact destination."
+}

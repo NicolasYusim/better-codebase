@@ -1,0 +1,128 @@
+diff --git a/diagram_printer.py b/diagram_printer.py
+index c2b6d189bc383b59c78fd02ee16175a629f440d4..ed7c48f27f57e389849a79f4a5ce9cfdcb05e876 100644
+--- a/diagram_printer.py
++++ b/diagram_printer.py
+@@ -1,5 +1,6 @@
+ import os
+ import logging
++from html import escape
+ 
+ from documents import DiagramSummary, FlowchartDiagram, PrintableDiagram
+ from physical_printer import DiagramPhysicalPrinter
+@@ -34,15 +35,13 @@ class DiagramPrinter:
+ 
+     def _print_diagram(self, printable_diagram: PrintableDiagram, folder, filename):
+         info = printable_diagram.get_diagram_metadata()
+-        target_filename = self._get_target_filename(folder, filename)
++        route, target_filename = self._resolve_print_target(info, folder, filename)
+ 
+-        if info.file_type == self.PDF:
++        if route == "PDF":
+             self._logger.info(f"Printing PDF to file {target_filename}")
+             return printable_diagram.print_to_file(info.full_filename, target_filename)
+ 
+-        if info.file_type == self.SPREADSHEET:
+-            if not target_filename.endswith(".xls"):
+-                target_filename += ".xls"
++        if route == "Spreadsheet":
+             self._logger.info(f"Printing Excel to file {target_filename}")
+             return printable_diagram.print_to_spreadsheet_file(info.full_filename, target_filename)
+ 
+@@ -50,6 +49,30 @@ class DiagramPrinter:
+         diagram_physical_printer = DiagramPhysicalPrinter()
+         return diagram_physical_printer.do_print(printable_diagram, info, target_filename)
+ 
++    def preview_print_job(self, printable_diagram, folder=None, filename=None) -> str:
++        if printable_diagram is None:
++            return ""
++
++        info = printable_diagram.get_diagram_metadata()
++        route, target_filename = self._resolve_print_target(info, folder, filename)
++        return (
++            "<dl>"
++            f"<dt>Route</dt><dd>{route}</dd>"
++            f"<dt>Source</dt><dd>{escape(info.full_filename)}</dd>"
++            f"<dt>Target</dt><dd>{escape(target_filename)}</dd>"
++            "</dl>"
++        )
++
++    def _resolve_print_target(self, info, folder, filename):
++        target_filename = self._get_target_filename(folder, filename)
++        if info.file_type == self.PDF:
++            return "PDF", target_filename
++        if info.file_type == self.SPREADSHEET:
++            if not target_filename.endswith(".xls"):
++                target_filename += ".xls"
++            return "Spreadsheet", target_filename
++        return "Physical", target_filename
++
+     def print_report(self, diagram: FlowchartDiagram, report_template: str, folder: str,
+                      filename: str, summarize: bool) -> bool:
+         if diagram is None:
+diff --git a/tests/test_print_job_preview.py b/tests/test_print_job_preview.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b866917adfee02009e377badfea30a1bc2accfe9
+--- /dev/null
++++ b/tests/test_print_job_preview.py
+@@ -0,0 +1,61 @@
++import os
++from html import escape
++from types import SimpleNamespace
++from unittest.mock import Mock, call
++
++import pytest
++
++from diagram_printer import DiagramPrinter
++
++
++def test_empty_print_job_has_no_preview():
++    assert DiagramPrinter().preview_print_job(None) == ""
++
++
++@pytest.mark.parametrize(
++    "file_type, folder, filename, route, target_name",
++    [
++        ("PDF", None, None, "PDF", "tempfile.tmp"),
++        ("Spreadsheet", None, None, "Spreadsheet", "tempfile.tmp.xls"),
++        ("Spreadsheet", "exports", "output.xls", "Spreadsheet", "output.xls"),
++        ("Spreadsheet", "exports", "output.XLS", "Spreadsheet", "output.XLS.xls"),
++        ("pdf", "exports", "output", "Physical", "output"),
++    ],
++)
++def test_preview_uses_the_print_route_and_target(
++    monkeypatch, file_type, folder, filename, route, target_name
++):
++    info = SimpleNamespace(file_type=file_type, full_filename="source", file_available=False)
++    diagram = Mock()
++    diagram.get_diagram_metadata.return_value = info
++    physical_printer = Mock()
++    monkeypatch.setattr("diagram_printer.DiagramPhysicalPrinter", physical_printer)
++    printer = DiagramPrinter()
++    target = os.path.join(folder or os.path.expanduser("~"), target_name)
++
++    assert printer.preview_print_job(diagram, folder, filename) == (
++        f"<dl><dt>Route</dt><dd>{route}</dd>"
++        "<dt>Source</dt><dd>source</dd>"
++        f"<dt>Target</dt><dd>{escape(target)}</dd></dl>"
++    )
++    assert diagram.mock_calls == [call.get_diagram_metadata()]
++    physical_printer.assert_not_called()
++
++    printer._print_diagram(diagram, folder, filename)
++
++    if route == "PDF":
++        diagram.print_to_file.assert_called_once_with(info.full_filename, target)
++    elif route == "Spreadsheet":
++        diagram.print_to_spreadsheet_file.assert_called_once_with(info.full_filename, target)
++    else:
++        physical_printer.return_value.do_print.assert_called_once_with(diagram, info, target)
++
++
++def test_preview_escapes_source_and_target():
++    info = SimpleNamespace(file_type="PDF", full_filename='<source>&"\'')
++    diagram = SimpleNamespace(get_diagram_metadata=lambda: info)
++
++    preview = DiagramPrinter().preview_print_job(diagram, "<folder>&", '"target\'.pdf')
++
++    assert "<dd>&lt;source&gt;&amp;&quot;&#x27;</dd>" in preview
++    assert f"<dd>&lt;folder&gt;&amp;{os.sep}&quot;target&#x27;.pdf</dd>" in preview

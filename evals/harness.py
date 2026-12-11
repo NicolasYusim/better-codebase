@@ -17,6 +17,7 @@ import time
 
 import host_antigravity
 import host_vibe
+from inventory import IGNORE, file_map, fingerprint
 from scoring import ballot, score, compare
 
 HERE = Path(__file__).resolve().parent
@@ -30,29 +31,10 @@ FAST = {
     "testing/session-expiry": [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
 }
 CONDITIONS = ("ordinary", "skill", "skill-graph", "native")
-IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store", ".git")
 
 
 def write_json(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
-
-
-def file_map(directory):
-    entries = {}
-    for parent, dirs, names in os.walk(directory):
-        parent = Path(parent)
-        dirs[:] = sorted(set(dirs) - set(IGNORE(parent, dirs)))
-        for name in [*dirs, *sorted(set(names) - set(IGNORE(parent, names)))]:
-            path = parent / name
-            if path.is_symlink():
-                raise ValueError(f"symlink in evaluation inputs: {path.name}")
-            if path.is_file():
-                entries[path.relative_to(directory).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
-    return entries
-
-
-def fingerprint(entries):
-    return hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()
 
 
 def run_cmd(argv, directory, **opts):
@@ -128,10 +110,16 @@ def apply_patch(work, patch):
         run_cmd(["git", "apply", "--binary", "--", str(patch.resolve())], work, env=fixture_git_env())
 
 
-def adapter(host, condition, model):
+def adapter(host, condition, model, reasoning_effort=None, *, output_last_message=None):
+    if reasoning_effort is not None and host != "codex":
+        raise ValueError("--reasoning-effort requires the Codex adapter")
     if host == "codex":
         flags = ["codex", "-a", "never", "exec", "--ignore-user-config", "--ignore-rules",
                  "--ephemeral", "-s", "read-only", "-m", model, "--json"]
+        if reasoning_effort is not None:
+            flags.extend(["-c", f"model_reasoning_effort={json.dumps(reasoning_effort)}"])
+        if output_last_message is not None:
+            flags.extend(["--output-last-message", str(output_last_message)])
         if condition == "native":
             flags += ["review", "--uncommitted"]
         else:
@@ -148,7 +136,83 @@ def adapter(host, condition, model):
              "--allowedTools", tools], f"tools {tools}; dontAsk; no MCP servers")
 
 
+def decode_codex(trace):
+    # codex exec --json emits sequential turn boundaries, without a per-event turn ID.
+    # Keep the last message even on errors so failed attempts retain their partial response.
+    usage, models = [], []
+    last_message = final = ""
+    state, error = "initial", None
+    thread_seen = False
+    for number, line in enumerate(trace.split(b"\n" if isinstance(trace, bytes) else "\n"), 1):
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line.decode("utf8") if isinstance(line, bytes) else line)
+        except (ValueError, UnicodeError):
+            error = error or f"invalid Codex JSON at line {number}"
+            continue
+        if not isinstance(event, dict) or not isinstance(event.get("type"), str):
+            error = error or f"invalid Codex event at line {number}"
+            continue
+        kind = event["type"]
+        model = event.get("model")
+        if isinstance(model, str) and model not in models:
+            models.append(model)
+        if kind in ("turn.failed", "error"):
+            reason = event.get("message") or event.get("error") or kind
+            error = error or f"{kind}: {reason}"
+        elif kind == "thread.started":
+            if thread_seen or state != "initial":
+                error = error or "additional or late Codex thread.started"
+            thread_seen = True
+        elif kind == "turn.started":
+            if state == "active":
+                error = error or "new Codex turn before previous turn.completed"
+            state, final = "active", ""
+        elif kind in ("item.started", "item.updated", "item.completed"):
+            if state != "active":
+                error = error or f"{kind} outside an active Codex turn"
+            item = event.get("item")
+            if not isinstance(item, dict) or not isinstance(item.get("type"), str):
+                error = error or f"invalid Codex {kind} at line {number}"
+            elif kind == "item.completed" and item["type"] == "agent_message":
+                final = item.get("text")
+                if isinstance(final, str) and final.strip():
+                    last_message = final
+                else:
+                    final = ""
+                    error = error or "empty or invalid Codex agent_message"
+        elif kind == "turn.completed":
+            if state != "active":
+                error = error or "Codex turn.completed without an active turn"
+            if not final.strip():
+                error = error or "Codex turn.completed without final response"
+            state = "completed"
+            tokens = event.get("usage")
+            if tokens is not None:
+                if isinstance(tokens, dict):
+                    if tokens:
+                        usage.append(tokens)
+                else:
+                    error = error or "invalid Codex turn.completed usage"
+    if state != "completed":
+        error = error or "missing Codex turn.completed for the final turn"
+    return last_message, usage, models, error
+
+
+def codex_final_error(path, response):
+    """Cross-check the CLI's own final-message output against its completed JSON turn."""
+    if path.is_symlink() or not path.is_file():
+        return "Codex did not write its final response"
+    final = path.read_text(encoding="utf8")
+    if not final.strip() or response.rstrip("\n") != final.rstrip("\n"):
+        return "Codex final response missing or differs from the JSON stream"
+    return None
+
+
 def decode_trace(host, trace):
+    if host == "codex":
+        return decode_codex(trace)
     answers, usage, models = [], [], []
     error = None
     for line in trace.splitlines():
@@ -161,22 +225,12 @@ def decode_trace(host, trace):
         kind = record.get("type")
         if kind in ("turn.failed", "error") or record.get("is_error"):
             error = record.get("message") or record.get("error") or record.get("result") or kind
-        if host == "codex":
-            model = record.get("model")
-            if isinstance(model, str) and model not in models:
-                models.append(model)
-            item = record.get("item") or {}
-            if kind == "item.completed" and item.get("type") == "agent_message":
-                answers.append(item.get("text", ""))
-            if kind == "turn.completed" and record.get("usage"):
-                usage.append(record["usage"])
-        else:
-            model_name = (record.get("message") or {}).get("model") if isinstance(record.get("message"), dict) else None
-            if model_name and model_name not in models:
-                models.append(model_name)
-            if kind == "result":
-                answers.append(record.get("result", ""))
-                usage.append({k: record[k] for k in ("usage", "total_cost_usd", "modelUsage", "num_turns") if k in record})
+        model_name = (record.get("message") or {}).get("model") if isinstance(record.get("message"), dict) else None
+        if model_name and model_name not in models:
+            models.append(model_name)
+        if kind == "result":
+            answers.append(record.get("result", ""))
+            usage.append({k: record[k] for k in ("usage", "total_cost_usd", "modelUsage", "num_turns") if k in record})
     return answers[-1] if answers else "", usage, models, error
 
 
@@ -189,6 +243,9 @@ def capture(args):
         raise ValueError("name the patched variant original or reduced")
     if args.condition == "native" and not args.patch:
         raise ValueError("native review requires a patch")
+    effort = getattr(args, "reasoning_effort", None)
+    if effort and args.host != "codex":
+        raise ValueError("--reasoning-effort requires the Codex adapter")
     output = args.out.resolve()
     if any(output.is_relative_to(tree.resolve()) for tree in (CASES, SKILLS)):
         raise ValueError("use an output directory outside fixture and skill inputs")
@@ -201,7 +258,8 @@ def capture(args):
     now = dt.datetime.now(dt.timezone.utc).isoformat()
     record = {"schema": 1, "kind": "recorded" if args.recorded else "live-cli", "case": args.case,
               "condition": args.condition, "variant": args.variant, "host": args.host,
-              "model_requested": args.model, "model_observed": [], "host_version": None,
+              "model_requested": args.model, "model_observed": [],
+              "reasoning_effort_requested": effort, "reasoning_effort_observed": None, "host_version": None,
               "platform": platform.system() + " " + platform.release() + " " + platform.machine(),
               "python_version": platform.python_version(),
               "started_utc": now, "budget_seconds": args.seconds, "settings": "CLI defaults unless in argv",
@@ -211,7 +269,7 @@ def capture(args):
         record["repository_revision"] = run_cmd(["git", "rev-parse", "HEAD"], ROOT, env=fixture_git_env())
         record["skills_sha256"] = fingerprint(file_map(SKILLS))
         record["harness_sha256"] = fingerprint({p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                                                 for p in (Path(__file__), HERE / "scoring.py", *sorted(HERE.glob("host_*.py")))})
+                                                 for p in (Path(__file__), HERE / "scoring.py", HERE / "inventory.py", *sorted(HERE.glob("host_*.py")))})
         with tempfile.TemporaryDirectory(prefix="better-eval-") as tmp:
             work = Path(tmp) / "repo"
             resources = Path(tmp) / "resources"
@@ -251,6 +309,8 @@ def capture(args):
             (output / "prompt.txt").write_text(prompt, encoding="utf8")
             write_json(output / "files.json", files)
             shutil.copytree(work, output / "source", ignore=IGNORE)
+            if file_map(output / "source") != files:
+                raise ValueError("source bytes changed during capture")
             record["source_sha256"] = fingerprint(files)
             record["source_tree"] = fixture_tree(work)
             (work.parent / "variant-index").unlink()
@@ -267,7 +327,8 @@ def capture(args):
                 record["settings"] = json.dumps(settings, sort_keys=True)
             else:
                 host_env = fixture_git_env()
-                binary, permissions = adapter(args.host, args.condition, args.model)
+                binary, permissions = adapter(args.host, args.condition, args.model, effort,
+                                              output_last_message=output / "host-final.txt")
             if args.host == "claude" and args.condition.startswith("skill"):
                 binary += ["--add-dir", str(resources)]
             record.update({"argv": binary, "permissions": permissions, "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()})
@@ -283,11 +344,18 @@ def capture(args):
                 payload = host_antigravity.encode_input(prompt) if args.host == "antigravity" else prompt.encode()
                 # Hosts with their own deadline need time to flush terminal events and usage.
                 timeout = args.seconds + (5 if args.host in ("vibe", "antigravity") else 0)
+                timeout_error = None
                 with trace.open("wb") as stdout, stderr.open("wb") as err:
-                    proc = subprocess.run(binary, cwd=work, stdout=stdout, stderr=err, timeout=timeout, env=host_env,
-                                          input=b"" if args.condition == "native" else payload)
-                record["returncode"] = proc.returncode
-                raw = trace.read_text(encoding="utf8", errors="replace")
+                    try:
+                        proc = subprocess.run(binary, cwd=work, stdout=stdout, stderr=err, timeout=timeout, env=host_env,
+                                              input=b"" if args.condition == "native" else payload)
+                        record["returncode"] = proc.returncode
+                    except subprocess.TimeoutExpired as exc:
+                        timeout_error = exc
+                        record["returncode"] = None
+                        record["timed_out"] = True
+                raw = (trace.read_bytes() if args.host == "codex" else
+                       trace.read_text(encoding="utf8", errors="replace"))
                 if args.host == "antigravity":
                     result, usage, models, error = host_antigravity.decode_trace(raw)
                 elif args.host == "vibe":
@@ -295,9 +363,13 @@ def capture(args):
                         raw, output / "vibe-export", args.model, getattr(args, "vibe_provider", "local"))
                 else:
                     result, usage, models, error = decode_trace(args.host, raw)
+                    if args.host == "codex" and not error:
+                        error = codex_final_error(output / "host-final.txt", result)
                 answer.write_text(result, encoding="utf8")
                 record.update({"usage": usage, "model_observed": models})
-                if proc.returncode or error:
+                if timeout_error is not None:
+                    raise timeout_error
+                if record["returncode"] or error:
                     raise ValueError(f"{args.host} exit {proc.returncode}: {error or 'see stderr.txt'}")
                 if file_map(work) != files:
                     raise ValueError("host modified fixture bytes during read-only review")
@@ -325,6 +397,8 @@ def main():
     run.add_argument("--condition", choices=CONDITIONS, required=True)
     run.add_argument("--host", choices=("codex", "claude", "vibe", "antigravity"), required=True)
     run.add_argument("--model", required=True)
+    run.add_argument("--reasoning-effort", choices=("minimal", "low", "medium", "high", "xhigh", "max", "ultra"),
+                     help="explicit Codex reasoning setting (subject to host/model support)")
     run.add_argument("--vibe-provider", choices=("local", "mistral"), default="local", help="Vibe inference provider")
     run.add_argument("--vibe-base-url", default=host_vibe.DEFAULT_BASE, help="local Vibe provider HTTP /v1 endpoint")
     run.add_argument("--vibe-context", type=int, default=32768, help="context length served by the local Vibe model")

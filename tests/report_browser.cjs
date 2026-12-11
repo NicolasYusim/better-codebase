@@ -8,7 +8,7 @@ const { fileURLToPath, pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
 const axe = require("axe-core");
 const { checkAppearance, checkLimitations, checkReportTabs, checkEvidenceList } = require("./report_appearance.cjs");
-const { checkReportExport } = require("./report_export.cjs");
+const { checkReportExport, saveArchive } = require("./report_export.cjs");
 const { pickFilter, checkFilterControls, checkLongFilterMenu } = require("./report_dropdown.cjs");
 const { checkMapGeometry } = require("./report_map.cjs");
 
@@ -16,7 +16,7 @@ const root = path.resolve(__dirname, "..");
 const samplePath = path.resolve(process.argv[2] || path.join(root, "examples/review/report.json"));
 const sample = JSON.parse(fs.readFileSync(samplePath, "utf8"));
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "better-codebase-browser-"));
-const canary = 'Жанна «путь» "a&b" </script><bc-inert-marker>текст</bc-inert-marker>';
+const canary = 'Café «path» "a&b" </script><bc-inert-marker>text</bc-inert-marker>';
 const errors = [], remote = [], dialogs = [];
 let browser;
 
@@ -35,6 +35,43 @@ function render(name, data) {
     "-B", "-c", program, path.join(root, "skills/better-codebase/runtime"), input, output,
   ]);
   return pathToFileURL(output).href;
+}
+
+async function checkImpactWarning(page) {
+  const repo = path.join(directory, "impact-fixture");
+  const out = path.join(directory, "impact-report");
+  fs.mkdirSync(repo);
+  const git = (...args) => execFileSync("git",
+    ["-c", "user.name=Fixture", "-c", "user.email=fixture@invalid", "-c", "commit.gpgSign=false",
+      "-c", "core.hooksPath=" + os.devNull, ...args], {cwd:repo});
+  git("init", "-q");
+  fs.writeFileSync(path.join(repo, "module.py"), "def entry(): pass\n");
+  fs.writeFileSync(path.join(repo, "consumer.py"), "from module import entry\ndef use(): entry()\n");
+  fs.writeFileSync(path.join(repo, "outer.py"), "from consumer import use\ndef run(): use()\n");
+  fs.writeFileSync(path.join(repo, "deleted.py"), "retired = True\n");
+  git("add", ".");
+  git("commit", "-qm", "base");
+  fs.unlinkSync(path.join(repo, "deleted.py"));
+  fs.appendFileSync(path.join(repo, "module.py"),
+    Array.from({length:48}, (_, i) => "def f" + i + "(): pass\n").join(""));
+  execFileSync(process.env.BETTER_CODEBASE_PYTHON || "python3",
+    ["-I","-B",path.join(root, "skills/better-codebase/runtime/bc.py"),"review","--repo",repo,
+      "--graph","build","--diff","--out",out]);
+  await page.goto(pathToFileURL(path.join(out,"report.html")).href);
+  const verify = async () => {
+    await clickView(page, "Diff impact");
+    const coverage = page.getByRole("list", {name:"Diff impact coverage"});
+    assert.ok(await coverage.isVisible());
+    const text = await coverage.innerText();
+    assert.match(text, /truncated at 40 of 50 starting nodes/);
+    assert.match(text, /No current node for deleted\.py/);
+  };
+  await verify();
+  const exported = await saveArchive(page, directory, "impact-export");
+  assert.ok(exported.json.impact.truncated);
+  assert.equal(exported.json.impact.traversal, "partial");
+  await page.goto(pathToFileURL(exported.file).href);
+  await verify();
 }
 
 async function clickView(page, name) {
@@ -292,7 +329,7 @@ async function main() {
   const hostileUrl = render("repository-text", hostile);
   await checkReportExport(browser, directory, hostileUrl, hostile);
   await page.goto(hostileUrl);
-  await search.fill("Жанна");
+  await search.fill("Café");
   assert.ok((await page.locator("#items").innerText()).includes(canary));
   assert.equal(await graphNode(page, "pricing_total").getAttribute("aria-label"), canary + " · pricing.py · changed");
   await clickView(page, "Evidence");
@@ -396,6 +433,7 @@ async function main() {
   await clickView(page, "Variants");
   assert.match(await page.locator("#canvas").innerText(), /No Diff Diet session/);
   await checkMapGeometry(page, original);
+  await checkImpactWarning(page);
   assert.deepEqual(errors, []);
   assert.deepEqual(remote, []);
   assert.deepEqual(dialogs, []);

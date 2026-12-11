@@ -17,7 +17,7 @@ class ReviewWorkflow(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.work = Path(tmp.name).resolve()
-        self.repo = self.work / "проект A"
+        self.repo = self.work / "project ✓ A"
         self.repo.mkdir()
         installed = self.work / "installed skill"
         shutil.copytree(ROOT / "skills" / "better-codebase", installed,
@@ -110,6 +110,73 @@ class ReviewWorkflow(unittest.TestCase):
         obs.write_text(json.dumps(data))
         self.review("--observations",obs,"--out",self.out)
         self.assertEqual("closed",self.cli("recheck","--repo",self.repo,"--report",report_path)["findings"][0]["state"])
+
+    def test_graph_modes_preserve_direct_evidence_and_recheck(self):
+        index = (self.repo / ".git/index").read_bytes()
+        head = self.git("rev-parse", "HEAD")
+        snap = self.review("--depth", "full")
+        observations = self.observations(snap)
+        reports = []
+        for mode in ("off", "build"):
+            output = self.work / mode
+            result = self.cli("review", "--repo", self.repo, "--depth", "full", "--graph", mode,
+                              "--out", output, "--observations", observations)
+            reports.append(json.loads(Path(result["report"]).read_bytes()))
+            self.assertEqual(mode == "build", (output / "graph-cache.json").exists())
+            self.assertTrue((output / "report.md").is_file() and (output / "report.html").is_file())
+            check = self.cli("recheck", "--repo", self.repo, "--report", output / "report.json")
+            self.assertEqual("confirm_mechanism", check["findings"][0]["state"])
+        off, built = reports
+        for key in ("snapshot", "coverage", "findings", "recommendation", "checks", "rejected"):
+            self.assertEqual(off[key], built[key], key)
+        self.assertEqual(snap["snapshot"], built["snapshot"])
+        self.assertEqual(index, (self.repo / ".git/index").read_bytes())
+        self.assertEqual(head, self.git("rev-parse", "HEAD"))
+        self.assertEqual("not_run", off["impact"]["traversal"])
+        self.assertFalse(off["graph"]["edges"])
+        self.assertEqual(["billing.py"], built["graph"]["coverage"]["extracted_inputs"])
+        self.assertTrue(built["graph"]["edges"])
+
+    def test_diff_impact_deleted_mixed_small_and_empty_diff(self):
+        self.file.unlink()
+        def captured():
+            result = self.cli("review", "--repo", self.repo, "--diff", "--graph", "build", "--out", self.out)
+            report = json.loads(Path(result["report"]).read_bytes())
+            return report["impact"], (self.out / "report.md").read_text(encoding="utf-8")
+        deleted, md = captured()
+        self.assertEqual([], deleted["nodes"])
+        self.assertEqual("partial", deleted["traversal"])
+        self.assertIn("No current node for billing.py", md)
+        self.assertIn("Affected code may still exist", md)
+        (self.repo / "existing.py").write_text("def existing(): pass\n", encoding="utf-8")
+        self.git("add", "existing.py")
+        self.git("commit", "-qm", "add existing module", "--", "existing.py")
+        (self.repo / "existing.py").write_text("def existing(): return 1\n", encoding="utf-8")
+        mixed, md = captured()
+        self.assertIn("existing.py", {n["path"] for n in mixed["nodes"]})
+        self.assertIn("No current node for billing.py", md)
+        self.git("restore", "billing.py")
+        small, md = captured()
+        self.assertFalse(small["truncated"])
+        self.assertEqual("exhausted_index", small["traversal"])
+        self.assertIn("All reachable nodes in the extracted graph", md)
+        self.git("restore", "existing.py")
+        empty, md = captured()
+        self.assertEqual("no_changes", empty["traversal"])
+        self.assertFalse(empty["truncated"])
+        self.assertIn("No changed paths", md)
+
+    def test_python_extractor_byte_change_invalidates_cached_graph(self):
+        def auto():
+            self.cli("review", "--repo", self.repo, "--out", self.out)
+            return json.loads((self.out / "report.json").read_bytes())["graph"]
+        old = auto()
+        self.assertEqual("cache", auto()["metrics"]["mode"])
+        with self.script.with_name("bc_graph_python.py").open("a", encoding="utf-8") as copy:
+            copy.write("\n# Different installed Python resolver revision.\n")
+        rebuilt = auto()
+        self.assertEqual("full rebuild", rebuilt["metrics"]["mode"])
+        self.assertNotEqual(old["engine_revision"], rebuilt["engine_revision"])
 
     def test_immutable_commit_and_worktree_overlay_are_distinct(self):
         (self.repo/"local.py").write_text("new=True\n")

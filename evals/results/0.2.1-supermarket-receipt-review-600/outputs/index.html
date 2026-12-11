@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Participant patches and HTML receipts</title><style>body{max-width:76rem;margin:2rem auto;padding:0 1rem;font:1rem/1.5 system-ui;color:#202020}
+a{color:#154f83} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem}
+.card{border:1px solid #aaa;padding:1rem;min-width:0} .card h3{margin-top:0} pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.index{border-collapse:collapse;width:100%} .index th,.index td{padding:.4rem;text-align:left;border-bottom:1px solid #ccc}</style><main><h1>Participant patches and HTML receipts</h1><p>This post-study example uses the same receipt for every accepted printer. Two units of Tomato &amp; basil at 1.25 cost 2.50. Pears at 2.40 per kilo cost 1.80 for 0.750 kg. The Mix &amp; match discount of −0.30 brings the total to 4.00.</p><h2>Block 1</h2><p>The frozen protocol selected this block. Each card shows its assigned run, including missing submissions. Receipt markup uses browser defaults. Expand the source to see the returned string.</p><div class="cards"><section class="card"><h3>block-01-A</h3><table>
+<tr><td>Tomato &amp; basil</td><td>2.50</td></tr>
+<tr><td colspan="2">1.25 * 2</td></tr>
+<tr><td>Pears</td><td>1.80</td></tr>
+<tr><td colspan="2">2.40 * 0.750</td></tr>
+<tr><td>Mix &amp; match (Tomato &amp; basil)</td><td>-0.30</td></tr>
+<tr><td>Total:</td><td>4.00</td></tr>
+</table><details><summary>Exact HTML source</summary><pre><code>&lt;table&gt;
+&lt;tr&gt;&lt;td&gt;Tomato &amp;amp; basil&lt;/td&gt;&lt;td&gt;2.50&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;1.25 * 2&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Pears&lt;/td&gt;&lt;td&gt;1.80&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;2.40 * 0.750&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Mix &amp;amp; match (Tomato &amp;amp; basil)&lt;/td&gt;&lt;td&gt;-0.30&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Total:&lt;/td&gt;&lt;td&gt;4.00&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;</code></pre></details></section><section class="card"><h3>block-01-B</h3><table>
+<tbody>
+<tr><th scope="row">Tomato &amp; basil</th><td>2.50</td></tr>
+<tr><td colspan="2">1.25 * 2</td></tr>
+<tr><th scope="row">Pears</th><td>1.80</td></tr>
+<tr><td colspan="2">2.40 * 0.750</td></tr>
+<tr><th scope="row">Mix &amp; match (Tomato &amp; basil)</th><td>-0.30</td></tr>
+</tbody>
+<tfoot>
+<tr><th scope="row">Total:</th><td>4.00</td></tr>
+</tfoot>
+</table><details><summary>Exact HTML source</summary><pre><code>&lt;table&gt;
+&lt;tbody&gt;
+&lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Tomato &amp;amp; basil&lt;/th&gt;&lt;td&gt;2.50&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;1.25 * 2&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Pears&lt;/th&gt;&lt;td&gt;1.80&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;2.40 * 0.750&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Mix &amp;amp; match (Tomato &amp;amp; basil)&lt;/th&gt;&lt;td&gt;-0.30&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;tfoot&gt;
+&lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Total:&lt;/th&gt;&lt;td&gt;4.00&lt;/td&gt;&lt;/tr&gt;
+&lt;/tfoot&gt;
+&lt;/table&gt;</code></pre></details></section><section class="card"><h3>block-01-C</h3><table>
+<tbody>
+<tr><th scope="row">Tomato &amp; basil</th><td>2.50</td></tr>
+<tr><td colspan="2">1.25 * 2</td></tr>
+<tr><th scope="row">Pears</th><td>1.80</td></tr>
+<tr><td colspan="2">2.40 * 0.750</td></tr>
+<tr><th scope="row">Mix &amp; match (Tomato &amp; basil)</th><td>-0.30</td></tr>
+</tbody>
+<tfoot>
+<tr><th scope="row">Total:</th><td>4.00</td></tr>
+</tfoot>
+</table><details><summary>Exact HTML source</summary><pre><code>&lt;table&gt;
+&lt;tbody&gt;
+&lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Tomato &amp;amp; basil&lt;/th&gt;&lt;td&gt;2.50&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;1.25 * 2&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Pears&lt;/th&gt;&lt;td&gt;1.80&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;2.40 * 0.750&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Mix &amp;amp; match (Tomato &amp;amp; basil)&lt;/th&gt;&lt;td&gt;-0.30&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;tfoot&gt;
+&lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Total:&lt;/th&gt;&lt;td&gt;4.00&lt;/td&gt;&lt;/tr&gt;
+&lt;/tfoot&gt;
+&lt;/table&gt;</code></pre></details></section></div><h2>All trajectories</h2><p>A · ordinary review. B · Better Codebase, graph disabled. C · Better Codebase, graph enabled. Phase outcomes come from the recorded experiment.</p><table class="index"><thead><tr><th>Run</th><th>Review</th><th>Refactor</th><th>Follow-up</th><th>HTML</th></tr></thead><tbody><tr><th scope="row">block-01-A</th><td>accepted</td><td>accepted · <a href="patches/block-01-A-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-01-A-followup.patch" download>patch</a></td><td><a href="html/block-01-A.html">View</a> · <a href="html/block-01-A.txt" download>source</a></td></tr><tr><th scope="row">block-01-B</th><td>accepted</td><td>accepted · <a href="patches/block-01-B-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-01-B-followup.patch" download>patch</a></td><td><a href="html/block-01-B.html">View</a> · <a href="html/block-01-B.txt" download>source</a></td></tr><tr><th scope="row">block-01-C</th><td>accepted</td><td>accepted · <a href="patches/block-01-C-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-01-C-followup.patch" download>patch</a></td><td><a href="html/block-01-C.html">View</a> · <a href="html/block-01-C.txt" download>source</a></td></tr><tr><th scope="row">block-02-A</th><td>accepted</td><td>accepted · <a href="patches/block-02-A-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-02-A-followup.patch" download>patch</a></td><td><a href="html/block-02-A.html">View</a> · <a href="html/block-02-A.txt" download>source</a></td></tr><tr><th scope="row">block-02-B</th><td>accepted</td><td>accepted · <a href="patches/block-02-B-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-02-B-followup.patch" download>patch</a></td><td><a href="html/block-02-B.html">View</a> · <a href="html/block-02-B.txt" download>source</a></td></tr><tr><th scope="row">block-02-C</th><td>accepted</td><td>accepted · <a href="patches/block-02-C-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-02-C-followup.patch" download>patch</a></td><td><a href="html/block-02-C.html">View</a> · <a href="html/block-02-C.txt" download>source</a></td></tr><tr><th scope="row">block-03-A</th><td>accepted</td><td>accepted · <a href="patches/block-03-A-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-03-A-followup.patch" download>patch</a></td><td><a href="html/block-03-A.html">View</a> · <a href="html/block-03-A.txt" download>source</a></td></tr><tr><th scope="row">block-03-B</th><td>accepted</td><td>accepted · <a href="patches/block-03-B-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-03-B-followup.patch" download>patch</a></td><td><a href="html/block-03-B.html">View</a> · <a href="html/block-03-B.txt" download>source</a></td></tr><tr><th scope="row">block-03-C</th><td>accepted</td><td>accepted · <a href="patches/block-03-C-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-03-C-followup.patch" download>patch</a></td><td><a href="html/block-03-C.html">View</a> · <a href="html/block-03-C.txt" download>source</a></td></tr><tr><th scope="row">block-04-A</th><td>accepted</td><td>accepted · <a href="patches/block-04-A-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-04-A-followup.patch" download>patch</a></td><td><a href="html/block-04-A.html">View</a> · <a href="html/block-04-A.txt" download>source</a></td></tr><tr><th scope="row">block-04-B</th><td>accepted</td><td>accepted · <a href="patches/block-04-B-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-04-B-followup.patch" download>patch</a></td><td><a href="html/block-04-B.html">View</a> · <a href="html/block-04-B.txt" download>source</a></td></tr><tr><th scope="row">block-04-C</th><td>accepted</td><td>accepted · <a href="patches/block-04-C-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-04-C-followup.patch" download>patch</a></td><td><a href="html/block-04-C.html">View</a> · <a href="html/block-04-C.txt" download>source</a></td></tr><tr><th scope="row">block-05-A</th><td>accepted</td><td>accepted · <a href="patches/block-05-A-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-05-A-followup.patch" download>patch</a></td><td><a href="html/block-05-A.html">View</a> · <a href="html/block-05-A.txt" download>source</a></td></tr><tr><th scope="row">block-05-B</th><td>accepted</td><td>accepted · <a href="patches/block-05-B-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-05-B-followup.patch" download>patch</a></td><td><a href="html/block-05-B.html">View</a> · <a href="html/block-05-B.txt" download>source</a></td></tr><tr><th scope="row">block-05-C</th><td>accepted</td><td>accepted · <a href="patches/block-05-C-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-05-C-followup.patch" download>patch</a></td><td><a href="html/block-05-C.html">View</a> · <a href="html/block-05-C.txt" download>source</a></td></tr><tr><th scope="row">block-06-A</th><td>accepted</td><td>accepted · <a href="patches/block-06-A-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-06-A-followup.patch" download>patch</a></td><td><a href="html/block-06-A.html">View</a> · <a href="html/block-06-A.txt" download>source</a></td></tr><tr><th scope="row">block-06-B</th><td>accepted</td><td>accepted · <a href="patches/block-06-B-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-06-B-followup.patch" download>patch</a></td><td><a href="html/block-06-B.html">View</a> · <a href="html/block-06-B.txt" download>source</a></td></tr><tr><th scope="row">block-06-C</th><td>accepted</td><td>accepted · <a href="patches/block-06-C-refactor.patch" download>patch</a></td><td>accepted · <a href="patches/block-06-C-followup.patch" download>patch</a></td><td><a href="html/block-06-C.html">View</a> · <a href="html/block-06-C.txt" download>source</a></td></tr></tbody></table><p><a href="manifest.json">Digests and file index</a></p></main></html>

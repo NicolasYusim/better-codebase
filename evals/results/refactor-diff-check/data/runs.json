@@ -1,0 +1,1410 @@
+{
+  "receipt": {
+    "block-01-A": {
+      "run_id": "block-01-A",
+      "arm": "A",
+      "block": 1,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "b9cae5ee6545fc4872187a15527eb35579e9bbd8",
+      "after_sha256": "61b682a4d76c4f7736b5c06fd60881a98cafc078e34d2292c8982abefe23736f",
+      "patch_sha256": "10a0fc0adf88a8982ebfc08e10d7f66748094ba733fd29da4f1dde672ec53cbf",
+      "patch_replayed": true,
+      "raw_run_sha256": "0a728fa4368a861f428d337ba1b5f59e08fe7b21cf4c041de781e55dd7a7234f",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "10a0fc0adf88a8982ebfc08e10d7f66748094ba733fd29da4f1dde672ec53cbf",
+        "bytes": 8275,
+        "file": "patches/receipt/block-01-A.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-01-B": {
+      "run_id": "block-01-B",
+      "arm": "B",
+      "block": 1,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "de2d255e784513ea43f57ea235a4fa1fde5dbe71",
+      "after_sha256": "d3534489ae3ff0b86547e58322c30b6640d0ca839d1eadaae88bf4508f7008cc",
+      "patch_sha256": "096f363c8ee735be3e10ef9bd24299a947fbda682910b643ee10393d1193097d",
+      "patch_replayed": true,
+      "raw_run_sha256": "9ea24546098e1cf54940cc9c832bb3c7e676f1e457a3e85afb09dc0e4be5d34b",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "096f363c8ee735be3e10ef9bd24299a947fbda682910b643ee10393d1193097d",
+        "bytes": 7661,
+        "file": "patches/receipt/block-01-B.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-01-C": {
+      "run_id": "block-01-C",
+      "arm": "C",
+      "block": 1,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "8f18566061c076a9b652cef9dfdb4a11cd8b5675",
+      "after_sha256": "c038471d0cc2b1b61b9dc19e4ab0de52016e5e788d730eef638086caea34d830",
+      "patch_sha256": "0149dad0f660279500b4ce3827398f333be9f513cccbea6cb9c878c403ec05a3",
+      "patch_replayed": true,
+      "raw_run_sha256": "0feb1f6513fbcdb27291842d923655cda11fa5ab7fb05cd33f4bb1c9d7ffd1a3",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "0149dad0f660279500b4ce3827398f333be9f513cccbea6cb9c878c403ec05a3",
+        "bytes": 7447,
+        "file": "patches/receipt/block-01-C.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-02-A": {
+      "run_id": "block-02-A",
+      "arm": "A",
+      "block": 2,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "483e19e605bc06494493b899a93e0c63ba688f62",
+      "after_sha256": "3f0d3eed4e3f22d4305cab3a0c74209a07441842f544accb1f8577c8887cc174",
+      "patch_sha256": "f8f0604cdf447dd50927b2bc9b319884db5d7659d59bec56041296b53bdec464",
+      "patch_replayed": true,
+      "raw_run_sha256": "f07f81be88698f5433e5030e08bd6fb3abdbff8c7a10ef238c60a18d779f80b6",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "f8f0604cdf447dd50927b2bc9b319884db5d7659d59bec56041296b53bdec464",
+        "bytes": 8313,
+        "file": "patches/receipt/block-02-A.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-02-B": {
+      "run_id": "block-02-B",
+      "arm": "B",
+      "block": 2,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "fc356d8e507f98eb4b0f4603746d9a6f52cdf52b",
+      "after_sha256": "e49efa782452ee463dcde4b70c4fe27c0e803fae3efa982ec3cdeb1fc2b5b234",
+      "patch_sha256": "5e217ac1895d80959519266bdefcaa855e18a7058a04a11981007dd84d8b6630",
+      "patch_replayed": true,
+      "raw_run_sha256": "36a8083e16e0442a4ac3190943c14ffdbf115fd4877d29c4f0e23e06605907e8",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "5e217ac1895d80959519266bdefcaa855e18a7058a04a11981007dd84d8b6630",
+        "bytes": 7414,
+        "file": "patches/receipt/block-02-B.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-02-C": {
+      "run_id": "block-02-C",
+      "arm": "C",
+      "block": 2,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "aa26dc3dde12730e2e873a65f0d90c04c0631276",
+      "after_sha256": "11792ae26a71398d4f1e3177c9fb13e63a704eab711e7805612b1f5014be0c88",
+      "patch_sha256": "78b0dacc6ef12a0003e8482943b8f786732f4e3ebd7bdb9bfaf89f290ad4f31b",
+      "patch_replayed": true,
+      "raw_run_sha256": "a9ca636807d9fa128f8b6ad05c7c4fcf14176b421263d37b78c5f38671a80a77",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "78b0dacc6ef12a0003e8482943b8f786732f4e3ebd7bdb9bfaf89f290ad4f31b",
+        "bytes": 8000,
+        "file": "patches/receipt/block-02-C.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-03-A": {
+      "run_id": "block-03-A",
+      "arm": "A",
+      "block": 3,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "934d18672ae591f9d444a48288eab2c0e2259c41",
+      "after_sha256": "4557fec3c433c03724dcf306952d96d0f7c6fb678e34f22a88f9333abc8ebb3c",
+      "patch_sha256": "6f6d37df52b1e6c39750c66c03510398cc11a1a8f4d5106f1b0531fecdca5104",
+      "patch_replayed": true,
+      "raw_run_sha256": "f5376282772142df174d804774f3f2c73bc013b44a14ca90bc0591c61fdf5d93",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "6f6d37df52b1e6c39750c66c03510398cc11a1a8f4d5106f1b0531fecdca5104",
+        "bytes": 9230,
+        "file": "patches/receipt/block-03-A.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-03-B": {
+      "run_id": "block-03-B",
+      "arm": "B",
+      "block": 3,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "ddab8335006c289309a26692a89985471fa76676",
+      "after_sha256": "3e2374b9aa400bfb6ed93d1f6ab492a822cabdc342bd3fd4253b37abbc466d37",
+      "patch_sha256": "cd3920ea646fd0b27faf96a947efb9689a9e563bd7ae1b1fb9aaa90fa9c34f23",
+      "patch_replayed": true,
+      "raw_run_sha256": "ea7096fd98cf0706a8605149f561eb93e9e623b770c284efcf64097024c8de51",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "cd3920ea646fd0b27faf96a947efb9689a9e563bd7ae1b1fb9aaa90fa9c34f23",
+        "bytes": 7389,
+        "file": "patches/receipt/block-03-B.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-03-C": {
+      "run_id": "block-03-C",
+      "arm": "C",
+      "block": 3,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "ca1a10881786e40e0b76d1162fdc2f0da3cfd2f4",
+      "after_sha256": "b8dbf3f8d11450991ab2096233265dcd16cdd8572e67d15e4e12653e60c284c4",
+      "patch_sha256": "d072acafc54fab19bd83ca9df22f24aef8bdbad77bde2b73e8040288f19ef9b9",
+      "patch_replayed": true,
+      "raw_run_sha256": "00342370d1c25b25773f99420a25f8097a248d4bd90e989192f38cb8ad05275c",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "d072acafc54fab19bd83ca9df22f24aef8bdbad77bde2b73e8040288f19ef9b9",
+        "bytes": 8499,
+        "file": "patches/receipt/block-03-C.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-04-A": {
+      "run_id": "block-04-A",
+      "arm": "A",
+      "block": 4,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "626e00d364c73c3e340a5f710bf5aab1a128d777",
+      "after_sha256": "67e6fe9eaad4f5765ae71500fb58317889106cf3c298dad4de11097ed479e885",
+      "patch_sha256": "4d5fcf224bd8758d65385d3ed54438d88434309f7ada9b296a401b4e00d6c202",
+      "patch_replayed": true,
+      "raw_run_sha256": "def33de402ea2f8fe3bb14451ca3b8f4d5763b97611b8c9f4deeb32d8c0c27fe",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "4d5fcf224bd8758d65385d3ed54438d88434309f7ada9b296a401b4e00d6c202",
+        "bytes": 8338,
+        "file": "patches/receipt/block-04-A.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-04-B": {
+      "run_id": "block-04-B",
+      "arm": "B",
+      "block": 4,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "048836ffacbb283fd32e8de4034fa88481bd1bfa",
+      "after_sha256": "f3881e20798067c8ee91ecd5b100f39488cd473289b5b9c356cbce9a81d40127",
+      "patch_sha256": "9555e524f909f97b129174f85364fd6617255ca2d6db629cf4be22565f00930f",
+      "patch_replayed": true,
+      "raw_run_sha256": "e190748d8285e742f2d2032a0cbf53b8261907c99fa501308c2f77bac94798b8",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "9555e524f909f97b129174f85364fd6617255ca2d6db629cf4be22565f00930f",
+        "bytes": 7281,
+        "file": "patches/receipt/block-04-B.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-04-C": {
+      "run_id": "block-04-C",
+      "arm": "C",
+      "block": 4,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "b6d9bb3863eb393693f1262a32f8e18a5b1f2a9e",
+      "after_sha256": "49513e3647e313354a9bd922da96fbe5d0cd3b53013850e5dd1e61b5bb9b47b1",
+      "patch_sha256": "26599c41afa5461a9c4db20f94c423a60851b1d9c96953d315d6a1a7e257eb15",
+      "patch_replayed": true,
+      "raw_run_sha256": "0f116e2979fc037a13464ad8ddb5593e3d9e1af9f9ce4a9aafc755ee7e6d51ff",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "26599c41afa5461a9c4db20f94c423a60851b1d9c96953d315d6a1a7e257eb15",
+        "bytes": 8364,
+        "file": "patches/receipt/block-04-C.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-05-A": {
+      "run_id": "block-05-A",
+      "arm": "A",
+      "block": 5,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "66a2bac85596852b59d36fc79f060663b81034d3",
+      "after_sha256": "d025b116f0c2a4cc7f3840da6fb99d5d0739509360439de749032d8ebc76bee6",
+      "patch_sha256": "524084410bc5ce373569b761252db33b5c3dc7d0e42ffb43e28f191e83b4ad15",
+      "patch_replayed": true,
+      "raw_run_sha256": "be30bfafef804809b9aaf1f6658328114000801fff465e5973c0df368e5f6c5f",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "524084410bc5ce373569b761252db33b5c3dc7d0e42ffb43e28f191e83b4ad15",
+        "bytes": 8972,
+        "file": "patches/receipt/block-05-A.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-05-B": {
+      "run_id": "block-05-B",
+      "arm": "B",
+      "block": 5,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "35140a372e642a66f64de9c1adf96a770b38fb4d",
+      "after_sha256": "cc6342c7310666596f896eb7d62eb0c7019f7e0495d5e462ec77a0fcbbbc08f0",
+      "patch_sha256": "758c4dd7a969b4194ad0af31b578aeb9d6107403366ea3b2ea4db71f5d3f0a12",
+      "patch_replayed": true,
+      "raw_run_sha256": "1ca7f0109ccde3a0e137c019cb24269e47dba8d79768f26f310f188569abbf0b",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "758c4dd7a969b4194ad0af31b578aeb9d6107403366ea3b2ea4db71f5d3f0a12",
+        "bytes": 7391,
+        "file": "patches/receipt/block-05-B.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-05-C": {
+      "run_id": "block-05-C",
+      "arm": "C",
+      "block": 5,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "23f454ccdd333393f5bd22b69c01d270b575a35e",
+      "after_sha256": "c5849288146902e0f71cfd9fdc819327eba9181bb94cad53d29959dbfd876090",
+      "patch_sha256": "e71c2c48b338b4a07e0a74f4abc961af838715712f3fd525c51c3d12c031db58",
+      "patch_replayed": true,
+      "raw_run_sha256": "f26754c0d29f89dd5bdf201ce7acffa4bef44fe6f227c72638f5fb15a5cce314",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "e71c2c48b338b4a07e0a74f4abc961af838715712f3fd525c51c3d12c031db58",
+        "bytes": 8068,
+        "file": "patches/receipt/block-05-C.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-06-A": {
+      "run_id": "block-06-A",
+      "arm": "A",
+      "block": 6,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "d288a13d7f9c30e9e1d5a7df4f1487d1fa8359bd",
+      "after_sha256": "24a4bbd8ba6806fbb1e416c3bb6e9919d72d3a71cb73d70fcbcfabebaa3798d6",
+      "patch_sha256": "0db2ada0ea77f3a9629d2d39a65a6d36e113a34249fd15ec380218d880efd0d6",
+      "patch_replayed": true,
+      "raw_run_sha256": "cd3d101a8597cd03977e19f075ba461e794af92f45a727e9dc55ea4cf9a62f12",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "0db2ada0ea77f3a9629d2d39a65a6d36e113a34249fd15ec380218d880efd0d6",
+        "bytes": 8208,
+        "file": "patches/receipt/block-06-A.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-06-B": {
+      "run_id": "block-06-B",
+      "arm": "B",
+      "block": 6,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "83133c0a92b1c79b54db227279f0d1f0e34e0bf1",
+      "after_sha256": "cbbf1730178459d912da6a19282a3e4793c2dee843fa55f5cd79a13ea517e6be",
+      "patch_sha256": "f8c07392964caca3f7bb3bbaf93665498069f5b42ba7c01731e4c1356188ab4c",
+      "patch_replayed": true,
+      "raw_run_sha256": "a701ade495f31bbc0620d680f251eddc4dcbe43af1696c1526ba27b8ea67011f",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "f8c07392964caca3f7bb3bbaf93665498069f5b42ba7c01731e4c1356188ab4c",
+        "bytes": 7417,
+        "file": "patches/receipt/block-06-B.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-06-C": {
+      "run_id": "block-06-C",
+      "arm": "C",
+      "block": 6,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "0b853a4a62161aca0ff0cca11579d6cf44bbc926433ceee3991931ee33df5713",
+      "task_sha256": "a9d73e92ad18d620ae66512d734ebd8d04d1539bfc60b067bbf0b8044303bd5f",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "graph_mode": "off",
+      "before_tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "source_sha256": "19bf2d94368b35dc1b8463190092a6a62d422fb770ee48c3fb3f907cfddd9730",
+      "after_tree": "74e646bebeee986f4a916734e6bd68bc57b0f54e",
+      "after_sha256": "8ad49f5bb9503fe5eae00c2e1160eed31a783c9bf52585cc2427eea3f2b2de5d",
+      "patch_sha256": "8de6ec0f6367364294048ab227439cdd448f906badeb3845b59fa0474f0fae27",
+      "patch_replayed": true,
+      "raw_run_sha256": "5e052d123814304fd6c5021600e22911892c90b03ad52788f2b388124c0be382",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "8de6ec0f6367364294048ab227439cdd448f906badeb3845b59fa0474f0fae27",
+        "bytes": 7501,
+        "file": "patches/receipt/block-06-C.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    }
+  },
+  "diagram": {
+    "block-01-A": {
+      "run_id": "block-01-A",
+      "arm": "A",
+      "block": 1,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "3e6ee8a1b3bc6ca55ed69c04e87fad3ca7bf8fe0",
+      "after_sha256": "88a3104d4ba296074d4fe7569c7f1fe2007d3b477ccf4b433fcdb712c0f9001e",
+      "patch_sha256": "0780f40f7c8cc658113d77d824f26794d778cacd1793660c5c485c398615d3e7",
+      "patch_replayed": true,
+      "raw_run_sha256": "779771114276079a589aab8b83d7a5b0b17d10423453f9d01ef6f6447b39da78",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "0780f40f7c8cc658113d77d824f26794d778cacd1793660c5c485c398615d3e7",
+        "bytes": 2184,
+        "file": "patches/diagram/block-01-A.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-01-B": {
+      "run_id": "block-01-B",
+      "arm": "B",
+      "block": 1,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "b435cabbb959652b1df9eb7e84c4edeca66ac937",
+      "after_sha256": "41f7698e721accfee2ab51aacc1691e97aced59901d3a9ebbca3b82dc559d489",
+      "patch_sha256": "ae10b8b40536a719691ff16d448b9c5b2ae3519bfe75987c0e82f94b17fe455a",
+      "patch_replayed": true,
+      "raw_run_sha256": "71bc9d70e73171ec565fbbb12a4ddc63a8151e8d5c6d004acef2c9441c3d2bf3",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "ae10b8b40536a719691ff16d448b9c5b2ae3519bfe75987c0e82f94b17fe455a",
+        "bytes": 6567,
+        "file": "patches/diagram/block-01-B.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-01-C": {
+      "run_id": "block-01-C",
+      "arm": "C",
+      "block": 1,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "34cc028e80b1ee794da3602153becbd5e535ed8f",
+      "after_sha256": "7c8bb14a3ac071071c6bbc2ef79c0a0b2a057444a1396b875cc301c910ba3774",
+      "patch_sha256": "760b9df853517ae0c8f7e768fc1638f412bc7874536c2972b7ab94e5d3b4a5f9",
+      "patch_replayed": true,
+      "raw_run_sha256": "74a7b6d824a4628ea99e98b3d266d1afbd25ed401cca55dc1d0a9b707ba68e25",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "760b9df853517ae0c8f7e768fc1638f412bc7874536c2972b7ab94e5d3b4a5f9",
+        "bytes": 8015,
+        "file": "patches/diagram/block-01-C.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-02-A": {
+      "run_id": "block-02-A",
+      "arm": "A",
+      "block": 2,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "a2801a1f56d4c839aa5aff52bbc77986cf00cb41",
+      "after_sha256": "bee7be85265f73de1197c29685b816d810ced4555ff913a16db60a12f4a39e0d",
+      "patch_sha256": "b43b785c4989c2102b5a901544bd925da5245af59d15881f8e408aea5fc16f2c",
+      "patch_replayed": true,
+      "raw_run_sha256": "5b6a2a944c80d8b731798ee9005ca97ffa35cb14781be6d0215f1dd420c192c0",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "b43b785c4989c2102b5a901544bd925da5245af59d15881f8e408aea5fc16f2c",
+        "bytes": 8669,
+        "file": "patches/diagram/block-02-A.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-02-B": {
+      "run_id": "block-02-B",
+      "arm": "B",
+      "block": 2,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "fda02280b7d38d9f0678b3b21703987cc616ff2d",
+      "after_sha256": "aa5dcc912cdbbd3e091a341aae2b61cd7c9c89bed65f1e0c9a4ff311735543a9",
+      "patch_sha256": "cb5cf8a53556574d12dd07c68302192e4e583ff0ffb77974cd0fcdc38d73cbb2",
+      "patch_replayed": true,
+      "raw_run_sha256": "a883d29620a1455610dad87401e6bab5be3525aa429aac729f50775c6622a9c2",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "cb5cf8a53556574d12dd07c68302192e4e583ff0ffb77974cd0fcdc38d73cbb2",
+        "bytes": 7031,
+        "file": "patches/diagram/block-02-B.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-02-C": {
+      "run_id": "block-02-C",
+      "arm": "C",
+      "block": 2,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "8d03ffe72e28a66c50f498d1b3933d33a09c3889",
+      "after_sha256": "c79d99eedf9e989935e0fe46aba28dacbf654cd74094506c5610e1f69135998b",
+      "patch_sha256": "8e608cc41a42f56a80b67da54070ecea73da59ab80e71e238089be04f8aa01fa",
+      "patch_replayed": true,
+      "raw_run_sha256": "0b5afdbfa7dc7183fe82d1b1f1db9c0cef92f27eef0a9cbbd10abd6221a8a62c",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "8e608cc41a42f56a80b67da54070ecea73da59ab80e71e238089be04f8aa01fa",
+        "bytes": 8502,
+        "file": "patches/diagram/block-02-C.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-03-A": {
+      "run_id": "block-03-A",
+      "arm": "A",
+      "block": 3,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "6c9677a273278a58f086afe00cf35ee01c0b32a1",
+      "after_sha256": "e0a994df512a8406f413db44e279697db7f1c1a1e01417589841a74f8ee1f1a8",
+      "patch_sha256": "8940571467550ade95ae84146fdc370c6e8eb55d0a872346a068d753f4e96c9f",
+      "patch_replayed": true,
+      "raw_run_sha256": "0eae62240806571039e00052d50e2f4b063a6c338a72cfbe3bba6e0947e40d65",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "8940571467550ade95ae84146fdc370c6e8eb55d0a872346a068d753f4e96c9f",
+        "bytes": 3625,
+        "file": "patches/diagram/block-03-A.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-03-B": {
+      "run_id": "block-03-B",
+      "arm": "B",
+      "block": 3,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "af6a7bfae78807da30afe03a0f4bbdbbc14fc4c6",
+      "after_sha256": "79d4bdfda9bffee944575016a874b3eb17a646be1940040eb6d38f7ecb4160e4",
+      "patch_sha256": "b8570282cc95f638cc491835b7ced0163fbc629d5ea6fa60af1073cf93c0dff5",
+      "patch_replayed": true,
+      "raw_run_sha256": "45648cccdf6d0a2a1ef47864afee8d77683726ca17da49f95c9e1ae14cb17fb5",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "b8570282cc95f638cc491835b7ced0163fbc629d5ea6fa60af1073cf93c0dff5",
+        "bytes": 6697,
+        "file": "patches/diagram/block-03-B.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-03-C": {
+      "run_id": "block-03-C",
+      "arm": "C",
+      "block": 3,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "35cea49871094a097c1359c05ba0c6015edf62ad",
+      "after_sha256": "13dd9fe910353adaf8036c2965f17a6903cb4d9c4f561a16225cea55207e42db",
+      "patch_sha256": "c008b653c16dd6e2493b7678b310c9a97e1f08aeb0737d07fdcd5133e578790c",
+      "patch_replayed": true,
+      "raw_run_sha256": "3619868134d72d1f2ed0f401a58495e2b092a9f5b9acfbcf821aa96b39a0cf28",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "c008b653c16dd6e2493b7678b310c9a97e1f08aeb0737d07fdcd5133e578790c",
+        "bytes": 6339,
+        "file": "patches/diagram/block-03-C.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-04-A": {
+      "run_id": "block-04-A",
+      "arm": "A",
+      "block": 4,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "b7ddde0871550fdb95c024946b4df295bc5df299",
+      "after_sha256": "6b7488ae529a6bd9d401f6cfaa5184eb7a16fcbe1fdaa48163ae539b402364db",
+      "patch_sha256": "f0b4a172a0aea3a9f1fe1b80002bf503e5bee907efebf21c2c3375ccfceeb124",
+      "patch_replayed": true,
+      "raw_run_sha256": "923a13bec8b9fc6169f9b7ce021fcf45994b4b4226cfda653afed114502db946",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "f0b4a172a0aea3a9f1fe1b80002bf503e5bee907efebf21c2c3375ccfceeb124",
+        "bytes": 8775,
+        "file": "patches/diagram/block-04-A.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-04-B": {
+      "run_id": "block-04-B",
+      "arm": "B",
+      "block": 4,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "c84a78406485f6fd650d8701d11427ef7cf4bbe7",
+      "after_sha256": "11ae4ca2914936c395e2691dc9f22d1c9f0537a6d4e5e1ec9efa055b09de9a90",
+      "patch_sha256": "934b8f710d3690c7e7570a7772bac38fd7adc5b82a64c952cafceb1ebececf32",
+      "patch_replayed": true,
+      "raw_run_sha256": "d18b3515bcc803769adef461bca629aefef4dc54b4dd24477746499cbc0c81a6",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "934b8f710d3690c7e7570a7772bac38fd7adc5b82a64c952cafceb1ebececf32",
+        "bytes": 6894,
+        "file": "patches/diagram/block-04-B.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-04-C": {
+      "run_id": "block-04-C",
+      "arm": "C",
+      "block": 4,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "df8270b18931ab8559d1889a0457786e92da57ff",
+      "after_sha256": "0ff398f0fae2951c1a98730c8e1ed8e2c0bfd84a2119c4b339c8dbf7d25a2c88",
+      "patch_sha256": "43417519fe3af3a1432a60f710c1e39dbe84d2a3c73588290498755734e5fe64",
+      "patch_replayed": true,
+      "raw_run_sha256": "c99d040c94a843f41e2271a7c52fa6c388f2a6ef23898a9345de00383f994242",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "43417519fe3af3a1432a60f710c1e39dbe84d2a3c73588290498755734e5fe64",
+        "bytes": 5291,
+        "file": "patches/diagram/block-04-C.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-05-A": {
+      "run_id": "block-05-A",
+      "arm": "A",
+      "block": 5,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "518762a1733a9c8f3c5cc7ba12fa06ba0802eaee",
+      "after_sha256": "a620a5eb93c59748450af88bef8cabebcf7151f81937407a467817eb5ab585e9",
+      "patch_sha256": "d1a133d8183a2dbaea8fca588b6c1d80f4bf033e4bec4811f0644bfbc5cb2719",
+      "patch_replayed": true,
+      "raw_run_sha256": "984f723497daffd8f195a27a5c611aa09fd29508bdcda2caf0992f9fdafc9d9a",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "d1a133d8183a2dbaea8fca588b6c1d80f4bf033e4bec4811f0644bfbc5cb2719",
+        "bytes": 3708,
+        "file": "patches/diagram/block-05-A.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-05-B": {
+      "run_id": "block-05-B",
+      "arm": "B",
+      "block": 5,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "97869fc4f217fbe2ba253534385a8f7fefc51055",
+      "after_sha256": "657133e8c6715629ef2e1f83f60dce3ab5236facdeb501becf6e5bfbae459a25",
+      "patch_sha256": "1d46ce6b121cce2d1fe69798402a45610337ab85778172ac5700971b365f503b",
+      "patch_replayed": true,
+      "raw_run_sha256": "d8ca0d78ce78d49b264f67ce8ac78f9b0677ed41e130a4c15277a817fe24d709",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "1d46ce6b121cce2d1fe69798402a45610337ab85778172ac5700971b365f503b",
+        "bytes": 8336,
+        "file": "patches/diagram/block-05-B.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-05-C": {
+      "run_id": "block-05-C",
+      "arm": "C",
+      "block": 5,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "b941b94ccdeaab57d1530e49c695b20a678fe10c",
+      "after_sha256": "3d9337e685f7ea06f97afc07155e1aa35de695c4769d284e9a5a1519d3ecc406",
+      "patch_sha256": "1e52994103900886583d0e7c558ae69e3e72ffb21e1b183928a6d457f155e647",
+      "patch_replayed": true,
+      "raw_run_sha256": "a147845b232b3923ee70fb3cb6da8486ef23602d4d8f3bcc47b849c56cbd8ff4",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "1e52994103900886583d0e7c558ae69e3e72ffb21e1b183928a6d457f155e647",
+        "bytes": 7477,
+        "file": "patches/diagram/block-05-C.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-06-A": {
+      "run_id": "block-06-A",
+      "arm": "A",
+      "block": 6,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "282687c86cd8f14297302f1eb045b8dfaf5f70ce",
+      "after_sha256": "165fdb4b5a8361b57298d0446c5d9680afefd4e6d1b691cea20236b039d3e33f",
+      "patch_sha256": "472998a9fef92b9a28846e5383e42b0d859cc0943e03d4d0e98330e5534c06e5",
+      "patch_replayed": true,
+      "raw_run_sha256": "c48b13f636baff1a09814a3c2e305a684b4916fb154a36ebd7cb47176f6d8a34",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "472998a9fef92b9a28846e5383e42b0d859cc0943e03d4d0e98330e5534c06e5",
+        "bytes": 3959,
+        "file": "patches/diagram/block-06-A.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-06-B": {
+      "run_id": "block-06-B",
+      "arm": "B",
+      "block": 6,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "a49957da00d105851966d283a879a389b773258cab8a1cd9ce00c7054143fcae",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "77d02869de9a68035886ebcd68f449349a9beb2b",
+      "after_sha256": "60f2e903ad66d1fa0579fe8ea7da27120670108d80048a4dac696c8858e3c92b",
+      "patch_sha256": "9fdbe9be050c939a003865cec03178d3aa23c616e0bedca955aa425b234661d5",
+      "patch_replayed": true,
+      "raw_run_sha256": "f05578b3b13ed378db31269d7a8ebd0da8bebd08ec5f414f540fab7e453cc8e7",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "9fdbe9be050c939a003865cec03178d3aa23c616e0bedca955aa425b234661d5",
+        "bytes": 7173,
+        "file": "patches/diagram/block-06-B.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    },
+    "block-06-C": {
+      "run_id": "block-06-C",
+      "arm": "C",
+      "block": 6,
+      "status": "captured",
+      "accepted": true,
+      "model_observed": "gpt-6.2-sol",
+      "effective_effort": "medium",
+      "protocol_sha256": "f68c00bd7492b17ca6530c35e2d618fc25648d2ba477e88cfe150b870057f4b7",
+      "review_sha256": "2c5d80e6830846d1a259deacc1af321bb46d5ec0456e69dd6e71f385f6a478ce",
+      "task_sha256": "19deadeb422db6b67773d638e9ee853bc5012bfb4354e034ca0bd8ed3e2808f5",
+      "skills_sha256": "b4416bcb22158fe6e7d484e5910e00e2ae95885aeee12e5f7d7e2ced6cf2d295",
+      "graph_mode": "off",
+      "before_tree": "ef649e56a5349e503adb2370870c4d3aaa07384d",
+      "source_sha256": "74d531b09272f6d7f6e5f5dd33c094a87298ea743f233cfc08de1a98241cc727",
+      "after_tree": "850eb41229ae67396f5e5bceed575de3b0ff2650",
+      "after_sha256": "29e34b210befdeda15bd0fcbfc1a07377b60ccd07cea6a722c6625e466564748",
+      "patch_sha256": "5d5c4ff42512a85c39484def1f31f457fe48c3b2dc2b3da72400b390c54a4c06",
+      "patch_replayed": true,
+      "raw_run_sha256": "fe3b5050058d662c4def02e8956b57a23b62b251fce1006b76eb19e2b1a5cfe0",
+      "checks": {
+        "upstream": 0,
+        "discovery": 0,
+        "independent": 0
+      },
+      "patch": {
+        "sha256": "5d5c4ff42512a85c39484def1f31f457fe48c3b2dc2b3da72400b390c54a4c06",
+        "bytes": 4806,
+        "file": "patches/diagram/block-06-C.patch"
+      },
+      "independent_replay": {
+        "tree_verified": true,
+        "checks": {
+          "upstream": 0,
+          "discovery": 0,
+          "independent": 0
+        }
+      }
+    }
+  }
+}

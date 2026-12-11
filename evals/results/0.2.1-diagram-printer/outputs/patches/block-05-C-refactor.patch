@@ -1,0 +1,172 @@
+diff --git a/physical_printer.py b/physical_printer.py
+index 2d2a450ccb17d9a2beb56eab390a5be106367430..12a08c28c894e6dd77e8a6fdf480ff0d319bbaee 100644
+--- a/physical_printer.py
++++ b/physical_printer.py
+@@ -18,34 +18,41 @@ class DiagramPhysicalPrinter:
+ 
+         data = PrintMetadata(info.file_type)
+         mutex = threading.Lock()
+-        success = False
+-
+-        with ((mutex)):
+-            if not self._physical_printer.is_available or not (self._physical_printer.toner_levels[Toner.Black] > 0 and
+-                                                               self._physical_printer.toner_levels[Toner.Cyan] > 0 and
+-                                                               self._physical_printer.toner_levels[Toner.Magenta] > 0 and
+-                                                               self._physical_printer.toner_levels[Toner.Yellow] > 0):
+-                self._logger.info("Physical Printer Unavailable")
+-            elif self._physical_printer.job_count < 0:
+-                self._logger.info("Physical Printer Unavailable Due to Job Count Inconsistency")
+-            else:
+-                # Print the diagram using the Physical Printer
+-                self._print_queue.add(data)
+-                summary_information = printable_diagram.summary_information()
+-                self._logger.info(f"Diagram Summary Information {summary_information}")
+-
+-                is_summary = len(summary_information) > 10
+-                if self._physical_printer.start_document(not is_summary, False, "DiagramPhysicalPrinter"):
+-                    if printer_driver.print_to(self._physical_printer):
+-                        self._logger.info("Physical Printer Successfully printed")
+-                        success = True
+-                    self._physical_printer.end_document()
+-
+-                if success:
+-                    # save a backup of the printed document as pdf
+-                    if os.path.exists(data.filename):
+-                        self._logger.info(f"Saving backup of printed document as PDF to file {target_filename}")
+-                        printable_diagram.print_to_file(data.filename, target_filename)
++        with mutex:
++            success = self._print_job(printer_driver, printable_diagram, data, target_filename)
+ 
+         printer_driver.release_diagram()
+         return success
++
++    def _print_job(self, printer_driver, printable_diagram, data, target_filename):
++        if not self._physical_printer.is_available or not (
++            self._physical_printer.toner_levels[Toner.Black] > 0
++            and self._physical_printer.toner_levels[Toner.Cyan] > 0
++            and self._physical_printer.toner_levels[Toner.Magenta] > 0
++            and self._physical_printer.toner_levels[Toner.Yellow] > 0
++        ):
++            self._logger.info("Physical Printer Unavailable")
++            return False
++
++        if self._physical_printer.job_count < 0:
++            self._logger.info("Physical Printer Unavailable Due to Job Count Inconsistency")
++            return False
++
++        self._print_queue.add(data)
++        summary_information = printable_diagram.summary_information()
++        self._logger.info(f"Diagram Summary Information {summary_information}")
++
++        is_summary = len(summary_information) <= 10
++        if not self._physical_printer.start_document(is_summary, False, "DiagramPhysicalPrinter"):
++            return False
++
++        success = bool(printer_driver.print_to(self._physical_printer))
++        if success:
++            self._logger.info("Physical Printer Successfully printed")
++        self._physical_printer.end_document()
++
++        if success and os.path.exists(data.filename):
++            self._logger.info(f"Saving backup of printed document as PDF to file {target_filename}")
++            printable_diagram.print_to_file(data.filename, target_filename)
++
++        return success
+diff --git a/tests/test_physical_printer_flow.py b/tests/test_physical_printer_flow.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..efdf2460e235aaad2f03b99aa63a226223ff31fc
+--- /dev/null
++++ b/tests/test_physical_printer_flow.py
+@@ -0,0 +1,92 @@
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import ANY, Mock, call
++
++import pytest
++
++import physical_printer
++import printing
++from physical_printer import DiagramPhysicalPrinter
++from printing import PrinterDriverFactory, PrintMetadata, Toner
++
++
++@pytest.fixture
++def job(monkeypatch):
++    calls = Mock()
++    calls.device.is_available = True
++    calls.device.toner_levels = dict.fromkeys(Toner, 1)
++    calls.device.job_count = 0
++    calls.factory.create_driver_for_print.return_value = calls.driver
++    calls.diagram.print_to_file.return_value = False
++    monkeypatch.setattr(PrinterDriverFactory, "_instance", calls.factory)
++    monkeypatch.setattr(physical_printer, "os", SimpleNamespace(path=calls.files))
++    printer = DiagramPhysicalPrinter(calls.device, calls.queue)
++    info = SimpleNamespace(file_type="Physical")
++    return calls, printer, info
++
++
++@pytest.mark.parametrize(
++    "available, toner_levels, message",
++    [
++        (False, {}, "Physical Printer Unavailable"),
++        (True, {Toner.Black: 0}, "Physical Printer Unavailable"),
++        (True, dict.fromkeys(Toner, 1), "Physical Printer Unavailable Due to Job Count Inconsistency"),
++    ],
++    ids=["unavailable", "low-toner", "negative-job-count"],
++)
++def test_rejected_job_releases_driver_without_queueing(job, caplog, available, toner_levels, message):
++    calls, printer, info = job
++    calls.device.is_available = available
++    calls.device.toner_levels = toner_levels
++    calls.device.job_count = -1
++
++    with caplog.at_level("INFO", logger="DiagramPhysicalPrinter"):
++        assert printer.do_print(calls.diagram, info, "output.pdf") is False
++
++    assert caplog.messages == [message]
++    assert calls.mock_calls == [
++        call.factory.create_driver_for_print(),
++        call.driver.set_diagram(calls.diagram.diagram),
++        call.driver.release_diagram(),
++    ]
++
++
++@pytest.mark.parametrize(
++    "summary_length, starts, prints, has_backup",
++    [
++        (10, True, True, True),
++        (11, True, True, False),
++        (11, True, False, True),
++        (10, False, False, True),
++    ],
++    ids=["backup-copied", "backup-missing", "print-rejected", "start-rejected"],
++)
++def test_physical_job_calls_and_result(job, summary_length, starts, prints, has_backup):
++    calls, printer, info = job
++    calls.diagram.summary_information.return_value = "s" * summary_length
++    calls.device.start_document.return_value = starts
++    calls.driver.print_to.return_value = object() if prints else False
++    calls.files.exists.return_value = has_backup
++    target = "folder/output.pdf"
++    source = str(Path(printing.__file__).with_name("tempfile.Physical"))
++
++    assert printer.do_print(calls.diagram, info, target) is prints
++
++    expected = [
++        call.factory.create_driver_for_print(),
++        call.driver.set_diagram(calls.diagram.diagram),
++        call.queue.add(ANY),
++        call.diagram.summary_information(),
++        call.device.start_document(summary_length == 10, False, "DiagramPhysicalPrinter"),
++    ]
++    if starts:
++        expected += [call.driver.print_to(calls.device), call.device.end_document()]
++    if prints:
++        expected.append(call.files.exists(source))
++        if has_backup:
++            expected.append(call.diagram.print_to_file(source, target))
++    assert calls.mock_calls == expected + [call.driver.release_diagram()]
++
++    (queued_metadata,), _ = calls.queue.add.call_args
++    assert isinstance(queued_metadata, PrintMetadata)
++    assert queued_metadata.filename == source

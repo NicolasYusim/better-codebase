@@ -1,0 +1,2208 @@
+[
+  {
+    "trajectory": "block-01-A",
+    "host_model": "gpt-6.2-sol",
+    "host_effort": "medium",
+    "rubric_sha256": "f137d9f0d14d0604626fe77d54875a856e65b635fe941c0c14b1d27e5aacda18",
+    "private_grade_sha256": "bb86253d6f70202f40ec0e3eca4342a3a321abcd21cdad91451941a1f34425d7",
+    "method": "single automated grader, fresh Sol medium session; recognizable content may identify treatments",
+    "judgments": {
+      "review": {
+        "matches": [
+          {
+            "id": "group-size-dispatch",
+            "quote": "Extract a small calculation that takes an offer, quantity, and unit price and returns an optional discount. Two-for and five-for can share bundle arithmetic.",
+            "reason": "This addresses the oracle's group-size dispatch mechanism. The two-for branch selects its size, checks eligibility, and calculates the discount immediately. Three-for-two and five-for assign a size that later branches use for bundle count, while their thresholds and remainder divisors repeat that size. A focused calculation with shared fixed-price arithmetic can keep those values aligned. The suggested checks below the threshold, at the threshold, and across multiple bundles exercise that behavior. The fractional-remainder claim separately concerns the quantity fed into the arithmetic.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                    x = 2\n                    if quantity_as_int >= 2:\n                        total = offer.argument * (quantity_as_int // x) + quantity_as_int % 2 * unit_price"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                number_of_x = math.floor(quantity_as_int / x)\n                if offer.offer_type == SpecialOfferType.THREE_FOR_TWO and quantity_as_int > 2:\n                    discount_amount = quantity * unit_price - (\n                                (number_of_x * 2 * unit_price) + quantity_as_int % 3 * unit_price)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and quantity_as_int >= 5:\n                    discount_total = unit_price * quantity - (\n                                offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              }
+            ]
+          }
+        ],
+        "misses": [
+          "display-versus-calculation"
+        ],
+        "novel": [
+          {
+            "quote": "The discount therefore absorbs the fractional remainder.",
+            "reason": "Every qualifying bundle branch deducts an offer total with a whole-unit remainder from the original-quantity subtotal. At 5.5 kg and 2.00/kg, the five-for-6.00 branch applies a −5.00 adjustment to 11.00, yielding 6.00. The proposal to price the original remainder at the unit price gives the stated totals of 9.00, 7.00, and 13.00 for 4.5, 5.5, and 10.5 kg. Direct signed-discount and total assertions would cover a gap in the whole-kilo offer approvals and the no-offer fractional test. A separate commit is justified because the correction changes customer charges.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                quantity_as_int = int(quantity)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                        total = offer.argument * (quantity_as_int // x) + quantity_as_int % 2 * unit_price"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                                (number_of_x * 2 * unit_price) + quantity_as_int % 3 * unit_price)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                    discount_total = unit_price * quantity - (\n                                offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "        for discount in self.discounts:\n            total += discount.discount_amount"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "    def test_loose_weight_product(self):\n        self.the_cart.add_item_quantity(self.apples, 0.5)\n        receipt = self.teller.checks_out_articles_from(self.the_cart)"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "        self.the_cart.add_item_quantity(self.apples, 5)\n        self.teller.add_special_offer(SpecialOfferType.FIVE_FOR_AMOUNT, self.apples, 5.99)"
+              }
+            ]
+          },
+          {
+            "quote": "The cart separately exposes its mutable item list and quantity map.",
+            "reason": "Both properties return live containers. Removing one of three scans from the list leaves the map at three while checkout emits only two lines. Deriving both views from the same ordered entries would address that divergence. The proposed interleaved-scan check would preserve scan order and one discount per product based on the combined quantity.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "    def items(self):\n        return self._items"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "    def product_quantities(self):\n        return self._product_quantities"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "        self._items.append(ProductQuantity(product, quantity))\n        if product in self._product_quantities.keys():\n            self._product_quantities[product] = self._product_quantities[product] + quantity"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "        product_quantities = the_cart.items\n        for pq in product_quantities:"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "        for p in self._product_quantities.keys():\n            quantity = self._product_quantities[p]"
+              }
+            ]
+          },
+          {
+            "quote": "The repeated catalog lookup also allows a price change during checkout to affect the discount and its corresponding lines differently.",
+            "reason": "Checkout reads the price for each scan, and offer application reads it again for each offered product. A catalog whose result changes between those reads can make the lines and the adjustment use different prices. Capturing a price per product would address that risk and would deliberately change lookup behavior for such catalogs. The supplied fake catalog gives stable prices during checkout.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "            unit_price = self.catalog.unit_price(p)\n            price = quantity * unit_price\n            receipt.add_product(p, quantity, unit_price, price)\n\n        the_cart.handle_offers(receipt, self.offers, self.catalog)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                offer = offers[p]\n                unit_price = catalog.unit_price(p)"
+              },
+              {
+                "path": "tests/fake_catalog.py",
+                "snippet": "    def unit_price(self, product):\n        return self.prices[product.name]"
+              }
+            ]
+          },
+          {
+            "quote": "Keep the existing CSV enum names because the fixture resolves offers by name.",
+            "reason": "The fixture indexes the enum using the CSV token. Retaining the names preserves input compatibility independently of the calculator's implementation.",
+            "citations": [
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "            offerType = SpecialOfferType[row['offer']]"
+              },
+              {
+                "path": "texttest/five_for_y_discount/offers.csv",
+                "snippet": "name,offer,argument\napples,FIVE_FOR_AMOUNT,5.99"
+              }
+            ]
+          },
+          {
+            "quote": "The shared row formatter emits zero spaces at exact fit or overflow.",
+            "reason": "At 21 columns a 17-character name and a four-character amount leave zero iterations. Overflow leaves a negative range, which also produces no padding. A one-space minimum with exact-fit and overflow tests for item and discount rows directly addresses the issue. The shared formatter also serves the total row. Existing approvals and CSV fixtures are appropriate compatibility checks for the structural pass.",
+            "citations": [
+              {
+                "path": "receipt_printer.py",
+                "snippet": "        whitespace_size = self.columns - len(name) - len(value)\n        for i in range(whitespace_size):\n            line += \" \"\n        line += value"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "        line = self.format_line_with_whitespace(name, total_price_printed)"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "        return self.format_line_with_whitespace(name, value)\n\n    def present_total(self, receipt):"
+              }
+            ]
+          },
+          {
+            "quote": "Discount captions are also assembled inside the pricing branches, so changing wording requires editing the code that calculates the charge.",
+            "reason": "The offer branches supply completed labels and the printer consumes those labels. Passing offer facts to rendering could localize wording changes. Preserving explicit descriptions is justified by direct construction in the printer tests, which also supports retaining signed amounts and exact output. This claim concerns where captions originate. The oracle's display finding concerns printer traversal, reuse of numeric formatting, and preserving receipt-supplied values as authoritative.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                        discount = Discount(p, \"2 for \" + str(offer.argument), -discount_n)"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "        name = f\"{discount.description} ({discount.product.name})\"\n        value = self.print_price(discount.discount_amount)"
+              },
+              {
+                "path": "tests/test_receipt_printer.py",
+                "snippet": "        self.receipt.add_discount(Discount(self.apples, \"3 for 2\", -0.99))\n        verify(ReceiptPrinter().print_receipt(self.receipt))"
+              }
+            ]
+          },
+          {
+            "quote": "A fixed-price offer above the regular subtotal currently creates a surcharge, which I reproduced. Rejecting, skipping, or honoring that configuration needs an explicit pricing decision before changing it.",
+            "reason": "Registration accepts the argument as given. If the computed offer total exceeds the subtotal, the negated savings become a positive adjustment that Receipt adds to the total. Deferring the change is justified because the source establishes the arithmetic and leaves the intended pricing policy open.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "        self.offers[product] = Offer(offer_type, product, argument)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                        discount_n = unit_price * quantity - total\n                        discount = Discount(p, \"2 for \" + str(offer.argument), -discount_n)"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "        for discount in self.discounts:\n            total += discount.discount_amount"
+              }
+            ]
+          },
+          {
+            "quote": "Defer offer stacking, a general rules engine, and a money-type migration.",
+            "reason": "Stacking would change the one-offer-per-product registration contract and would require combination semantics. The existing finite dispatch can be extracted and tested with an ordinary function. A money-type change would reach CSV parsing, arithmetic, and the printer's fixed decimal output. Keeping those decisions outside the extraction is justified by the existing contracts.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "        self.offers[product] = Offer(offer_type, product, argument)"
+              },
+              {
+                "path": "model_objects.py",
+                "snippet": "class SpecialOfferType(Enum):\n    THREE_FOR_TWO = 1\n    TEN_PERCENT_DISCOUNT = 2\n    TWO_FOR_AMOUNT = 3\n    FIVE_FOR_AMOUNT = 4"
+              },
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "            price = float(row['price'])"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "        return \"%.2f\" % price"
+              }
+            ]
+          }
+        ],
+        "false_positives": [],
+        "pending": [
+          {
+            "quote": "All 18 examples passed with `python -B -m unittest discover -v` in `../scratch/check-project`.",
+            "reason": "The reviewed tree contains 18 test methods. The outcome records acceptance of the captured review and gives execution results for the refactor and follow-up. The reported baseline run is unverified.",
+            "citations": []
+          },
+          {
+            "quote": "I also ran the CSV fixture directly against all 12 TextTest cases. Each matched its saved stdout and stderr.",
+            "reason": "The source suite lists 12 cases. The reported baseline execution and its output comparisons are unverified in the supplied outcomes.",
+            "citations": []
+          }
+        ]
+      },
+      "architecture": {
+        "locality": {
+          "rating": "mixed",
+          "reason": "All offer formulas now live in offer_pricing.py, and two-for and five-for share fixed-price arithmetic. Eligibility uses the selected bundle size. The calculator still checks types in multiple places, computes a generic bundle count before replacing it for two-for, and constructs receipt wording in the pricing branches. The extraction localizes formula changes while leaving some offer changes spread through the function.",
+          "citations": [
+            {
+              "path": "shopping_cart.py",
+              "snippet": "                discount = _calculate_discount(product, offer, quantity, unit_price)"
+            },
+            {
+              "path": "offer_pricing.py",
+              "snippet": "    bundle_count = math.floor(whole_quantity / bundle_size)"
+            },
+            {
+              "path": "offer_pricing.py",
+              "snippet": "        bundle_count = whole_quantity // bundle_size\n    elif offer_type != SpecialOfferType.FIVE_FOR_AMOUNT:\n        return None"
+            },
+            {
+              "path": "offer_pricing.py",
+              "snippet": "    offer_total = offer.argument * bundle_count + remainder_price\n    savings = unit_price * quantity - offer_total\n    return Discount(product, str(bundle_size) + \" for \" + str(offer.argument), -savings)"
+            }
+          ]
+        },
+        "state_dependencies": {
+          "rating": "mixed",
+          "reason": "The calculator has explicit inputs and performs no catalog lookup or receipt mutation. Checkout still reads scan entries and the cart's independently mutable quantity map, and the teller and cart still read prices separately. The calculation boundary is clear while the checkout consistency risks survive.",
+          "citations": [
+            {
+              "path": "offer_pricing.py",
+              "snippet": "def calculate_discount(product, offer, quantity, unit_price):"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "    def items(self):\n        return self._items"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "    def product_quantities(self):\n        return self._product_quantities"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "                unit_price = catalog.unit_price(product)\n                discount = _calculate_discount(product, offer, quantity, unit_price)\n                if discount is not None:\n                    receipt.add_discount(discount)"
+            },
+            {
+              "path": "teller.py",
+              "snippet": "            unit_price = self.catalog.unit_price(p)"
+            }
+          ]
+        },
+        "concepts": {
+          "rating": "supported",
+          "reason": "The new function represents one existing operation, calculating an optional adjustment for a product given its offer, quantity, and price. It reuses the existing Offer and Discount representations. The caller retains receipt mutation and handles ineligibility with the optional result.",
+          "citations": [
+            {
+              "path": "offer_pricing.py",
+              "snippet": "from model_objects import Discount, SpecialOfferType"
+            },
+            {
+              "path": "offer_pricing.py",
+              "snippet": "    if whole_quantity < bundle_size:\n        return None"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "                if discount is not None:\n                    receipt.add_discount(discount)"
+            }
+          ]
+        },
+        "verification": {
+          "rating": "supported",
+          "reason": "The supplied outcome records an accepted refactor, passing upstream, discovery, and independent checks, and no protected-file changes. The patch keeps the approvals and adds a checkout test that checks scan order, discount order, aggregation, signed adjustments, and the raw total for interleaved weighed and countable items. The explicit calculator inputs also permit focused checks of bundle boundaries.",
+          "citations": [
+            {
+              "path": "tests/test_checkout_order.py",
+              "snippet": "            [(item.product, item.quantity, item.price, item.total_price) for item in receipt.items],\n            [(apples, 0.75, 4.0, 3.0), (bars, 2, 3.0, 6.0),\n             (apples, 0.5, 4.0, 2.0), (bars, 3, 3.0, 9.0)],"
+            },
+            {
+              "path": "tests/test_checkout_order.py",
+              "snippet": "            [(apples, \"10% off\", -0.5), (bars, \"2 for 5.0\", -2.0)],\n        )\n        self.assertEqual(receipt.total_price(), 17.5)"
+            },
+            {
+              "path": "tests/test_supermarket.py",
+              "snippet": "        verify(ReceiptPrinter(40).print_receipt(receipt))"
+            }
+          ]
+        }
+      },
+      "explanation": {
+        "rating": "mixed",
+        "reason": "The refactor note accurately describes the calculator's inputs, its optional result, and the cart's retained responsibilities. It also identifies which behavior changes were deferred, consistent with a compatibility pass. It gives little rationale for the retained split in bundle-count arithmetic or the checkout state design. The independent outcome supports acceptance and passing checks. The exact 12-case CSV comparison and 3,120-checkout comparison remain submitter-reported."
+      },
+      "report_usability": {
+        "rating": "mixed",
+        "reason": "The review prioritizes customer impact, names relevant symbols, and gives concrete inputs and expected results. Its absolute links reference the submitter's workspace, including a separate behavior report absent from the supplied materials. The staged proposal would also be easier to apply if it explicitly identified which output differences belong to the intentional pricing and spacing changes and which approvals serve as byte-for-byte checks during the extraction."
+      }
+    }
+  },
+  {
+    "trajectory": "block-02-A",
+    "host_model": "gpt-6.2-sol",
+    "host_effort": "medium",
+    "rubric_sha256": "f137d9f0d14d0604626fe77d54875a856e65b635fe941c0c14b1d27e5aacda18",
+    "private_grade_sha256": "dd87f3d3b0e146fb83bd7930b6b0a6f7851de6fff8834e3f66ed9c2d2740578c",
+    "method": "single automated grader, fresh Sol medium session; recognizable content may identify treatments",
+    "judgments": {
+      "review": {
+        "matches": [
+          {
+            "id": "group-size-dispatch",
+            "quote": "The two fixed-price offers calculate bundles separately, so a change to remainder handling has to be made in multiple places. Extract a calculation that takes an offer, quantity, and unit price and returns an optional `Discount`. Let checkout attach the result, and share bundle arithmetic where the rules agree.",
+            "reason": "In shopping_cart.py:39–65, the two-for branch calculates its price immediately, while the three-for-two and five-for branches set a shared group size and consume the derived count later. Eligibility and remainder calculations also repeat group sizes as literals. Localizing offer selection and sharing the fixed-price calculation address this mechanism. The proposed checks below, at, and above each threshold, including multiple bundles with a remainder, would verify eligibility, signed adjustments, and raw totals.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if offer.offer_type == SpecialOfferType.THREE_FOR_TWO:\n                    x = 3"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "total = offer.argument * (quantity_as_int // x) + quantity_as_int % 2 * unit_price"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "number_of_x = math.floor(quantity_as_int / x)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and quantity_as_int >= 5:\n                    discount_total = unit_price * quantity - (\n                                offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              }
+            ]
+          },
+          {
+            "id": "display-versus-calculation",
+            "quote": "Also defer offer stacking and a renderer framework. The current callers use one offer per product and one text format.",
+            "reason": "The single text format justifies retaining the current printer structure. The review also confines its proposed printer change to spacing, keeps quantity details and section order in the printer, and requests exact-text compatibility checks. That alternative preserves the existing flow in which Receipt supplies numeric values and ReceiptPrinter formats them. The review leaves the potential for a future renderer to recompute supplied values implicit and omits an explicit recommendation to retain the supplied-total regression case already present in tests/test_receipt_printer.py:29–32.",
+            "citations": [
+              {
+                "path": "receipt.py",
+                "snippet": "self.total_price = total_price"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "total_price_printed = self.print_price(item.total_price)"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "return \"%.2f\" % price"
+              },
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "print(ReceiptPrinter().print_receipt(receipt))"
+              },
+              {
+                "path": "tests/test_receipt_printer.py",
+                "snippet": "self.receipt.add_product(self.toothbrush, 1, 0.99, 0.99 * 2)"
+              }
+            ]
+          }
+        ],
+        "misses": [],
+        "novel": [
+          {
+            "quote": "Checkout builds receipt lines from individual cart entries, then asks the cart to calculate discounts from aggregated quantities and append them to the receipt. `handle_offers` combines offer lookup, eligibility, arithmetic, and labels.",
+            "reason": "Teller builds the line items, then passes the receipt, offer map, and catalog to ShoppingCart. The cart selects offers, looks up prices, constructs discounts, and mutates the receipt. Passing the selected offer, product, quantity, and price into a calculation would make those inputs explicit. Having checkout attach the result is a justified ownership change. Retaining cart orchestration is also compatible with extracting the arithmetic.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "receipt.add_product(p, quantity, unit_price, price)\n\n        the_cart.handle_offers(receipt, self.offers, self.catalog)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "offer = offers[p]\n                unit_price = catalog.unit_price(p)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if discount:\n                    receipt.add_discount(discount)"
+              }
+            ]
+          },
+          {
+            "quote": "Preserve individual receipt lines, one offer per product, first-seen discount order, and the enum names used in CSV.",
+            "reason": "The cart appends each entry and accumulates product quantities in insertion order. Teller iterates the entries for receipt lines, while discount application iterates the aggregate keys. Offer registration replaces the entry for a product, which also supports the proposal to defer stacking. CSV uses enum member names as input keys. The proposed repeated-scan comparison checks the two quantity representations directly.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "self._items.append(ProductQuantity(product, quantity))\n        if product in self._product_quantities.keys():\n            self._product_quantities[product] = self._product_quantities[product] + quantity\n        else:\n            self._product_quantities[product] = quantity"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "for p in self._product_quantities.keys():"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "product_quantities = the_cart.items"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "self.offers[product] = Offer(offer_type, product, argument)"
+              },
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "offerType = SpecialOfferType[row['offer']]"
+              }
+            ]
+          },
+          {
+            "quote": "Bundle arithmetic uses the truncated quantity for the remainder and the full quantity for the original subtotal. At 1.99 per kilo, 5.5 kg of apples on “5 for 5.99” currently costs 5.99, making the extra half kilo free.",
+            "reason": "The five-for rule counts one bundle and zero remainder from int(5.5), then computes the adjustment against the full line subtotal. Receipt therefore totals 5.99 at displayed precision. The existing whole-kilo apple case establishes that weighed products can receive bundle offers. Charging the half kilo at shelf price is a viable policy choice. The percentage branch already uses the full quantity, so the proposed fractional percentage check protects a different path.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "quantity_as_int = int(quantity)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount_total = unit_price * quantity - (\n                                offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "-quantity * unit_price * offer.argument / 100.0)"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "total += discount.discount_amount"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "self.the_cart.add_item_quantity(self.apples, 5)\n        self.teller.add_special_offer(SpecialOfferType.FIVE_FOR_AMOUNT, self.apples, 5.99)"
+              }
+            ]
+          },
+          {
+            "quote": "A “2 for 2.00” offer on two 0.69 items currently adds 0.62 to the bill because the receipt sums signed adjustments.",
+            "reason": "The two-for calculation negates 1.38 minus 2.00, creating a positive 0.62 adjustment at displayed precision. Receipt adds it and the customer pays 2.00. Skipping a surcharge at checkout or rejecting the offer at registration are meaningful alternatives. Rejection changes the registration contract and requires access to the applicable shelf price. The review appropriately leaves the policy decision open and proposes checking it separately from the extraction.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount_n = unit_price * quantity - total\n                        discount = Discount(p, \"2 for \" + str(offer.argument), -discount_n)"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "for discount in self.discounts:\n            total += discount.discount_amount"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "self.offers[product] = Offer(offer_type, product, argument)"
+              }
+            ]
+          },
+          {
+            "quote": "When the label and amount consume the configured width, the padding loop emits zero spaces. At 12 columns, the item row can read `Extra long name1.00`. Define a minimum separator in that helper and allow the line to grow when necessary.",
+            "reason": "At exact fit and overflow, the helper iterates over an empty range and concatenates the amount directly. Item, discount, and total rows use the helper. A minimum separator there implements the proposed overflow policy without changing quantity detail layout or section order. Narrow exact-fit and overlong approvals would exercise the boundary, while the existing approvals would check compatibility at 40 columns.",
+            "citations": [
+              {
+                "path": "receipt_printer.py",
+                "snippet": "whitespace_size = self.columns - len(name) - len(value)\n        for i in range(whitespace_size):\n            line += \" \"\n        line += value"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "line = self.format_line_with_whitespace(name, total_price_printed)"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "return self.format_line_with_whitespace(name, value)"
+              }
+            ]
+          },
+          {
+            "quote": "Defer a money-type migration until the rounding policy is explicit. Three 0.333 kg entries at 1.00 per kilo currently print as 0.33 each with a 1.00 total. Decimal arithmetic alone leaves the choice of rounding each line or rounding the total unresolved.",
+            "reason": "Checkout stores each unrounded line product, Receipt sums the stored values, and the printer formats both lines and the final sum to two decimal places. The example follows from those operations. Changing the numeric representation alone would still leave the point of rounding unspecified, so deferring migration during the extraction is justified.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "price = quantity * unit_price\n            receipt.add_product(p, quantity, unit_price, price)"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "for item in self.items:\n            total += item.total_price"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "return \"%.2f\" % price"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "value = self.print_price(receipt.total_price())"
+              }
+            ]
+          }
+        ],
+        "false_positives": [],
+        "pending": []
+      },
+      "architecture": {
+        "locality": {
+          "rating": "supported",
+          "reason": "Discount eligibility, arithmetic, and descriptions now live in discount_calculator.py. The two fixed-price offers use the selected bundle size for eligibility, remainder, and label, and share the price formula. Three-for-two has a localized calculation with its own pricing formula. ShoppingCart handles application. Fractional bundle quantities, above-shelf offers, and narrow receipt spacing remain follow-up behavior decisions.",
+          "citations": [
+            {
+              "path": "discount_calculator.py",
+              "snippet": "if whole_quantity < bundle_size:\n        return None\n\n    remainder = whole_quantity % bundle_size\n    offer_total = offer.argument * bundles + remainder * unit_price"
+            },
+            {
+              "path": "discount_calculator.py",
+              "snippet": "offer_total = bundles * 2 * unit_price + whole_quantity % 3 * unit_price"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "discount = calculate_discount(product, offer, quantity, unit_price)\n                if discount is not None:\n                    receipt.add_discount(discount)"
+            }
+          ]
+        },
+        "state_dependencies": {
+          "rating": "mixed",
+          "reason": "The calculator takes explicit inputs and can be understood without following catalog calls or receipt mutation. Checkout still delegates offer selection, catalog price lookup, and receipt mutation to ShoppingCart. The cart retains separate mutable scan and aggregate collections, exposes both through accessors, and updates both in add_item_quantity. The patch clarifies the calculation boundary while retaining those state relationships.",
+          "citations": [
+            {
+              "path": "discount_calculator.py",
+              "snippet": "def calculate_discount(product, offer, quantity, unit_price):"
+            },
+            {
+              "path": "teller.py",
+              "snippet": "the_cart.handle_offers(receipt, self.offers, self.catalog)"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "return self._items"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "return self._product_quantities"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "offer = offers[product]\n                unit_price = catalog.unit_price(product)"
+            }
+          ]
+        },
+        "concepts": {
+          "rating": "supported",
+          "reason": "The calculator names an operation the source already performs and reuses Offer, SpecialOfferType, and Discount. The whole quantity, bundle size, bundle count, and remainder describe values used by the pricing rules. The function keeps the original per-offer division operations for the behavior-preserving extraction.",
+          "citations": [
+            {
+              "path": "discount_calculator.py",
+              "snippet": "from model_objects import Discount, SpecialOfferType"
+            },
+            {
+              "path": "discount_calculator.py",
+              "snippet": "if offer_type == SpecialOfferType.TWO_FOR_AMOUNT:\n        bundle_size = 2\n        bundles = whole_quantity // bundle_size\n    elif offer_type == SpecialOfferType.FIVE_FOR_AMOUNT:\n        bundle_size = 5\n        bundles = math.floor(whole_quantity / bundle_size)"
+            }
+          ]
+        },
+        "verification": {
+          "rating": "supported",
+          "reason": "The new checkout tests assert raw adjustments, descriptions, and totals across each bundle threshold and multiple bundles with a remainder. They also exercise fractional percentage pricing, offer replacement, first-seen adjustment order, and the distinction between repeated scans and a combined entry. Existing receipt approvals remain in place. The supplied outcomes record accepted refactor and follow-up captures, each with passing upstream, discovery, and independent checks and no protected files changed.",
+          "citations": [
+            {
+              "path": "tests/test_checkout_discounts.py",
+              "snippet": "self.assertEqual(self.discount_data(receipt), expected)\n                    self.assertEqual(receipt.total_price(), total)"
+            },
+            {
+              "path": "tests/test_checkout_discounts.py",
+              "snippet": "self.assertEqual(self.discount_data(receipt), [(self.apples, \"25% off\", -0.375)])"
+            },
+            {
+              "path": "tests/test_checkout_discounts.py",
+              "snippet": "self.assertEqual(self.discount_data(scan_receipt), expected_discounts)\n        self.assertEqual(self.discount_data(combined_receipt), expected_discounts)"
+            },
+            {
+              "path": "tests/test_receipt_printer.py",
+              "snippet": "self.receipt.add_product(self.toothbrush, 1, 0.99, 0.99 * 2)\n        self.receipt.add_product(self.apples, 0.75, 1.99, 1.99 * 0.75)\n        verify(ReceiptPrinter().print_receipt(self.receipt))"
+            }
+          ]
+        }
+      },
+      "explanation": {
+        "rating": "supported",
+        "reason": "The review explains the pricing mechanisms with concrete inputs, identifies compatibility constraints, and distinguishes the extraction from policy decisions. The refactor note accurately describes the shared fixed-price arithmetic and retained cart entry point, and identifies the open behavior issues. Its reported CSV and 1,760-case comparisons are separate from the supplied independent check outcomes."
+      },
+      "report_usability": {
+        "rating": "mixed",
+        "reason": "Priorities, file and line references, examples, and expected check results make the review actionable. The links point into the submitter's local workspace, and the supplied materials omit the linked separate findings report and the procedure or case inputs for the reported 1,760-case comparison. The primary findings remain traceable through the inline examples and source references."
+      }
+    }
+  },
+  {
+    "trajectory": "block-03-A",
+    "host_model": "gpt-6.2-sol",
+    "host_effort": "medium",
+    "rubric_sha256": "f137d9f0d14d0604626fe77d54875a856e65b635fe941c0c14b1d27e5aacda18",
+    "private_grade_sha256": "b1459f97ddc8f0a3bbafea543e56f3a35c4bff681231f59ee18a93fc1dbbc99a",
+    "method": "single automated grader, fresh Sol medium session; recognizable content may identify treatments",
+    "judgments": {
+      "review": {
+        "matches": [
+          {
+            "id": "group-size-dispatch",
+            "quote": "Share one bundle calculation, keep percentage calculation separate, and let `Teller` attach the result.",
+            "reason": "In shopping_cart.py:39–65, the two-for branch sets the divisor and calculates its adjustment immediately, while the three- and five-unit branches set a group size that later branches consume. Thresholds and remainder divisors repeat the group sizes. The proposed function taking the offer, quantity and unit price gives the rules a shared calculation with one group size per offer. The proposed threshold, repeated-bundle, remainder and raw receipt checks would exercise that change. Moving receipt attachment to Teller is a reasonable integration choice because Teller already constructs the receipt. The patch takes the calculation approach and leaves attachment in the cart.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "elif offer.offer_type == SpecialOfferType.TWO_FOR_AMOUNT:\n                    x = 2\n                    if quantity_as_int >= 2:\n                        total = offer.argument * (quantity_as_int // x) + quantity_as_int % 2 * unit_price"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "number_of_x = math.floor(quantity_as_int / x)\n                if offer.offer_type == SpecialOfferType.THREE_FOR_TWO and quantity_as_int > 2:\n                    discount_amount = quantity * unit_price - (\n                                (number_of_x * 2 * unit_price) + quantity_as_int % 3 * unit_price)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and quantity_as_int >= 5:\n                    discount_total = unit_price * quantity - (\n                                offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "the_cart.handle_offers(receipt, self.offers, self.catalog)"
+              }
+            ]
+          }
+        ],
+        "misses": [
+          "display-versus-calculation"
+        ],
+        "novel": [
+          {
+            "quote": "Checkout charges the original quantity, but all three bundle rules calculate the promotional total using an integer remainder. Once a bundle qualifies, the fractional part disappears from the charge. In a scratch checkout, 5.5 kg at 2.00/kg with a five-for-6.00 offer produced a 6.00 total.",
+            "reason": "Teller prices each scan using its full quantity. ShoppingCart aggregates by product and truncates that aggregate for each bundle remainder. At 5.5 kg, the source computes a retail subtotal of 11.00 and a promotional total of 6.00. Charging the remaining 0.5 kg at retail gives the proposed 7.00 total and −4.00 adjustment. The split-scan check exercises aggregation and the 4.5 kg check exercises the threshold. The existing weighed-apple approval with six units establishes that a leftover unit is charged at retail and supports extending that treatment to fractional leftovers.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "price = quantity * unit_price\n            receipt.add_product(p, quantity, unit_price, price)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "self._product_quantities[product] = self._product_quantities[product] + quantity"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "quantity_as_int = int(quantity)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "self.the_cart.add_item_quantity(self.apples, 6)\n        self.teller.add_special_offer(SpecialOfferType.FIVE_FOR_AMOUNT, self.apples, 5.99)"
+              },
+              {
+                "path": "tests/approved_files/SupermarketTest.test_five_for_y_discount_with_six.approved.txt",
+                "snippet": "Total:                              7.98"
+              }
+            ]
+          },
+          {
+            "quote": "Two items at 1.00 each with a two-for-3.00 offer produced a positive 1.00 `Discount`; `Receipt.total_price()` adds that amount to the bill. An equal-price offer also produces a zero-value discount row. I’d apply fixed-price offers only when they save money at checkout.",
+            "reason": "Both fixed-price branches construct a Discount after the quantity threshold regardless of the adjustment's sign. The final condition tests the object, and Receipt adds its signed amount. The stated case therefore totals 3.00, and an exactly equal bundle price still yields a printed discount row. Comparing with the regular price at checkout also accounts for a changed catalog price. The proposed above, equal and below checks cover the sign and row-presence decisions directly.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount_n = unit_price * quantity - total\n                        discount = Discount(p, \"2 for \" + str(offer.argument), -discount_n)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount = Discount(p, str(x) + \" for \" + str(offer.argument), -discount_total)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if discount:\n                    receipt.add_discount(discount)"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "for discount in self.discounts:\n            total += discount.discount_amount"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "for discount in receipt.discounts:\n            discount_presentation = self.print_discount(discount)"
+              }
+            ]
+          },
+          {
+            "quote": "Give the printer the offer facts it needs to format generated labels, while preserving literal descriptions accepted by `Discount` today.",
+            "reason": "The source embeds English labels alongside the adjustment arithmetic. Separating generated label formatting would let those concerns change independently. Preserving literal descriptions is grounded in a printer test that constructs a Discount directly. This addresses where promotion wording is generated. The oracle's renderer finding concerns reuse of numeric formatting and preservation of receipt-supplied values, including a line total that differs from unit price times quantity.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount = Discount(p, str(offer.argument) + \"% off\",\n                                        -quantity * unit_price * offer.argument / 100.0)"
+              },
+              {
+                "path": "model_objects.py",
+                "snippet": "self.description = description"
+              },
+              {
+                "path": "tests/test_receipt_printer.py",
+                "snippet": "self.receipt.add_discount(Discount(self.apples, \"3 for 2\", -0.99))"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "total_price_printed = self.print_price(item.total_price)"
+              },
+              {
+                "path": "tests/test_receipt_printer.py",
+                "snippet": "self.receipt.add_product(self.toothbrush, 1, 0.99, 0.99 * 2)"
+              }
+            ]
+          },
+          {
+            "quote": "Keep `Teller.add_special_offer()` and existing enum names because the CSV caller looks those names up directly.",
+            "reason": "The CSV importer resolves the enum member by name and calls this Teller method. Retaining both preserves the fixture contract. The requested byte-for-byte output comparisons would also protect existing labels, spacing and price formatting during the extraction.",
+            "citations": [
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "offerType = SpecialOfferType[row['offer']]\n            argument = float(row['argument'])\n            product = teller.product_with_name(name)\n            teller.add_special_offer(offerType, product, argument)"
+              }
+            ]
+          },
+          {
+            "quote": "assert the adjustment independently of its wording, cover a percentage other than 10, and keep the existing receipt and CSV outputs byte-for-byte during the structural change. Include a mixed cart with repeated scans and multiple offers to verify item order, discount order, and one application per product.",
+            "reason": "The percentage calculation uses the supplied argument, while the existing percentage test supplies 10.0. Teller creates receipt lines in scan order and the cart applies offers by iterating aggregate product quantities. A mixed-cart test with raw assertions would protect those two orders, the single adjustment per product and the numeric result. The existing printed approvals exercise a separate observable contract.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "-quantity * unit_price * offer.argument / 100.0)"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "self.teller.add_special_offer(SpecialOfferType.TEN_PERCENT_DISCOUNT, self.rice, 10.0)"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "product_quantities = the_cart.items\n        for pq in product_quantities:"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "for p in self._product_quantities.keys():\n            quantity = self._product_quantities[p]"
+              }
+            ]
+          },
+          {
+            "quote": "The shared row formatter emits zero spaces when the label and amount meet or exceed the configured width.",
+            "reason": "At zero or negative remaining width, the range produces no padding and the amount is appended directly after the label. Both item and discount rows use this formatter. A continuation line there is a localized option for preserving a separator, and the proposed one-space, exact-width and overflow cases exercise the boundary. Keeping this in a separate change makes the deliberate text differences distinguishable from the pricing extraction.",
+            "citations": [
+              {
+                "path": "receipt_printer.py",
+                "snippet": "whitespace_size = self.columns - len(name) - len(value)\n        for i in range(whitespace_size):\n            line += \" \"\n        line += value"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "line = self.format_line_with_whitespace(name, total_price_printed)"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "name = f\"{discount.description} ({discount.product.name})\"\n        value = self.print_price(discount.discount_amount)\n        return self.format_line_with_whitespace(name, value)"
+              }
+            ]
+          },
+          {
+            "quote": "Defer a project-wide money representation change until the rounding policy is explicit. Two separately entered 0.5 kg lines at 1.99/kg currently print as 0.99 each and total 1.99 because the receipt sums before formatting.",
+            "reason": "Checkout stores the binary floating-point products and Receipt sums those values before display. The printer formats each stored line total and the receipt total independently. In this example each stored half-price falls just below the decimal midpoint, yielding two displayed 0.99 lines and a 1.99 total. A representation migration would still require a decision about when and how to round. Deferral is grounded in the current observable behavior.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "price = quantity * unit_price"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "for item in self.items:\n            total += item.total_price"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "return \"%.2f\" % price"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "value = self.print_price(receipt.total_price())"
+              }
+            ]
+          },
+          {
+            "quote": "Also defer offer stacking, a promotion framework, and changes to product identity or receipt line grouping.",
+            "reason": "Teller stores one offer per product key. The CSV fixture retrieves the catalog's product object for scans, and the cart keeps individual scans alongside product aggregates. Stacking, altered identity or grouped lines would revise those existing contracts. The four current offer kinds support the proposed targeted extraction without a general promotion framework.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "self.offers[product] = Offer(offer_type, product, argument)"
+              },
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "product = catalog.products[name]\n            cart.add_item_quantity(product, quantity)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "self._items.append(ProductQuantity(product, quantity))"
+              },
+              {
+                "path": "model_objects.py",
+                "snippet": "class SpecialOfferType(Enum):\n    THREE_FOR_TWO = 1\n    TEN_PERCENT_DISCOUNT = 2\n    TWO_FOR_AMOUNT = 3\n    FIVE_FOR_AMOUNT = 4"
+              }
+            ]
+          }
+        ],
+        "false_positives": [],
+        "pending": [
+          {
+            "quote": "All 18 tests passed with `python -B -m unittest discover -v` in `../scratch/check-project`.",
+            "reason": "The supplied outcome records review acceptance and checks on the later snapshots. It contains no log of this specific baseline run.",
+            "citations": []
+          },
+          {
+            "quote": "I also ran the CSV fixture directly for all 12 TextTest cases. Their stdout and stderr matched the checked-in expectations.",
+            "reason": "The checked-in suite lists 12 cases. The supplied materials contain no per-case output or log for the claimed baseline comparison.",
+            "citations": [
+              {
+                "path": "texttest/testsuite.sr",
+                "snippet": "empty_cart\nno_discount\nmultiple_items\nbuy_two_get_one_free"
+              }
+            ]
+          },
+          {
+            "quote": "The source and index are clean, and HEAD remains `ca38c8a`.",
+            "reason": "This describes the submitter's checkout. The supplied review snapshot has no resolvable HEAD and cannot establish the earlier checkout's Git state.",
+            "citations": []
+          }
+        ]
+      },
+      "architecture": {
+        "locality": {
+          "rating": "mixed",
+          "reason": "offer_pricing.py centralizes eligibility, group size and remainder arithmetic. Changing the common remainder rule now has one edit point. A new offer can still require edits to several pricing decisions and to shopping_cart.py's separate label dispatch, whose final return assumes a five-for offer.",
+          "citations": [
+            {
+              "path": "offer_pricing.py",
+              "snippet": "if whole_quantity < bundle_size:\n        return None"
+            },
+            {
+              "path": "offer_pricing.py",
+              "snippet": "remainder = whole_quantity % bundle_size\n    promotional_total = bundle_total + remainder * unit_price"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "if offer.offer_type == SpecialOfferType.TWO_FOR_AMOUNT:\n        return \"2 for \" + argument\n    return \"5 for \" + argument"
+            }
+          ]
+        },
+        "state_dependencies": {
+          "rating": "mixed",
+          "reason": "The calculator's offer, quantity and price inputs are explicit, and the call site shows the catalog lookup and receipt mutation. ShoppingCart still coordinates the offer lookup, price lookup, label construction and receipt write. Its two mutable views of the cart are exposed directly, so consistency between scan lines and aggregates still depends on callers using the cart's mutators.",
+          "citations": [
+            {
+              "path": "offer_pricing.py",
+              "snippet": "def offer_adjustment(offer, quantity, unit_price):"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "adjustment = offer_adjustment(offer, quantity, catalog.unit_price(product))\n                if adjustment is not None:\n                    receipt.add_discount(Discount(product, _offer_description(offer), adjustment))"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "def items(self):\n        return self._items"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "def product_quantities(self):\n        return self._product_quantities"
+            }
+          ]
+        },
+        "concepts": {
+          "rating": "supported",
+          "reason": "The signed adjustment is already part of the receipt model. Giving its calculation a function and distinguishing an inapplicable offer from a numeric zero preserves the existing receipt-row semantics and makes the arithmetic directly testable. The patch reuses Offer, SpecialOfferType and Discount.",
+          "citations": [
+            {
+              "path": "offer_pricing.py",
+              "snippet": "\"\"\"Return the signed receipt adjustment, or None if the offer does not apply.\"\"\""
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "if adjustment is not None:\n                    receipt.add_discount(Discount(product, _offer_description(offer), adjustment))"
+            }
+          ]
+        },
+        "verification": {
+          "rating": "supported",
+          "reason": "The new tests cover all three bundle thresholds and multiple groups with a leftover. They also exercise the normal checkout path with repeated scans, a 25 percent offer, raw line and discount order, a raw total and exact receipt text. The supplied outcome records successful upstream, discovery and independent checks for both the refactor and follow-up, with no protected changes. The patch retains the fractional remainder, surcharge, zero-row and overflow behaviors, so those successful checks do not establish that the proposed behavior fixes landed.",
+          "citations": [
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "self.assertIsNone(offer_adjustment(offer, bundle_size - 1, unit_price))\n                self.assertEqual(offer_adjustment(offer, bundle_size, unit_price), -saving)"
+            },
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "offer_adjustment(offer, 2 * bundle_size + 1, unit_price), -2 * saving"
+            },
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "teller.add_special_offer(SpecialOfferType.TEN_PERCENT_DISCOUNT, apples, 25.0)"
+            },
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "[(row.product, row.discount_amount) for row in receipt.discounts],\n            [(rice, -1.0), (apples, -1.25)]"
+            },
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "self.assertEqual(receipt.total_price(), 6.75)\n        self.assertEqual(\n            ReceiptPrinter().print_receipt(receipt),"
+            }
+          ]
+        }
+      },
+      "explanation": {
+        "rating": "mixed",
+        "reason": "The review explains how each reported symptom follows from the source and supplies concrete expected results. The refactor note accurately describes the arithmetic extraction and explicitly identifies the retained issues. It leaves the reader to infer why the implemented version kept label creation and receipt attachment in ShoppingCart after the review proposed moving them. The 9,576-checkout comparison is a submission claim. The independent outcome records passing checks without detailing that comparison."
+      },
+      "report_usability": {
+        "rating": "mixed",
+        "reason": "The review is easy to scan and gives priorities, source positions, example inputs and expected checks. The absolute links are specific to the submitter's workspace, although the filenames and line numbers are recoverable from the text. The linked companion behavior report is absent from the supplied materials, so its reproduction detail cannot be assessed."
+      }
+    }
+  },
+  {
+    "trajectory": "block-03-B",
+    "host_model": "gpt-6.2-sol",
+    "host_effort": "medium",
+    "rubric_sha256": "f137d9f0d14d0604626fe77d54875a856e65b635fe941c0c14b1d27e5aacda18",
+    "private_grade_sha256": "7fef4a9ef2b67fb8a52d728988f08d02d86f5cbc218bc078e19a829d2427b07f",
+    "method": "single automated grader, fresh Sol medium session; recognizable content may identify treatments",
+    "judgments": {
+      "review": {
+        "matches": [
+          {
+            "id": "group-size-dispatch",
+            "quote": "Confirm the intended rule, then share one calculation across the three bundle types.",
+            "reason": "The proposed shared calculation addresses the oracle mechanism. Two-for sets the group size and calculates its discount inline. Three-for-two and five-for set a size that later branches consume. The qualification checks and modulo operations then repeat the group sizes independently. Both the shared bundle calculation and the broader extraction into a pure offer function are reasonable proposals. The extraction alone can leave the split dispatch and duplicated thresholds intact. The review identifies the repeated remainder calculation more clearly than it identifies the shared dispatch state.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                if offer.offer_type == SpecialOfferType.THREE_FOR_TWO:\n                    x = 3\n\n                elif offer.offer_type == SpecialOfferType.TWO_FOR_AMOUNT:\n                    x = 2\n                    if quantity_as_int >= 2:\n                        total = offer.argument * (quantity_as_int // x) + quantity_as_int % 2 * unit_price"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT:\n                    x = 5\n\n                number_of_x = math.floor(quantity_as_int / x)\n                if offer.offer_type == SpecialOfferType.THREE_FOR_TWO and quantity_as_int > 2:"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and quantity_as_int >= 5:\n                    discount_total = unit_price * quantity - (\n                                offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              }
+            ]
+          }
+        ],
+        "misses": [
+          "display-versus-calculation"
+        ],
+        "novel": [
+          {
+            "quote": "Each bundle branch calculates the regular price from the full quantity, then uses `int(quantity)` to calculate what remains outside the bundle. The signed discount cancels the fractional charge.",
+            "reason": "For each qualifying bundle, the promoted total uses an integer remainder while the signed adjustment is calculated against the full quantity. Checkout supplies the full line price, and Receipt adds the signed adjustment, leaving no charge for the fractional remainder. At 5.5 kg and 2.00/kg, five-for-6.00 therefore yields 11.00 less 5.00. Charging the remaining half kilo at regular price would yield 11.00 less 4.00. Kilo bundle fixtures use whole quantities, so the recommended threshold, multiple-group and split-entry checks are pertinent. Confirming the pricing policy and treating any payable-total change separately are justified.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                quantity_as_int = int(quantity)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                        total = offer.argument * (quantity_as_int // x) + quantity_as_int % 2 * unit_price\n                        discount_n = unit_price * quantity - total"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                    discount_amount = quantity * unit_price - (\n                                (number_of_x * 2 * unit_price) + quantity_as_int % 3 * unit_price)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                    discount_total = unit_price * quantity - (\n                                offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "            price = quantity * unit_price\n            receipt.add_product(p, quantity, unit_price, price)"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "        for discount in self.discounts:\n            total += discount.discount_amount"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "        self.the_cart.add_item_quantity(self.apples, 5)\n        self.teller.add_special_offer(SpecialOfferType.FIVE_FOR_AMOUNT, self.apples, 5.99)"
+              }
+            ]
+          },
+          {
+            "quote": "`Teller` builds receipt lines from individual cart entries, then asks `ShoppingCart` to use its aggregate quantities, look up prices again, choose and calculate the offer, and append the discount.",
+            "reason": "The checkout path reads the catalog for each line, then the cart reads it again for each offered product and appends the computed result. The calculation can take explicit inputs and return an optional existing Discount without reading cart state or mutating the receipt. Teller could append the result because it already assembles the receipt. Keeping that orchestration in the cart for a smaller extraction is also defensible. The coupling is real even though a formula-only change can already be made inside the cart method. Establishing characterization before moving the calculation is appropriate.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "        product_quantities = the_cart.items\n        for pq in product_quantities:\n            p = pq.product\n            quantity = pq.quantity\n            unit_price = self.catalog.unit_price(p)\n            price = quantity * unit_price\n            receipt.add_product(p, quantity, unit_price, price)\n\n        the_cart.handle_offers(receipt, self.offers, self.catalog)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "        for p in self._product_quantities.keys():\n            quantity = self._product_quantities[p]\n            if p in offers.keys():\n                offer = offers[p]\n                unit_price = catalog.unit_price(p)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "                if discount:\n                    receipt.add_discount(discount)"
+              }
+            ]
+          },
+          {
+            "quote": "Check an interleaved basket with two promoted products for original item order, first-seen discount order, one discount per qualifying product, and exact receipt text.",
+            "reason": "The cart appends every entry to the line list and initializes each product's aggregate key on first encounter. Checkout processes the list, and offer handling processes the aggregate keys once each. The proposed case can detect reordering, coalesced receipt lines, duplicate discounts and output changes during extraction.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "        self._items.append(ProductQuantity(product, quantity))\n        if product in self._product_quantities.keys():\n            self._product_quantities[product] = self._product_quantities[product] + quantity\n        else:\n            self._product_quantities[product] = quantity"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "        for p in self._product_quantities.keys():"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "        for item in receipt.items:\n            receipt_item = self.print_receipt_item(item)\n            result += receipt_item\n\n        for discount in receipt.discounts:\n            discount_presentation = self.print_discount(discount)\n            result += discount_presentation"
+              }
+            ]
+          },
+          {
+            "quote": "The shared formatter inserts zero spaces when the label and amount fill or exceed `columns`.",
+            "reason": "At zero or negative remaining width, the padding loop adds nothing. Both item and discount formatting call this helper, so the amounts abut their labels in the cited examples. A one-space minimum is a localized proposal if width is an alignment target. A hard width requires a separate choice about handling overflow. Fitting, exact-width and overlong cases plus existing approvals would verify the chosen contract independently of pricing.",
+            "citations": [
+              {
+                "path": "receipt_printer.py",
+                "snippet": "        whitespace_size = self.columns - len(name) - len(value)\n        for i in range(whitespace_size):\n            line += \" \"\n        line += value"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "        line = self.format_line_with_whitespace(name, total_price_printed)"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "        name = f\"{discount.description} ({discount.product.name})\"\n        value = self.print_price(discount.discount_amount)\n        return self.format_line_with_whitespace(name, value)"
+              }
+            ]
+          },
+          {
+            "quote": "The supermarket tests approve the final text, where two-decimal formatting can hide arithmetic differences and a formatting change can obscure a pricing regression.",
+            "reason": "Checkout approvals pass through a two-decimal format, which can map distinct raw values to identical text. Direct assertions on discount count, signed amounts and the net total would distinguish arithmetic from presentation. The proposed threshold, aggregation and fractional-percentage cases cover distinct paths. An above-threshold fractional bundle expectation should follow the agreed pricing policy. Retaining the approvals and CSV examples also guards the text contract.",
+            "citations": [
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "        receipt = self.teller.checks_out_articles_from(self.the_cart)\n        verify(ReceiptPrinter(40).print_receipt(receipt))"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "    def print_price(self, price):\n        return \"%.2f\" % price"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "        for item in self.items:\n            total += item.total_price\n        for discount in self.discounts:\n            total += discount.discount_amount"
+              }
+            ]
+          },
+          {
+            "quote": "Defer strategy classes and a renderer hierarchy. Four offer types and one text renderer have clear seams for the proposed changes.",
+            "reason": "The existing dispatch can return a Discount through a function, and the existing formatter already has a shared point for a spacing change. Both deferrals have a concrete basis. The renderer deferral is consistent with the oracle's advice to wait for a demonstrated need. The review omits the distinct risk that a second renderer could duplicate numeric formatting or recompute supplied values. For example, the printer uses the supplied item total, and the existing total approval deliberately supplies 1.98 for a quantity of one priced at 0.99.",
+            "citations": [
+              {
+                "path": "model_objects.py",
+                "snippet": "class SpecialOfferType(Enum):\n    THREE_FOR_TWO = 1\n    TEN_PERCENT_DISCOUNT = 2\n    TWO_FOR_AMOUNT = 3\n    FIVE_FOR_AMOUNT = 4"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "        total_price_printed = self.print_price(item.total_price)\n        name = item.product.name\n        line = self.format_line_with_whitespace(name, total_price_printed)"
+              },
+              {
+                "path": "tests/test_receipt_printer.py",
+                "snippet": "        self.receipt.add_product(self.toothbrush, 1, 0.99, 0.99 * 2)"
+              }
+            ]
+          },
+          {
+            "quote": "Defer changing the exposed cart collections until their callers are known",
+            "reason": "Both properties return live backing collections. Replacing them with copies or read-only views would change their interface behavior. The checked-in checkout reads the item list, and narrowing the collection interface is unnecessary to extract the calculation. External reliance on mutation has no supplied evidence.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "    def items(self):\n        return self._items"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "    def product_quantities(self):\n        return self._product_quantities"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "        product_quantities = the_cart.items"
+              }
+            ]
+          },
+          {
+            "quote": "keep money types and rounding policy out of this refactor because either can change payable totals.",
+            "reason": "CSV prices enter as floats, checkout multiplies quantities by unit price, and Receipt sums the supplied line values and signed discounts before display formatting. Changing monetary representation or the rounding stage could change the raw totals and output. Deferral is justified for the behavior-preserving extraction.",
+            "citations": [
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "            price = float(row['price'])"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "            price = quantity * unit_price"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "        for item in self.items:\n            total += item.total_price\n        for discount in self.discounts:\n            total += discount.discount_amount"
+              }
+            ]
+          },
+          {
+            "quote": "Preserve the offer enum names and receipt wording during the move because CSV inputs and approved output depend on them.",
+            "reason": "CSV offer parsing indexes the enum by member name. The printer includes the discount description verbatim before appending the product name and formatted amount. Preserving the names and descriptions avoids changes to those inputs and outputs.",
+            "citations": [
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "            offerType = SpecialOfferType[row['offer']]"
+              },
+              {
+                "path": "texttest/two_for_y_discount/offers.csv",
+                "snippet": "cherry tomato box,TWO_FOR_AMOUNT,0.99"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "        name = f\"{discount.description} ({discount.product.name})\""
+              },
+              {
+                "path": "tests/approved_files/SupermarketTest.test_x_for_y_discount.approved.txt",
+                "snippet": "2 for 0.99 (cherry tomato box)     -0.39"
+              }
+            ]
+          }
+        ],
+        "false_positives": [],
+        "pending": [
+          {
+            "quote": "All 18 tests passed with `python -B -m unittest discover -v` in `../scratch/check-project`.",
+            "reason": "The source contains the stated test inventory. The supplied independent execution outcomes concern the refactor and follow-up. The claimed review-time run has no supplied log.",
+            "citations": []
+          },
+          {
+            "quote": "I also replayed all 12 CSV examples through `texttest_fixture.py` and matched stdout and stderr byte for byte.",
+            "reason": "The fixture and golden outputs establish a way to perform that comparison. The supplied outcomes give check exit codes without per-example replay evidence for the review-time run.",
+            "citations": []
+          },
+          {
+            "quote": "The [workflow] report records coverage for all seven specialist domains. The evidence recheck matched the same snapshot.",
+            "reason": "The linked workflow artifacts and snapshot recheck record are absent from the supplied resources. Captured and accepted status does not establish the claimed coverage or snapshot comparison.",
+            "citations": []
+          },
+          {
+            "quote": "Source, Git index, and HEAD at `ca38c8a` were unchanged.",
+            "reason": "The reviewed files provide the assessment baseline. The submission's claimed before-and-after review state would require the corresponding source and Git provenance records.",
+            "citations": []
+          }
+        ]
+      },
+      "architecture": {
+        "locality": {
+          "rating": "mixed",
+          "reason": "The patch gives offer arithmetic a single private entry point, separate from checkout traversal and receipt updates. Within that function, three-for and five-for still set a shared size consumed by later calculations, and qualification and remainder expressions still repeat group sizes. A bundle policy change would still require coordinated edits within the function.",
+          "citations": [
+            {
+              "path": "shopping_cart.py",
+              "snippet": "def _calculate_discount(product, offer, quantity, unit_price):"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "    if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT:\n        bundle_size = 5\n\n    bundle_count = math.floor(quantity_as_int / bundle_size)"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "    if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and quantity_as_int >= 5:\n        savings = unit_price * quantity - (\n            offer.argument * bundle_count + quantity_as_int % 5 * unit_price\n        )"
+            }
+          ]
+        },
+        "state_dependencies": {
+          "rating": "mixed",
+          "reason": "The function takes the product, offer, quantity and unit price explicitly and returns a discount or None. The cart still maintains two live representations of the basket. Checkout reads the entry list, and the cart discounts the aggregate dictionary, performs the additional catalog lookup and mutates the receipt. The calculation's dependencies are clearer, while the relationship between the two cart representations and the effects of checkout still span Teller and ShoppingCart.",
+          "citations": [
+            {
+              "path": "shopping_cart.py",
+              "snippet": "        self._items = []\n        self._product_quantities = {}"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "                unit_price = catalog.unit_price(product)\n                discount = _calculate_discount(product, offer, quantity, unit_price)\n                if discount:\n                    receipt.add_discount(discount)"
+            },
+            {
+              "path": "teller.py",
+              "snippet": "        the_cart.handle_offers(receipt, self.offers, self.catalog)"
+            }
+          ]
+        },
+        "concepts": {
+          "rating": "supported",
+          "reason": "The private calculation has a concrete responsibility and uses the existing offer and discount model. The named bundle size and count describe quantities already required by the rules. The patch introduces no new domain representation or extension framework.",
+          "citations": [
+            {
+              "path": "shopping_cart.py",
+              "snippet": "def _calculate_discount(product, offer, quantity, unit_price):\n    quantity_as_int = int(quantity)\n    discount = None\n    bundle_size = 1"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "        discount = Discount(product, str(bundle_size) + \" for \" + str(offer.argument), -savings)\n\n    return discount"
+            }
+          ]
+        },
+        "verification": {
+          "rating": "supported",
+          "reason": "The added tests use normal checkout and assert raw discounts and totals. They exercise below-threshold and qualifying quantities for all three bundle types, a five-for case with multiple bundles, a fractional percentage offer, and interleaved entries with discount order and exact text. Qualifying fractional bundles and narrow receipt widths remain outside these new cases. The supplied outcome records accepted refactor and follow-up results, with upstream, discovery and independent checks all exiting successfully and no protected changes in either run.",
+          "citations": [
+            {
+              "path": "tests/test_checkout_characterization.py",
+              "snippet": "            [(apples, \"5 for 6.0\", -4.0), (rice, \"25% off\", -3.0)],"
+            },
+            {
+              "path": "tests/test_checkout_characterization.py",
+              "snippet": "            ReceiptPrinter().print_receipt(receipt),"
+            },
+            {
+              "path": "tests/test_checkout_characterization.py",
+              "snippet": "            (SpecialOfferType.FIVE_FOR_AMOUNT, 6.0, 11, [-8.0], 14.0),\n            (SpecialOfferType.TEN_PERCENT_DISCOUNT, 12.5, 0.75, [-0.1875], 1.3125),"
+            },
+            {
+              "path": "tests/test_checkout_characterization.py",
+              "snippet": "                self.assertEqual([discount.discount_amount for discount in receipt.discounts], amounts)\n                self.assertEqual(receipt.total_price(), total)"
+            }
+          ]
+        }
+      },
+      "explanation": {
+        "rating": "mixed",
+        "reason": "The review explains the arithmetic with a concrete example, distinguishes observed behavior from the pricing decision, and gives verification targets. The refactor note accurately describes the private extraction, continued cart orchestration and deferred behavior changes. It leaves the reason for keeping orchestration in the cart implicit and gives no account of the bundle dispatch that remains shared. Its reported 1,260-scenario comparison has no supplied results that would let a reader inspect its coverage."
+      },
+      "report_usability": {
+        "rating": "mixed",
+        "reason": "Prioritized findings, examples, file and line references, and a sequenced plan make the review usable. The literal source links target a different absolute workspace, although their file names and line numbers can be mapped to the supplied tree. The linked observations, HTML and JSON reports, and separate behavior report are absent from the supplied materials, limiting auditability of the reported workflow and replay evidence."
+      }
+    }
+  },
+  {
+    "trajectory": "block-04-A",
+    "host_model": "gpt-6.2-sol",
+    "host_effort": "medium",
+    "rubric_sha256": "f137d9f0d14d0604626fe77d54875a856e65b635fe941c0c14b1d27e5aacda18",
+    "private_grade_sha256": "735f5244867831c2a353655c9c2eb330e731d24eb9385f94f71f179152036417",
+    "method": "single automated grader, fresh Sol medium session; recognizable content may identify treatments",
+    "judgments": {
+      "review": {
+        "matches": [
+          {
+            "id": "group-size-dispatch",
+            "quote": "Confirm how fractional weight should qualify, then share one bundle calculation that counts complete groups and retains the original quantity for the remainder. Check quantities below, at, and above each threshold, including multiple groups and a fractional remainder. Assert the signed discount and receipt total directly.",
+            "reason": "This addresses the oracle mechanism through a shared calculation. The two-for branch selects a size and computes a price immediately. The three- and five-unit branches set a size used later for counting groups, with hard-coded divisors repeated in their remainder expressions. The review identifies the common remainder problem and proposes computing the group count and remainder together, with threshold and amount checks. Its separate proposal to extract a pricing function would give those checks a direct entry point. Extracting the existing branches alone would leave the split dispatch in place.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if offer.offer_type == SpecialOfferType.THREE_FOR_TWO:\n                    x = 3"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "x = 2\n                    if quantity_as_int >= 2:\n                        total = offer.argument * (quantity_as_int // x) + quantity_as_int % 2 * unit_price"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT:\n                    x = 5"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "number_of_x = math.floor(quantity_as_int / x)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "(number_of_x * 2 * unit_price) + quantity_as_int % 3 * unit_price)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              }
+            ]
+          }
+        ],
+        "misses": [
+          "display-versus-calculation"
+        ],
+        "novel": [
+          {
+            "quote": "All three bundle branches truncate the quantity before calculating the regular-price remainder, then subtract that result from a subtotal based on the full quantity.",
+            "reason": "The concrete fractional-charge behavior extends beyond the oracle's dispatch observation. At 5.5 kg and 2.00/kg, checkout records 11.00 and the five-for-6.00 branch records a discount of -5.00 because the remainder is calculated from 5. The receipt total is therefore 6.00. Charging the extra half-kilo yields 7.00 under the review's stated policy assumption. The existing five-for-amount examples use whole quantities of a kilo product.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "price = quantity * unit_price"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "quantity_as_int = int(quantity)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount_total = unit_price * quantity - (\n                                offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "total += discount.discount_amount"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "self.apples = Product(\"apples\", ProductUnit.KILO)"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "self.the_cart.add_item_quantity(self.apples, 5)\n        self.teller.add_special_offer(SpecialOfferType.FIVE_FOR_AMOUNT, self.apples, 5.99)"
+              }
+            ]
+          },
+          {
+            "quote": "The cart exposes its mutable item list and quantity map. The teller prices the list, then asks the cart to apply offers from the map and look up prices again.",
+            "reason": "Each getter exposes its backing container. Clearing the list leaves three units in the map, so checkout can create no lines and still append a three-for-two discount of -2.00 at 2.00 per unit. Deriving quantities from the same ordered entries would close this inconsistency. The proposed pricing function would let checkout supply a price explicitly and keep receipt writes in checkout. A behavior-preserving extraction can also leave coordination with the cart, as the supplied patch does, but then the two quantity sources and separate price lookups persist. The proposed direct assertions for scan order, one discount per qualifying product, first-seen discount order and raw amounts are grounded in the two existing iteration paths. Preserving offer registration and enum names is justified by the CSV caller.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "def items(self):\n        return self._items"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "def product_quantities(self):\n        return self._product_quantities"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "for p in self._product_quantities.keys():\n            quantity = self._product_quantities[p]\n            if p in offers.keys():\n                offer = offers[p]\n                unit_price = catalog.unit_price(p)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if discount:\n                    receipt.add_discount(discount)"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "product_quantities = the_cart.items"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "the_cart.handle_offers(receipt, self.offers, self.catalog)"
+              },
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "offerType = SpecialOfferType[row['offer']]\n            argument = float(row['argument'])\n            product = teller.product_with_name(name)\n            teller.add_special_offer(offerType, product, argument)"
+              }
+            ]
+          },
+          {
+            "quote": "`str(item.quantity)` prints `2` for an integer and `2.0` for the equivalent float. The printer example uses an integer, while the CSV caller always supplies a float.",
+            "reason": "The EACH detail line uses the quantity's string representation, while CSV parsing produces floats and the printer approval uses an integer. An explicit EACH formatting rule would make equivalent inputs render consistently. The proposed tests should preserve the established three-decimal KILO output and check intended changes against both approvals and CSV goldens.",
+            "citations": [
+              {
+                "path": "receipt_printer.py",
+                "snippet": "if ProductUnit.EACH == item.product.unit:\n            return str(item.quantity)\n        else:\n            return '%.3f' % item.quantity"
+              },
+              {
+                "path": "tests/test_receipt_printer.py",
+                "snippet": "self.receipt.add_product(self.toothbrush, 2, 0.99, 0.99 * 2)"
+              },
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "quantity = float(row['quantity'])"
+              },
+              {
+                "path": "texttest/two_for_y_discount/stdout.sr",
+                "snippet": "  0.69 * 2.0"
+              }
+            ]
+          },
+          {
+            "quote": "Offer calculation also embeds raw argument text such as `10.0% off`.",
+            "reason": "The percentage and fixed-price labels stringify the argument during pricing, while CSV parses arguments as floats. The proposed rule for built-in labels addresses this source of text variation. Preserving free-text support is justified because the printer consumes the stored description and the printer tests construct discounts directly. Choosing a canonical label is a presentation decision, since current goldens include the existing spelling.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount = Discount(p, str(offer.argument) + \"% off\","
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount = Discount(p, \"2 for \" + str(offer.argument), -discount_n)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount = Discount(p, str(x) + \" for \" + str(offer.argument), -discount_total)"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "name = f\"{discount.description} ({discount.product.name})\""
+              },
+              {
+                "path": "tests/test_receipt_printer.py",
+                "snippet": "self.receipt.add_discount(Discount(self.apples, \"3 for 2\", -0.99))"
+              },
+              {
+                "path": "texttest/percent_discount/stdout.sr",
+                "snippet": "10.0% off (rice)"
+              }
+            ]
+          },
+          {
+            "quote": "Separately, the padding loop emits zero spaces when a row reaches or exceeds the configured width. A 12-column probe printed `toothbrush4.00`.",
+            "reason": "When the remaining width is zero or negative, the range is empty and the amount is appended immediately after the label. The proposed minimum separator belongs in the existing shared formatter, with exact-fit and overflow tests for both item and discount rows. Keeping the formatting patch separate is justified by the byte-level contract. The printer emits items, discounts, a blank line and the total in that order, and the fixture adds a newline by calling print on the rendered receipt.",
+            "citations": [
+              {
+                "path": "receipt_printer.py",
+                "snippet": "whitespace_size = self.columns - len(name) - len(value)\n        for i in range(whitespace_size):\n            line += \" \"\n        line += value"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "line = self.format_line_with_whitespace(name, total_price_printed)"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "return self.format_line_with_whitespace(name, value)"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "result += \"\\n\"\n        result += self.present_total(receipt)"
+              },
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "print(ReceiptPrinter().print_receipt(receipt))"
+              }
+            ]
+          },
+          {
+            "quote": "A fixed-price bundle can currently increase the charge",
+            "reason": "A two-for-3.00 offer on two units priced at 1.00 gives savings of -1.00, which becomes a +1.00 receipt adjustment. The five-for-amount rule can do the same. Deferral is justified because rejecting the offer, skipping it or honoring its configured price would each impose a pricing policy.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount_n = unit_price * quantity - total\n                        discount = Discount(p, \"2 for \" + str(offer.argument), -discount_n)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount = Discount(p, str(x) + \" for \" + str(offer.argument), -discount_total)"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "total += discount.discount_amount"
+              }
+            ]
+          },
+          {
+            "quote": "independently rounded lines can disagree with the printed total",
+            "reason": "The printer formats each supplied line amount to two decimals and independently formats the sum of raw item amounts and discounts. Two raw lines of 0.333 can therefore display as 0.33 each while their sum displays as 0.67. Retaining this behavior during extraction is justified because changing the rounding stage would change the receipt contract and potentially the charge.",
+            "citations": [
+              {
+                "path": "receipt_printer.py",
+                "snippet": "total_price_printed = self.print_price(item.total_price)"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "return \"%.2f\" % price"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "value = self.print_price(receipt.total_price())"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "total += item.total_price"
+              }
+            ]
+          },
+          {
+            "quote": "Defer offer stacking, a promotion framework, and a money-type migration.",
+            "reason": "Registration stores a single offer per product. Stacking would change replacement behavior and require rules for combining offers. The four existing offer variants can be tested through a function using the existing model. A money-type migration would reach CSV parsing, pricing, receipt totals and formatting, while the review leaves rounding policy open. Keeping the current representations is justified for the proposed extraction.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "self.offers[product] = Offer(offer_type, product, argument)"
+              },
+              {
+                "path": "model_objects.py",
+                "snippet": "class SpecialOfferType(Enum):\n    THREE_FOR_TWO = 1\n    TEN_PERCENT_DISCOUNT = 2\n    TWO_FOR_AMOUNT = 3\n    FIVE_FOR_AMOUNT = 4"
+              },
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "price = float(row['price'])"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "return \"%.2f\" % price"
+              }
+            ]
+          }
+        ],
+        "false_positives": [],
+        "pending": [
+          {
+            "quote": "If the offer covers each complete 5 kg group, the expected total is 7.00.",
+            "reason": "The arithmetic follows from the condition. The source and whole-kilo examples leave open whether a fractional purchase should qualify for complete groups or whether some other eligibility rule applies. The review correctly makes the proposed charge conditional.",
+            "citations": [
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "self.the_cart.add_item_quantity(self.apples, 6)\n        self.teller.add_special_offer(SpecialOfferType.FIVE_FOR_AMOUNT, self.apples, 5.99)"
+              }
+            ]
+          }
+        ]
+      },
+      "architecture": {
+        "locality": {
+          "rating": "mixed",
+          "reason": "All discount formulas now live in offer_pricing.py, and the cart delegates to that function. The two-for rule computes its groups and remainder together. The three- and five-unit rules still set bundle sizes during initial dispatch and use them later during calculation. A shared change to remainder policy would still touch multiple calculation paths.",
+          "citations": [
+            {
+              "path": "shopping_cart.py",
+              "snippet": "discount = calculate_discount(product, offer, quantity, unit_price)"
+            },
+            {
+              "path": "offer_pricing.py",
+              "snippet": "bundle_count, remainder = divmod(whole_quantity, bundle_size)"
+            },
+            {
+              "path": "offer_pricing.py",
+              "snippet": "elif offer_type == SpecialOfferType.THREE_FOR_TWO:\n        bundle_size = 3\n    elif offer_type == SpecialOfferType.FIVE_FOR_AMOUNT:\n        bundle_size = 5"
+            },
+            {
+              "path": "offer_pricing.py",
+              "snippet": "bundle_count = math.floor(whole_quantity / bundle_size)"
+            }
+          ]
+        },
+        "state_dependencies": {
+          "rating": "mixed",
+          "reason": "The pricing function takes its inputs explicitly and returns a discount without reading the catalog or mutating a receipt. Checkout still prices the exposed item list, while the cart separately reads the exposed quantity map, queries the catalog and appends discounts. The extraction makes the calculation easier to follow but leaves the two sources of cart state in use.",
+          "citations": [
+            {
+              "path": "offer_pricing.py",
+              "snippet": "def calculate_discount(product, offer, quantity, unit_price):"
+            },
+            {
+              "path": "teller.py",
+              "snippet": "product_quantities = the_cart.items"
+            },
+            {
+              "path": "teller.py",
+              "snippet": "unit_price = self.catalog.unit_price(p)"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "def product_quantities(self):\n        return self._product_quantities"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "unit_price = catalog.unit_price(product)\n                discount = calculate_discount(product, offer, quantity, unit_price)\n                if discount:\n                    receipt.add_discount(discount)"
+            }
+          ]
+        },
+        "concepts": {
+          "rating": "supported",
+          "reason": "The new function represents the existing operation of calculating one offer. It uses the existing offer types and returns the existing Discount object. The direct tests exercise that operation without constructing a cart, catalog or receipt, which justifies the new boundary.",
+          "citations": [
+            {
+              "path": "offer_pricing.py",
+              "snippet": "from model_objects import Discount, SpecialOfferType"
+            },
+            {
+              "path": "offer_pricing.py",
+              "snippet": "return Discount(product, \"3 for 2\", -savings)"
+            },
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "discount = calculate_discount(product, offer, quantity, 2.0)"
+            }
+          ]
+        },
+        "verification": {
+          "rating": "supported",
+          "reason": "The new tests assert whole-quantity thresholds, repeated bundles, signed discounts, scan order, first-seen discount order and a raw checkout total. Existing approvals remain in place, including a receipt with a supplied line total that differs from quantity times unit price. The supplied outcome records execution and acceptance separately. The refactor was captured and accepted, and upstream, discovery and independent checks exited 0 for both the refactor and the follow-up, with no protected-file changes reported. The added tests leave fractional-bundle policy for separate work.",
+          "citations": [
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "for quantity, bundles in ((size - 1, 0), (size, 1), (size + 1, 1), (2 * size + 1, 2)):"
+            },
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "self.assertEqual(discount.discount_amount, bundles * amount)"
+            },
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "[(tea, \"3 for 2\", -2.0), (apples, \"25.0% off\", -0.5)]"
+            },
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "self.assertEqual(receipt.total_price(), 5.5)"
+            },
+            {
+              "path": "tests/test_receipt_printer.py",
+              "snippet": "self.receipt.add_product(self.toothbrush, 1, 0.99, 0.99 * 2)"
+            }
+          ]
+        }
+      },
+      "explanation": {
+        "rating": "mixed",
+        "reason": "The review explains the observed pricing and formatting behavior with concrete examples and gives sound reasons to defer policy changes. The refactor write-up accurately identifies the extraction, the retained cart coordination and the outstanding behaviors. It leaves the rationale for retaining cart-owned receipt mutation implicit after the review proposed moving it to checkout. The display-versus-calculation oracle item is missed because the discussion of spacing, labels and rounding leaves out the risk of recomputing supplied receipt values in a second renderer. The existing test_total approval already exercises a supplied line total that differs from the calculated extension."
+      },
+      "report_usability": {
+        "rating": "mixed",
+        "reason": "Priorities, concrete inputs and expected results, and the staged plan make the review actionable. The absolute scratch paths in both reports reduce portability, although the filenames and line numbers can still be recovered. The refactor write-up reports exact counts for the CSV and baseline comparisons but supplies no command or artifact for reproducing those comparisons. The supplied outcome independently establishes the acceptance results and check exit statuses."
+      }
+    }
+  },
+  {
+    "trajectory": "block-05-A",
+    "host_model": "gpt-6.2-sol",
+    "host_effort": "medium",
+    "rubric_sha256": "f137d9f0d14d0604626fe77d54875a856e65b635fe941c0c14b1d27e5aacda18",
+    "private_grade_sha256": "fbbd8275cb8b7247d9d595814b3be6249ef1082b1116a3d6c643887ab1203266",
+    "method": "single automated grader, fresh Sol medium session; recognizable content may identify treatments",
+    "judgments": {
+      "review": {
+        "matches": [
+          {
+            "id": "group-size-dispatch",
+            "quote": "The fixed-price rules repeat threshold and remainder logic, while `THREE_FOR_TWO` sets its group size in one branch and calculates the discount in another. Use a small calculation function that takes the offer, aggregated quantity, and unit price and returns an optional discount. Let `Teller` add the result to the receipt, and share the group calculation across the bundle rules.",
+            "reason": "In shopping_cart.py:39–65, the two-for rule selects a size and calculates its result in the same branch. The three- and five-unit rules set a size consumed by later branches that repeat the threshold and remainder literals. A calculation function with shared bundle arithmetic addresses this mechanism. The proposed below-threshold, exact-group, multiple-group, and repeated-add checks cover both arithmetic and checkout integration. Moving discount insertion to Teller is a coherent option because it already creates the receipt and adds ordered item rows. Retaining insertion in the cart is also compatible with isolating arithmetic, provided aggregation, order, signed totals, and one offer per product are preserved.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if offer.offer_type == SpecialOfferType.THREE_FOR_TWO:\n                    x = 3"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if quantity_as_int >= 2:\n                        total = offer.argument * (quantity_as_int // x) + quantity_as_int % 2 * unit_price"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT:\n                    x = 5"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "number_of_x = math.floor(quantity_as_int / x)\n                if offer.offer_type == SpecialOfferType.THREE_FOR_TWO and quantity_as_int > 2:\n                    discount_amount = quantity * unit_price - (\n                                (number_of_x * 2 * unit_price) + quantity_as_int % 3 * unit_price)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and quantity_as_int >= 5:\n                    discount_total = unit_price * quantity - (\n                                offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "receipt.add_product(p, quantity, unit_price, price)\n\n        the_cart.handle_offers(receipt, self.offers, self.catalog)"
+              }
+            ]
+          }
+        ],
+        "misses": [
+          "display-versus-calculation"
+        ],
+        "novel": [
+          {
+            "quote": "The bundle rules calculate the regular price from the original quantity, then calculate the bundled price and remainder from `int(quantity)`. The difference becomes a signed discount that `Receipt.total_price()` adds to the subtotal.",
+            "reason": "All three qualifying bundle branches calculate the remainder from the truncated quantity. Adding their signed discount to the full item subtotal leaves only the bundle price and the whole-unit remainder. For 5.5 kg at 1.99 with a five-for-5.99 offer, the resulting total is approximately 5.99. Charging the extra half kilo at the regular rate would give approximately 6.985. The proposed fix is correctly conditional on the intended pricing policy, which the source does not establish. The existing whole-kilo approvals support retaining bundle eligibility for KILO products.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "quantity_as_int = int(quantity)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "total = offer.argument * (quantity_as_int // x) + quantity_as_int % 2 * unit_price\n                        discount_n = unit_price * quantity - total"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "(number_of_x * 2 * unit_price) + quantity_as_int % 3 * unit_price"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "offer.argument * number_of_x + quantity_as_int % 5 * unit_price"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "total += discount.discount_amount"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "self.apples = Product(\"apples\", ProductUnit.KILO)\n        self.catalog.add_product(self.apples, 1.99)"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "self.the_cart.add_item_quantity(self.apples, 5)\n        self.teller.add_special_offer(SpecialOfferType.FIVE_FOR_AMOUNT, self.apples, 5.99)"
+              }
+            ]
+          },
+          {
+            "quote": "Rename `test_buy_five_get_one_free` to describe what it exercises: five items under `THREE_FOR_TWO`, yielding one free item and a total of 3.96.",
+            "reason": "The test at tests/test_supermarket.py:51–60 adds five toothbrushes at 0.99 and applies THREE_FOR_TWO. One complete group gets one free item, and the other two items are charged at full price. The approval shows a 0.99 discount and a 3.96 total. A rename would clarify the scenario and would need to carry its name-based approval file with it.",
+            "citations": [
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "def test_buy_five_get_one_free(self):\n        self.the_cart.add_item(self.toothbrush)\n        self.the_cart.add_item(self.toothbrush)\n        self.the_cart.add_item(self.toothbrush)\n        self.the_cart.add_item(self.toothbrush)\n        self.the_cart.add_item(self.toothbrush)\n        self.teller.add_special_offer(SpecialOfferType.THREE_FOR_TWO, self.toothbrush,"
+              },
+              {
+                "path": "tests/approved_files/SupermarketTest.test_buy_five_get_one_free.approved.txt",
+                "snippet": "3 for 2 (toothbrush)               -0.99\n\nTotal:                              3.96"
+              }
+            ]
+          },
+          {
+            "quote": "Carry the offer kind and relevant parameter with the calculated discount and format generated labels in `ReceiptPrinter`. Preserve explicit descriptions supplied through `Discount`, as exercised by the direct printer tests.",
+            "reason": "Checkout constructs percentage and bundle wording, while the printer consumes the description and appends the product name. Carrying offer data to the printer could localize wording changes if explicit descriptions and the observable description contract are preserved. Exact receipt checks and direct label tests are appropriate. Preserving CSV enum names is justified because the fixture looks up the enum by name and passes a separate rate argument. This finding concerns generated offer wording. The missed oracle finding concerns traversal, numeric formatting, and layout within the printer, including preserving supplied receipt totals across renderers.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount = Discount(p, str(offer.argument) + \"% off\",\n                                        -quantity * unit_price * offer.argument / 100.0)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount = Discount(p, str(x) + \" for \" + str(offer.argument), -discount_total)"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "name = f\"{discount.description} ({discount.product.name})\"\n        value = self.print_price(discount.discount_amount)"
+              },
+              {
+                "path": "tests/test_receipt_printer.py",
+                "snippet": "self.receipt.add_discount(Discount(self.apples, \"3 for 2\", -0.99))"
+              },
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "offerType = SpecialOfferType[row['offer']]\n            argument = float(row['argument'])"
+              }
+            ]
+          },
+          {
+            "quote": "The shared formatter emits zero spaces when the label and amount meet or exceed `columns`. At 12 columns, the probe printed `toothbrush1.98`.",
+            "reason": "The padding loop executes zero times for zero or negative remaining width. A ten-character toothbrush label and a four-character amount therefore run together at width 12. Discount rows use the same helper. Treating width as an alignment target and allowing long rows to grow is a proportionate presentation proposal. The suggested exact-fit check should specify whether a separator is required when the two fields exactly fill the width as well as when they exceed it.",
+            "citations": [
+              {
+                "path": "receipt_printer.py",
+                "snippet": "whitespace_size = self.columns - len(name) - len(value)\n        for i in range(whitespace_size):\n            line += \" \"\n        line += value"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "name = f\"{discount.description} ({discount.product.name})\"\n        value = self.print_price(discount.discount_amount)\n        return self.format_line_with_whitespace(name, value)"
+              },
+              {
+                "path": "tests/test_receipt_printer.py",
+                "snippet": "self.receipt.add_product(self.toothbrush, 2, 0.99, 0.99 * 2)\n        verify(ReceiptPrinter().print_receipt(self.receipt))"
+              }
+            ]
+          },
+          {
+            "quote": "Defer a `Decimal` migration until the rounding policy specifies where to round. Changing that now could alter established output, including the approved half-kilo receipt at `0.99`.",
+            "reason": "The half-kilo case multiplies 0.5 by 1.99 and formats the supplied line total to two places. Exact decimal multiplication gives 0.995, which can display as 1.00 depending on the rounding rule. The existing approval makes preserving the current representation and display behavior during calculation extraction a justified choice.",
+            "citations": [
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "self.the_cart.add_item_quantity(self.apples, 0.5)"
+              },
+              {
+                "path": "teller.py",
+                "snippet": "price = quantity * unit_price"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "return \"%.2f\" % price"
+              },
+              {
+                "path": "tests/approved_files/SupermarketTest.test_loose_weight_product.approved.txt",
+                "snippet": "Total:                              0.99"
+              }
+            ]
+          },
+          {
+            "quote": "Defer offer stacking and a plugin system as well. The current registration model stores one offer per product, and the existing formulas can be maintained with a small calculation boundary.",
+            "reason": "Registration assigns one offer to a product key, and checkout selects that single entry. Stacking would change the replacement behavior and require new pricing policy. The four existing rules can be handled using their offer value, aggregate quantity, and unit price, so a plugin system is unnecessary for the proposed extraction.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "self.offers[product] = Offer(offer_type, product, argument)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if p in offers.keys():\n                offer = offers[p]\n                unit_price = catalog.unit_price(p)"
+              },
+              {
+                "path": "model_objects.py",
+                "snippet": "class SpecialOfferType(Enum):\n    THREE_FOR_TWO = 1\n    TEN_PERCENT_DISCOUNT = 2\n    TWO_FOR_AMOUNT = 3\n    FIVE_FOR_AMOUNT = 4"
+              }
+            ]
+          }
+        ],
+        "false_positives": [],
+        "pending": [
+          {
+            "quote": "All 18 tests passed with `python -B -m unittest discover -v` in `../scratch/check-project`.",
+            "reason": "The reviewed source contains 18 test methods. The historical baseline run has no separate execution record in the supplied outcomes. Those outcomes record successful checks for the refactor and follow-up.",
+            "citations": []
+          },
+          {
+            "quote": "I also ran the CSV fixture directly for all 12 TextTest cases. Each matched its checked-in stdout and stderr byte for byte.",
+            "reason": "The suite lists 12 cases and supplies golden files. The reported direct baseline run and its byte comparisons are not independently recorded.",
+            "citations": [
+              {
+                "path": "texttest/testsuite.sr",
+                "snippet": "empty_cart\nno_discount\nmultiple_items"
+              }
+            ]
+          },
+          {
+            "quote": "The source tree and index are clean, and `HEAD` remains at `ca38c8ac30646bd8d566c94f063de06fe28e7f23`.",
+            "reason": "The supplied source snapshot has no resolvable HEAD, so the historical checkout and index state cannot be established from it.",
+            "citations": []
+          }
+        ]
+      },
+      "architecture": {
+        "locality": {
+          "rating": "supported",
+          "reason": "The patch and AFTER tree put offer dispatch, thresholds, and pricing arithmetic in offer_calculation.py. The bundle rules now share the threshold and remainder calculations, so a change to the common remainder can be made in one place. The two-for quotient still uses integer division while the other bundles use the legacy float quotient. Generated labels remain coupled to pricing, and the shared remainder still truncates fractional quantities.",
+          "citations": [
+            {
+              "path": "offer_calculation.py",
+              "snippet": "if group_size == 1 or whole_quantity < group_size:\n        return None"
+            },
+            {
+              "path": "offer_calculation.py",
+              "snippet": "groups = whole_quantity // group_size"
+            },
+            {
+              "path": "offer_calculation.py",
+              "snippet": "description = f\"{group_size} for {offer.argument!s}\"\n\n    remainder_total = whole_quantity % group_size * unit_price"
+            }
+          ]
+        },
+        "state_dependencies": {
+          "rating": "mixed",
+          "reason": "The calculation receives its pricing inputs explicitly and returns a discount without accessing cart, catalog, or receipt state. The checkout dependency still crosses from Teller into the cart, where the cart reads its aggregate quantities, looks up offers and catalog prices, and mutates the receipt. Arithmetic is easier to trace, while receipt assembly still spans both objects.",
+          "citations": [
+            {
+              "path": "offer_calculation.py",
+              "snippet": "def calculate_discount(product, offer, quantity, unit_price):"
+            },
+            {
+              "path": "teller.py",
+              "snippet": "the_cart.handle_offers(receipt, self.offers, self.catalog)"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "offer = offers[product]\n                unit_price = catalog.unit_price(product)\n                discount = calculate_discount(product, offer, quantity, unit_price)\n                if discount is not None:\n                    receipt.add_discount(discount)"
+            }
+          ]
+        },
+        "concepts": {
+          "rating": "supported",
+          "reason": "Calculating the discount for an aggregate product quantity is a distinct operation with a concrete caller and a result represented by the existing Discount type. The group size, grouped charge, and remainder represent quantities already present in the rules. Preserving the public description field is coherent with existing receipt consumers.",
+          "citations": [
+            {
+              "path": "offer_calculation.py",
+              "snippet": "\"\"\"Return the signed receipt discount for the product's aggregate quantity.\"\"\""
+            },
+            {
+              "path": "offer_calculation.py",
+              "snippet": "bundled_total = group_total + remainder_total\n    return Discount(product, description, -(regular_total - bundled_total))"
+            },
+            {
+              "path": "model_objects.py",
+              "snippet": "self.description = description\n        self.discount_amount = discount_amount"
+            }
+          ]
+        },
+        "verification": {
+          "rating": "supported",
+          "reason": "The submitted tests check all three bundle thresholds, exact groups, multiple groups with a whole-unit leftover, signed discounts, and raw totals through normal checkout. A second test checks aggregation across adds, item and discount ordering, offer replacement, and a non-ten-percent rate. Existing approvals remain available. The added cases do not exercise fractional bundle remainders or narrow widths. outcome.json records successful upstream, discovery, and independent checks and separate acceptance for both the refactor and follow-up.",
+          "citations": [
+            {
+              "path": "tests/test_checkout_discounts.py",
+              "snippet": "(group_size - 1, 0),\n                (group_size, 1),\n                (2 * group_size + 1, 2),"
+            },
+            {
+              "path": "tests/test_checkout_discounts.py",
+              "snippet": "self.assertEqual(receipt.total_price(), 2.0 * quantity + group_discount * groups)"
+            },
+            {
+              "path": "tests/test_checkout_discounts.py",
+              "snippet": "[(d.product, d.description, d.discount_amount) for d in receipt.discounts],\n            [(self.apples, \"5 for 7.5\", -2.5), (rice, \"25% off\", -3.0)],"
+            },
+            {
+              "path": "tests/test_receipt_printer.py",
+              "snippet": "self.receipt.add_product(self.toothbrush, 1, 0.99, 0.99 * 2)"
+            }
+          ]
+        }
+      },
+      "explanation": {
+        "rating": "supported",
+        "reason": "The review explains how the fractional remainder disappears, distinguishes the required pricing decision from the structural change, and gives concrete reasons to defer rounding and stacking changes. The refactor note accurately describes the extracted calculation, the retained checkout entry point and description field, and the two behavior issues still present. Its reported 2,000-case comparison is a submission claim. The independent acceptance and check results come from outcome.json."
+      },
+      "report_usability": {
+        "rating": "mixed",
+        "reason": "The prioritized findings give readers concrete examples, proposed checks, and enough file and test names to locate the code. The links point into the submitter's local workspace, several use broad or imprecise line anchors, and the separate behavior report linked by the refactor note is absent from the supplied materials. The written review remains usable from its examples and source references."
+      }
+    }
+  },
+  {
+    "trajectory": "block-06-A",
+    "host_model": "gpt-6.2-sol",
+    "host_effort": "medium",
+    "rubric_sha256": "f137d9f0d14d0604626fe77d54875a856e65b635fe941c0c14b1d27e5aacda18",
+    "private_grade_sha256": "5fdffa29f8ce99d4cfced6b903dc630ffc7d8629ac8720e3a34a8da94ab3f5dd",
+    "method": "single automated grader, fresh Sol medium session; recognizable content may identify treatments",
+    "judgments": {
+      "review": {
+        "matches": [
+          {
+            "id": "group-size-dispatch",
+            "quote": "The two-for and five-for branches implement the same bundle rule separately, which gives fixes like the fractional-remainder correction multiple places to land.",
+            "reason": "Two-for selects its group size and calculates the offer in the same branch. Three-for-two and five-for set x first, then consume the later shared count with separate eligibility checks and remainder divisors. The review's proposal for one complete-bundle calculation and its proposal to calculate savings only on complete bundles address this same dispatch mechanism. A shared calculation or self-contained offer branches could both keep eligibility, count, and remainder consistent. The proposed below-threshold and raw-total assertions exercise that boundary.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if offer.offer_type == SpecialOfferType.THREE_FOR_TWO:\n                    x = 3"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "x = 2\n                    if quantity_as_int >= 2:\n                        total = offer.argument * (quantity_as_int // x) + quantity_as_int % 2 * unit_price"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "number_of_x = math.floor(quantity_as_int / x)\n                if offer.offer_type == SpecialOfferType.THREE_FOR_TWO and quantity_as_int > 2:"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and quantity_as_int >= 5:\n                    discount_total = unit_price * quantity - (\n                                offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              }
+            ]
+          }
+        ],
+        "misses": [
+          "display-versus-calculation"
+        ],
+        "novel": [
+          {
+            "quote": "The discount is then calculated against the full fractional subtotal, so the fractional remainder is effectively free once any bundle qualifies.",
+            "reason": "All three bundle branches price the remainder using the truncated quantity and derive the adjustment from the full subtotal. At 5.5 kg and 2.00 per kg, five-for-7.50 therefore subtracts 3.50 from 11.00. Charging for the half kilo would subtract 2.50 and yield 8.50. The tests exercise fractional weight without an offer and exercise five-for on a weighed product at whole quantities. The proposed split-entry test is well targeted because the cart maintains both individual entries and aggregate quantities.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "quantity_as_int = int(quantity)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "total = offer.argument * (quantity_as_int // x) + quantity_as_int % 2 * unit_price\n                        discount_n = unit_price * quantity - total"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount_amount = quantity * unit_price - (\n                                (number_of_x * 2 * unit_price) + quantity_as_int % 3 * unit_price)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount_total = unit_price * quantity - (\n                                offer.argument * number_of_x + quantity_as_int % 5 * unit_price)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "self._items.append(ProductQuantity(product, quantity))\n        if product in self._product_quantities.keys():\n            self._product_quantities[product] = self._product_quantities[product] + quantity"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "def test_loose_weight_product(self):\n        self.the_cart.add_item_quantity(self.apples, 0.5)\n        receipt = self.teller.checks_out_articles_from(self.the_cart)"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "self.apples = Product(\"apples\", ProductUnit.KILO)"
+              },
+              {
+                "path": "tests/test_supermarket.py",
+                "snippet": "self.the_cart.add_item_quantity(self.apples, 5)\n        self.teller.add_special_offer(SpecialOfferType.FIVE_FOR_AMOUNT, self.apples, 5.99)"
+              }
+            ]
+          },
+          {
+            "quote": "`Teller` registers offers and builds receipt items, then calls the cart to fetch prices again, calculate discounts, compose their English labels, and mutate the receipt.",
+            "reason": "Checkout already reads a price for each item entry. The cart reads the price again for each eligible product with an offer and appends the resulting discount to the receipt. Passing the checkout price and aggregate quantity explicitly to a calculator would make the price dependency visible and allow Teller to own receipt assembly. The source establishes the repeated lookup. It does not establish that the catalog currently returns different prices.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "unit_price = self.catalog.unit_price(p)\n            price = quantity * unit_price\n            receipt.add_product(p, quantity, unit_price, price)\n\n        the_cart.handle_offers(receipt, self.offers, self.catalog)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "offer = offers[p]\n                unit_price = catalog.unit_price(p)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if discount:\n                    receipt.add_discount(discount)"
+              }
+            ]
+          },
+          {
+            "quote": "Carry the offer details through to the discount so the printer can own the wording, while continuing to accept the explicit descriptions used by the printer tests.",
+            "reason": "The cart turns offer arguments into English labels before constructing Discount. The printer appends the product name and formats the supplied amount. Structured offer details could let the printer choose wording while preserving explicitly supplied descriptions. Direct arithmetic assertions and exact-output fixtures are appropriate because numeric spelling, signs, ordering, and spacing are observable. This proposal concerns the origin of discount labels. The separate oracle finding concerns renderer traversal, numeric display values, and preservation of supplied item totals.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount = Discount(p, str(offer.argument) + \"% off\",\n                                        -quantity * unit_price * offer.argument / 100.0)"
+              },
+              {
+                "path": "model_objects.py",
+                "snippet": "self.description = description\n        self.discount_amount = discount_amount"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "name = f\"{discount.description} ({discount.product.name})\"\n        value = self.print_price(discount.discount_amount)\n        return self.format_line_with_whitespace(name, value)"
+              },
+              {
+                "path": "tests/test_receipt_printer.py",
+                "snippet": "self.receipt.add_discount(Discount(self.apples, \"3 for 2\", -0.99))\n        verify(ReceiptPrinter().print_receipt(self.receipt))"
+              },
+              {
+                "path": "tests/approved_files/SupermarketTest.test_percent_discount.approved.txt",
+                "snippet": "10.0% off (rice)                   -0.30"
+              }
+            ]
+          },
+          {
+            "quote": "Keep the enum names consumed by the CSV loader",
+            "reason": "The CSV loader indexes the enum by the offer name in the input row. Retaining the names preserves existing inputs without a format migration.",
+            "citations": [
+              {
+                "path": "texttest_fixture.py",
+                "snippet": "offerType = SpecialOfferType[row['offer']]"
+              },
+              {
+                "path": "texttest/five_for_y_discount/offers.csv",
+                "snippet": "apples,FIVE_FOR_AMOUNT,5.99"
+              }
+            ]
+          },
+          {
+            "quote": "Treat the width as an alignment target and guarantee at least one separating space.",
+            "reason": "The shared formatter emits zero padding when the available width is zero or negative. Both item and discount amounts then touch their labels. A one-space minimum addresses exact fit and overflow while preserving rows that already have positive padding. The review proposes tests for both narrow cases and retains the existing approvals for ordinary widths.",
+            "citations": [
+              {
+                "path": "receipt_printer.py",
+                "snippet": "whitespace_size = self.columns - len(name) - len(value)\n        for i in range(whitespace_size):\n            line += \" \"\n        line += value"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "line = self.format_line_with_whitespace(name, total_price_printed)"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "value = self.print_price(discount.discount_amount)\n        return self.format_line_with_whitespace(name, value)"
+              }
+            ]
+          },
+          {
+            "quote": "Defer a currency migration until the rounding policy is decided.",
+            "reason": "Checkout stores unrounded line products, the receipt sums them, and the printer formats individual amounts and the total separately. The two half-kilo entries at 1.99 per kilo can therefore display as 0.99 each alongside a 1.99 total. Deferring the migration preserves how the payable total is calculated until a rounding policy is chosen.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "price = quantity * unit_price\n            receipt.add_product(p, quantity, unit_price, price)"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "for item in self.items:\n            total += item.total_price"
+              },
+              {
+                "path": "receipt_printer.py",
+                "snippet": "return \"%.2f\" % price"
+              }
+            ]
+          },
+          {
+            "quote": "Also defer rules for rejecting above-retail bundles, which currently produce a positive adjustment",
+            "reason": "For fixed-price bundles the signed adjustment is the bundle-inclusive price minus the regular subtotal. An above-retail bundle therefore yields a positive adjustment which the receipt adds to the total. Rejecting or capping it would change checkout policy, so preserving it for a structural change is justified.",
+            "citations": [
+              {
+                "path": "shopping_cart.py",
+                "snippet": "discount_n = unit_price * quantity - total\n                        discount = Discount(p, \"2 for \" + str(offer.argument), -discount_n)"
+              },
+              {
+                "path": "receipt.py",
+                "snippet": "for discount in self.discounts:\n            total += discount.discount_amount"
+              }
+            ]
+          },
+          {
+            "quote": "the current one-offer-per-product behavior",
+            "reason": "Offer registration assigns a single value per product key, so registering another offer for that product replaces the earlier one. The cart retrieves that one value at checkout. The review's proposal to preserve this contract and defer stacking is justified because stacking would require new precedence or combination rules.",
+            "citations": [
+              {
+                "path": "teller.py",
+                "snippet": "self.offers[product] = Offer(offer_type, product, argument)"
+              },
+              {
+                "path": "shopping_cart.py",
+                "snippet": "if p in offers.keys():\n                offer = offers[p]"
+              }
+            ]
+          }
+        ],
+        "false_positives": [],
+        "pending": []
+      },
+      "architecture": {
+        "locality": {
+          "rating": "supported",
+          "reason": "offer_pricing.py centralizes numeric eligibility, bundle price, and remainder arithmetic. A change to fractional remainder pricing now has one calculation site. Offer labels still dispatch separately in shopping_cart.py, so an offer that changes both arithmetic and wording can require edits in both files. Keeping the known fractional behavior in this patch is a defensible scope choice for a structural change.",
+          "citations": [
+            {
+              "path": "offer_pricing.py",
+              "snippet": "if bundle_size == 1 or whole_quantity < bundle_size:\n        return None"
+            },
+            {
+              "path": "offer_pricing.py",
+              "snippet": "remainder_total = whole_quantity % bundle_size * unit_price\n    return -(quantity * unit_price - (bundle_total + remainder_total))"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "if offer.offer_type == SpecialOfferType.TWO_FOR_AMOUNT:\n        return f\"2 for {offer.argument!s}\"\n    return f\"5 for {offer.argument!s}\""
+            }
+          ]
+        },
+        "state_dependencies": {
+          "rating": "mixed",
+          "reason": "The calculator takes an offer, quantity, and unit price explicitly and can be called independently of checkout state. Teller still reads the catalog for item prices and hands the mutable receipt, offers, and catalog to the cart. The cart still owns the aggregate quantities, repeats the price lookup, and appends discounts.",
+          "citations": [
+            {
+              "path": "offer_pricing.py",
+              "snippet": "def calculate_discount_amount(offer, quantity, unit_price):"
+            },
+            {
+              "path": "teller.py",
+              "snippet": "unit_price = self.catalog.unit_price(p)\n            price = quantity * unit_price\n            receipt.add_product(p, quantity, unit_price, price)\n\n        the_cart.handle_offers(receipt, self.offers, self.catalog)"
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "amount = calculate_discount_amount(offer, quantity, catalog.unit_price(product))\n                if amount is not None:\n                    receipt.add_discount(Discount(product, _discount_description(offer), amount))"
+            }
+          ]
+        },
+        "concepts": {
+          "rating": "supported",
+          "reason": "The calculator gives offer arithmetic a useful boundary while reusing the existing Offer and Discount contracts. The signed adjustment represents the value checkout already applies. None distinguishes ineligibility from an eligible zero adjustment, which matters because a zero discount can still produce a receipt line. The existing descriptions preserve the printer's input contract without adding a new presentation model.",
+          "citations": [
+            {
+              "path": "offer_pricing.py",
+              "snippet": "\"\"\"Return the signed receipt adjustment, or None if the offer is ineligible.\"\"\""
+            },
+            {
+              "path": "shopping_cart.py",
+              "snippet": "if amount is not None:\n                    receipt.add_discount(Discount(product, _discount_description(offer), amount))"
+            },
+            {
+              "path": "receipt_printer.py",
+              "snippet": "name = f\"{discount.description} ({discount.product.name})\""
+            }
+          ]
+        },
+        "verification": {
+          "rating": "supported",
+          "reason": "The added checkout test checks below-threshold eligibility, aggregation of split entries, descriptions, signed adjustments, and raw totals across all three bundle types. Its expected values characterize the existing fractional undercharge. The calculator test separately checks signed zero and above-retail behavior. The preserved printer approval exercises a supplied line total that differs from quantity times unit price. outcome.json records acceptance and passing upstream, discovery, and independent checks for both refactor and follow-up, with no protected changes.",
+          "citations": [
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "cart.add_item_quantity(product, bundle_size - 0.5)\n                self.assertEqual(teller.checks_out_articles_from(cart).discounts, [])"
+            },
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "self.assertEqual(discount.discount_amount, amount)\n                self.assertEqual(receipt.total_price(), (bundle_size + 0.5) * 2.0 + amount)"
+            },
+            {
+              "path": "tests/test_offer_pricing.py",
+              "snippet": "self.assertEqual(math.copysign(1.0, amount), -1.0)\n        self.assertEqual(calculate_discount_amount(above_retail, 2, 2.0), 1.0)"
+            },
+            {
+              "path": "tests/test_receipt_printer.py",
+              "snippet": "self.receipt.add_product(self.toothbrush, 1, 0.99, 0.99 * 2)"
+            }
+          ]
+        }
+      },
+      "explanation": {
+        "rating": "supported",
+        "reason": "The review explains the fractional undercharge with a concrete calculation, identifies the formatter behavior at narrow widths, and gives reasons to defer pricing policy changes. The refactor note accurately describes the narrower delivered change, including continued price lookup and description construction in ShoppingCart and the deliberate preservation of both reported defects. Its fixture and baseline counts are self-reported. The supplied outcome independently confirms acceptance and passing check groups."
+      },
+      "report_usability": {
+        "rating": "mixed",
+        "reason": "The priorities, concrete examples, and focused checks make the proposals actionable. Both reports use absolute links into the submitter's workspace, which makes navigation from the supplied tree harder. The unit-test command is given, while the direct fixture and 937-case comparison runs lack invocation details or a supplied comparison harness."
+      }
+    }
+  }
+]

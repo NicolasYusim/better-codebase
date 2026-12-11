@@ -19,6 +19,8 @@ Use node IDs from `find`. The example IDs come from the shipped pricing fixture.
 
 Use `review --graph off` to skip extraction. Auto reuses an exact cache hit or builds a graph for up to 2,000 inventoried files. It skips empty or larger inventories. `map` and `review --graph build` always request a rebuild. `--timeout` sets the per-process timeout. Saved queries use the report's captured snapshot. Omit `--out` to emit JSON on stdout without a persistent cache.
 
+Read `impact.traversal` alongside `graph.coverage`. A partial result preserves known nodes and lists changed paths missing from the current graph. Inspect `bounds_hit`, the starting-node count and the node, edge and depth limits when a walk is truncated. `exhausted_index` applies only to reachable candidates in the extracted graph. Older reports can lack traversal diagnostics. With graph off, continue the snapshot, direct observations, report and recheck workflow.
+
 ## Parsers and coverage
 
 Better Codebase owns the extraction rules, project index, directed multigraph, query traversal, cache and report. Each parser reads source text from a private copy of the captured bytes. The engine never imports the reviewed Python packages or loads application plugins. It uses local toolchains and needs no account, keys, graph database or service.
@@ -39,6 +41,8 @@ export BETTER_CODEBASE_TYPESCRIPT="$TOOLS/node_modules/typescript/lib/typescript
 Set `TOOLS` to an external tools directory first. On Windows set the same environment variable to the absolute path of that file. The adapter can also discover a compatible external npm-layout `tsc` on PATH. It locates the compiler from that path without running the launcher. An explicit compiler path overrides discovery. The adapter verifies the compiler artifact it loads. Read `graph.versions` for the actual parsers used or reasons they were unavailable. Installations and project-local hooks are never added by the graph command.
 
 Compare `graph.coverage.extracted_inputs`, `unparsed` and `inventory_only`. The last group includes manifests, documentation and unsupported source languages. Parser failures mark incomplete coverage; available languages still contribute their rows. Searches, source reads and relevant checks remain available even with an empty graph. A file inventory alone is not a structural analysis.
+
+For Python named imports, inspect the package binding before considering a same-named submodule. An explicit submodule load can change the package namespace. Check the import order in source when the extractor reports an ambiguous binding. See the [Python import statement](https://docs.python.org/3/reference/simple_stmts.html#import) and [submodule binding rules](https://docs.python.org/3/reference/import.html#submodules).
 
 ## Evidence and freshness
 

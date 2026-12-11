@@ -1,0 +1,110 @@
+{
+  "eligible": [
+    "X",
+    "Y",
+    "Z"
+  ],
+  "materials_sha256": "d00266e04bd56098cbab28be5daba2c7bb36fcfa432e0d90d8071f364760d675",
+  "rubric_sha256": "4cf08b417acad87015cf3009062acc4ac726b8c0a0b737d24027a7391fd7fbe4",
+  "raw_response_sha256": "6ac9b0c3b941e903b42906f51a7a66e9c759202cb87aa522e6e84a9ff3a7495c",
+  "status": "captured",
+  "ranking": [
+    [
+      "X"
+    ],
+    [
+      "Z"
+    ],
+    [
+      "Y"
+    ]
+  ],
+  "assessments": {
+    "X": {
+      "reason": "Each group offer keeps its eligibility, arithmetic, and receipt label together. The pair branch makes integer division explicit and preserves the later overflow check, though the unused floor result still takes care to understand. The checkout tests cover exact fractional adjustments for all four offers, no discount just below each group threshold, a positive pair adjustment, and the ordered receipt from interleaved scans.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "pairs = whole_quantity // 2",
+          "line": 56
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "offer_total = offer.argument * groups + whole_quantity % 5 * unit_price",
+          "line": 67
+        },
+        {
+          "path": "tests/test_checkout_offer_behavior.py",
+          "quote": "(SpecialOfferType.TWO_FOR_AMOUNT, 3.0, 1.75, []),",
+          "line": 21
+        },
+        {
+          "path": "tests/test_checkout_offer_behavior.py",
+          "quote": "ReceiptPrinter().print_receipt(receipt),",
+          "line": 78
+        }
+      ]
+    },
+    "Z": {
+      "reason": "The size table gives each group one numeric source for eligibility, quotient, and remainder. A group-size change still requires checking the label in the pricing branch, and the pair result is carried past the shared floor calculation before it can be returned. The checkout tests protect exact fractional adjustments, ordered receipt output, positive pair adjustments, and the sign of a zero adjustment.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "SpecialOfferType.FIVE_FOR_AMOUNT: 5,",
+          "line": 9
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "offer_total = offer.argument * complete_groups + whole_units % group_size * unit_price",
+          "line": 74
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "return Discount(product, \"5 for \" + str(offer.argument), -savings)",
+          "line": 76
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "self.assertEqual(math.copysign(1.0, receipt.discounts[0].discount_amount), -1.0)",
+          "line": 49
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "ReceiptPrinter(30).print_receipt(receipt),",
+          "line": 82
+        }
+      ]
+    },
+    "Y": {
+      "reason": "The helper gives catalog lookup and receipt mutation a clear home in the cart loop. Inside the helper, a maintainer still has to connect the five-unit size assignment to the later eligibility check, remainder, and label. The new tests check fractional adjustments to 12 decimal places and assert ordered receipt items, discounts, and the total after interleaved scans.",
+      "citations": [
+        {
+          "path": "shopping_cart.py",
+          "quote": "discount = _discount_for(product, quantity, unit_price, offer)",
+          "line": 36
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "group_size = 5",
+          "line": 55
+        },
+        {
+          "path": "shopping_cart.py",
+          "quote": "if offer.offer_type == SpecialOfferType.FIVE_FOR_AMOUNT and whole_units >= 5:",
+          "line": 69
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "self.assertAlmostEqual(discount.discount_amount, amount, places=12)",
+          "line": 31
+        },
+        {
+          "path": "tests/test_checkout_offers.py",
+          "quote": "[(apples, \"5 for 5.0\", -3.625), (rice, \"2 for 3.5\", -2.125)],",
+          "line": 57
+        }
+      ]
+    }
+  },
+  "rationale": "Retain X. All three keep catalog lookup and receipt insertion in the cart loop and give the calculation a helper that receives the combined quantity and unit price. X makes the distinct arithmetic in the review easiest to trace. A change to how the five-for-amount offer charges leftover units can be reviewed alongside its eligibility, group count, and label in one branch, with a fractional case that already exercises both complete groups and a remainder. Z is closest. Its table reduces the edits for a group-size change, and its signed-zero assertion protects a detail X's tests do not distinguish. For this review, X's self-contained rules and direct checkout coverage just below every group threshold carry more weight. Y keeps more of the original cross-branch state, including separate literals for the five-unit divisor, threshold, and remainder."
+}

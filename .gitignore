@@ -4,3 +4,6 @@ __pycache__/
 *.mp4
 *.mov
 *.MOV
+
+# Original live study captures can contain local paths and host identifiers.
+.local-evals/
