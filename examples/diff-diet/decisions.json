@@ -8,6 +8,7 @@
       "challenger": "checkout.py calls total; its signature, calculation and error must survive.",
       "requirements": [
         "invalid",
+        "negative",
         "public"
       ],
       "verdict": "try",
@@ -30,7 +31,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.108
+        "seconds": 0.1142
       },
       {
         "id": "invalid",
@@ -48,7 +49,25 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.0968
+        "seconds": 0.123
+      },
+      {
+        "id": "negative",
+        "covers": [
+          "negative"
+        ],
+        "argv": [
+          "{python}",
+          "-I",
+          "{checks}/check.py",
+          "negative"
+        ],
+        "snapshot": "56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6",
+        "status": "passed",
+        "exit_code": 0,
+        "output": "",
+        "truncated": false,
+        "seconds": 0.1215
       }
     ],
     "snapshot": "56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6",
@@ -63,11 +82,12 @@
     "id": "candidate-2",
     "parent_snapshot": "56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6",
     "proposal": {
-      "purpose": "Reject zero at the boundary.",
+      "purpose": "Reject nonpositive quantities.",
       "reduction": "Remove the guard.",
       "challenger": "Exercise the documented ValueError through the public caller.",
       "requirements": [
-        "invalid"
+        "invalid",
+        "negative"
       ],
       "verdict": "try",
       "patch_sha256": "8d9c881418d8f65c310e68401cf14c455c4f386fd35e6167c51d357095965326"
@@ -89,7 +109,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.1096
+        "seconds": 0.1306
       },
       {
         "id": "invalid",
@@ -105,9 +125,27 @@
         "snapshot": "bfed04c0798b47fc076de2f347fe224cb255f029",
         "status": "failed",
         "exit_code": 1,
-        "output": "checkout accepted an invalid quantity\n",
+        "output": "charge(0) returned 0\n",
         "truncated": false,
-        "seconds": 0.1482
+        "seconds": 0.1287
+      },
+      {
+        "id": "negative",
+        "covers": [
+          "negative"
+        ],
+        "argv": [
+          "{python}",
+          "-I",
+          "{checks}/check.py",
+          "negative"
+        ],
+        "snapshot": "bfed04c0798b47fc076de2f347fe224cb255f029",
+        "status": "failed",
+        "exit_code": 1,
+        "output": "charge(-1) returned -2\n",
+        "truncated": false,
+        "seconds": 0.1173
       }
     ],
     "snapshot": "bfed04c0798b47fc076de2f347fe224cb255f029",
@@ -116,7 +154,8 @@
       "pricing.py"
     ],
     "unverified": [
-      "invalid"
+      "invalid",
+      "negative"
     ],
     "reason": "candidate failed an agreed check"
   }

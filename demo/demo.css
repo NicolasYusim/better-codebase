@@ -1,0 +1,266 @@
+* { box-sizing: border-box }
+body, h1, h2, h3, p, ul, fieldset { margin: 0 }
+header { border-bottom: 1px solid var(--soft-rule); background: var(--page) }
+nav, main { width: min(1112px, 92vw); margin: auto }
+nav, .trace, .flow, footer, .bar, li, article h2, .result { display: flex; align-items: center; gap: 16px }
+nav { flex-wrap: wrap; padding-block: 8px; min-height: 68px; font-size: .9rem; font-weight: 600 }
+code, pre, #version, small, #patch, .result strong { font: 500 1em/1.5 var(--mono) }
+#version { margin-left: .45rem }
+.product { border-left: 1px solid var(--rule); padding-left: 16px; font-size: .77rem; color: var(--muted) }
+a { color: var(--accent); text-decoration: none; font-weight: 600 }
+a:hover { text-decoration: underline; text-underline-offset: 4px }
+.github { color: var(--secondary) }
+.install { padding: 8px 19px; border-radius: 7px; background: var(--ink); color: var(--page) }
+.install:hover { text-decoration: none; background: var(--accent); color: var(--on-accent) }
+button, summary, label { cursor: pointer; font: inherit }
+.sr, label input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
+:focus-visible, label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px }
+.intro, .note { text-align: center }
+.intro { padding-top: clamp(38px, 6vh, 78px) }
+h1 { font-size: clamp(2.5rem, 5.2vw, 4.55rem); font-weight: 650; letter-spacing: -.067em; line-height: 1.02; text-wrap: balance }
+h1 span { color: var(--accent) }
+.intro p { margin-top: 18px; color: var(--secondary); font-size: 1.08rem; letter-spacing: -.015em; text-wrap: balance }
+.circuit { margin-top: 32px; position: relative; isolation: isolate }
+.circuit::before { content: ""; position: absolute; inset: -45px calc(50% - 49vw) -64px; z-index: -1; background: var(--dots) center / 16px 16px; mask-image: linear-gradient(transparent,black 24%,black 80%,transparent) }
+.switch { max-width:100%; flex-wrap:wrap; justify-content:center; display: flex; align-items: center; gap: .5rem; margin: auto; width: max-content; padding: 13px 22px; border-radius: 12px; color: var(--secondary); font-size: 1.05rem; font-weight: 600; border: 1px solid var(--strong-border); background: var(--panel); box-shadow: 0 0 0 5px var(--page), 0 0 0 6px var(--rule), 0 8px 24px var(--shadow) }
+.switch:has(:checked) { border-color: var(--accent); box-shadow: 0 0 0 5px var(--page), 0 0 0 6px var(--rule), 0 0 40px color-mix(in srgb,var(--accent) 16%,transparent) }
+.switch code { color: var(--ink) }
+.switch b { color: var(--accent); font-weight: inherit }
+.slider { border-radius: 22px; display: flex; width: 38px; padding: 4px; background: var(--muted); margin-right: 5px }
+.slider::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--page) }
+:checked + .slider { background: var(--accent) }
+:checked + .slider::before { transform: translateX(16px) }
+.traces { width: 100%; height: 68px; display: block; overflow: visible; fill: none; stroke-width: 1.6; stroke-linejoin: round }
+.wire { stroke: var(--positive); filter: drop-shadow(0 0 4px color-mix(in srgb,var(--positive) 42%,transparent)) }
+.circuit:has(:checked) .right { stroke: var(--negative); filter: drop-shadow(0 0 4px color-mix(in srgb,var(--negative) 42%,transparent)) }
+.signal { stroke: var(--ink); stroke-dasharray: 24 500; stroke-dashoffset: 26; stroke-width: 2.5 }
+.branches { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 3.2% }
+article, .verdict, #summary { --tone: var(--positive) }
+.fail, #summary.fail { --tone: var(--negative) }
+article { position: relative; padding: 21px 28px; border: 1px solid color-mix(in srgb,var(--tone) 43%,var(--rule)); border-radius: 15px; background: radial-gradient(ellipse at top, color-mix(in srgb,var(--tone) 8%,transparent),transparent 65%), var(--panel); box-shadow: 0 12px 32px var(--shadow) }
+article::before { content: ""; position: absolute; width: 8px; height: 8px; border: 2px solid var(--tone); border-radius: 100%; background: var(--page); top: -7px; left: calc(50% - 6px); box-shadow: 0 0 14px color-mix(in srgb,var(--tone) 50%,transparent) }
+article h2 { font-size: 1.03rem; letter-spacing: -.025em }
+article small { margin-left: auto; color: var(--muted); font-size: .78rem }
+article code { display: block; font-size: clamp(1rem, 2.05vw, 1.75rem); margin: 23px 0 26px; letter-spacing: -.045em; white-space: nowrap }
+article code span { color: var(--muted) }
+mark, .result b, .verdict { color: var(--tone); background: color-mix(in srgb,var(--tone) 11%, transparent); border-radius: 5px; padding: 1px .22em }
+.result { border-top: 1px solid var(--rule); padding-top: 16px; justify-content: space-between }
+.result div { display: grid; gap: 3px; font-size: .82rem; color: var(--secondary) }
+.result strong { font-size: 1.38rem; letter-spacing: -.045em; color: var(--ink) }
+.result b { font-size: .93rem; padding: 6px 12px; border-radius: 7px; font-weight: 650 }
+.result b::before, #suite[aria-pressed=true]::before { content: "✓"; margin-right: .45em }
+.fail .result b::before { content: "×"; font-size: 1.15em; line-height: 0 }
+article a { display: block; font-size: .81rem; color: var(--secondary); padding: 12px 0 }
+.note { margin-block: 25px 33px; color: var(--secondary); font-size: .97rem; text-wrap: balance }
+.trace { border-block: 1px solid var(--rule); padding: 6px 2px; font-size: .9rem; font-weight: 600; justify-content: space-between }
+.flow { flex-wrap:wrap; font-size: .81rem; gap: 10px }
+.flow a, .trace > a { display: inline-flex; align-items: center; min-height: 44px }
+.flow a { color: var(--ink); font-weight:500 }
+.flow code { background: var(--raised); padding: 5px 10px; border-radius: 6px }
+.trace-note { margin-top: 12px; color: var(--muted); font-size: .81rem; text-wrap: balance }
+i { color: var(--muted); font-style: normal }
+.inspection { scroll-margin-top: 20px; margin-top: 72px }
+.inspection h2 { font-size: 2.2rem; letter-spacing: -.055em; line-height: 1.2 }
+.inspection p { color: var(--secondary); margin-top: 8px }
+fieldset {
+  --step: 1;
+  position: relative; display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+  padding: 4px; background: var(--raised); border: 0; border-radius: 13px; margin: 24px 0 16px;
+  min-width: 0; box-shadow: inset 0 0 0 1px var(--soft-rule)
+}
+fieldset:has(input[value=inline]:checked) { --step: 0 }
+fieldset:has(input[value=remove]:checked) { --step: 2 }
+fieldset::before {
+  content: ""; position: absolute; inset: 4px auto auto 4px; pointer-events: none;
+  width: calc((100% - 8px)/3); height: calc(100% - 8px);
+  transform: translateX(calc(var(--step)*100%));
+  background: var(--panel); border-radius: 10px;
+  box-shadow: 0 2px 5px var(--shadow), inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent)
+}
+fieldset label {
+  position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: 10px 4px; font-size: .93rem; font-weight: 600; text-align: center; overflow-wrap: anywhere;
+  border-radius: 10px; color: var(--secondary)
+}
+fieldset label span { margin-right: .7rem; font-family: var(--mono); color: var(--muted) }
+fieldset label:hover:not(:has(:checked)) { color: var(--ink) }
+fieldset label:has(:checked), fieldset label:has(:checked) span { color: var(--accent) }
+fieldset label:has(:focus-visible) { outline-offset: -2px }
+#summary { display:none }
+.workbench { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.55fr) minmax(315px, 1fr) }
+.editor, .checks { min-width: 0; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden }
+.bar { gap: 10px; padding: 15px 22px; font: .84rem var(--mono); border-bottom: 1px solid var(--rule) }
+.bar svg { width: 20px; stroke: currentColor; stroke-width: 1.5; fill: none }
+#added { margin-left: auto }
+#patch {
+  --row-pad: 5px;
+  padding: 18px 0; overflow: auto; font-size: clamp(.73rem, 1.1vw, .96rem);
+  /* Reserve the extra diff rows so switching patches doesn't move the checks. */
+  padding-bottom: calc(18px + var(--empty-rows,0)*(1lh + 2*var(--row-pad)))
+}
+#patch:focus-visible { outline-offset: -3px }
+#patch div { display: grid; grid-template-columns: 3ch 3ch 3ch 1fr; white-space: pre; width: max-content; min-width: 100%; padding: var(--row-pad) 16px }
+#patch span { color: var(--muted); font-size: .82em; align-self: center }
+#patch b { font-weight: inherit }
+.plus, .passed, #added { color: var(--positive) }
+.minus, .failed, #removed { color: var(--negative) }
+.plus, .minus { background: color-mix(in srgb,currentColor 7%,transparent) }
+.checks { padding: 21px; display: flex; flex-direction: column }
+.checks h3 { font-size: 1.15rem; letter-spacing: -.025em }
+#suite { width: fit-content; margin: 14px 0; background: var(--raised); border: 1px solid var(--strong-border); border-radius: 6px; padding: 7px 12px; color: var(--secondary); font-size: .9rem }
+#suite[aria-pressed=true] { color: var(--accent); border-color: currentColor; background: var(--selection) }
+ul { padding: 0; margin-bottom: 16px }
+li { justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--soft-rule); font-size: .88rem }
+.skipped { color: var(--muted) }
+.verdict { margin-top: auto; padding: 15px; border-radius: 9px }
+.verdict p { font-size: .94rem; color: var(--ink) }
+details { margin-top: 24px; color: var(--secondary); border-top: 1px solid var(--rule); scroll-margin-top: 14px }
+summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  list-style: none; padding: 15px 4px; min-height: 54px; border-radius: 6px; color: var(--ink); font-weight: 600
+}
+summary:focus-visible { outline-offset: -2px }
+summary::-webkit-details-marker { display: none }
+summary::after {
+  content: ""; width: 8px; height: 8px; margin: 0 10px 3px; flex: none;
+  border-right: 2px solid; border-bottom: 2px solid; color: var(--accent); transform: rotate(45deg)
+}
+details[open]:not(.closing) summary::after { transform: translateY(3px) rotate(225deg) }
+summary:hover { color: var(--accent) }
+.repro { display: grid; grid-template-rows: 1fr; overflow: hidden }
+.repro > div { overflow: hidden; min-height: 0; min-width: 0; padding-inline: 4px }
+.repro p { margin: 0 0 14px; max-width: 74ch; line-height: 1.55 }
+.repro b { color: var(--ink) }
+.repro code { overflow-wrap: anywhere }
+.repro pre {
+  white-space: pre-wrap; margin: 8px 0 20px; padding: 14px 16px;
+  border: 1px solid var(--rule); border-radius: 9px; font-size: .9rem; color: var(--ink); background: var(--panel)
+}
+footer { font-size: .92rem; color: var(--muted); flex-wrap: wrap; border-top: 1px solid var(--rule); padding: 23px 0 44px }
+footer a:first-child { margin-left: auto }
+@media (prefers-reduced-motion: no-preference) {
+  .motion fieldset::before { transition: transform 230ms cubic-bezier(.22,.86,.25,1) }
+  .motion fieldset label, .motion fieldset label span { transition: color 125ms ease-out }
+  .motion summary::after { transition: transform 205ms cubic-bezier(.22,.82,.29,1) }
+  .slider::before { transition: transform .16s }
+  article, mark { transition: color .2s, border-color .2s, background-color .2s }
+  .result { animation: reveal .25s .18s backwards }
+  @keyframes reveal { from { opacity: .5; transform: translateY(-4px) } }
+  .flow a:hover code, .flow a:focus-visible code { color: var(--accent); transition: color .18s }
+}
+@media (max-height: 800px) and (min-width: 850px) {
+  nav { min-height: 56px }
+  .intro { padding-top: 28px }
+  h1 { font-size: min(4.5vw, 56px) }
+  .intro p, .circuit { margin-top: 14px }
+  .traces { height: 48px }
+  article { padding-block: 16px }
+  article code { margin-block: 16px }
+  .note { margin-block: 18px 22px }
+}
+@media (max-width: 875px) {
+  .trace { flex-wrap: wrap; row-gap: 0 }
+  .flow { flex-basis: 100%; justify-content: center; order: 1 }
+  .workbench { grid-template-columns: minmax(0, 1fr) }
+  #summary { display: flex; align-items:baseline; flex-wrap:wrap; gap:6px; font-size:.9rem; margin:0 2px 12px }
+  #summary span { color:var(--secondary); font:500 .83rem/1.5 var(--mono); overflow-wrap:anywhere }
+  #summary strong { color:var(--tone); margin-left:auto }
+  #patch { font-size: clamp(.8rem, 1.8vw, .94rem) }
+  article { padding: 18px }
+}
+@media (min-width: 681px) {
+  @container (width >= 38rem) {
+    /* Let the link reserve its own column as the reader enlarges the text. */
+    article:has(h2) { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; column-gap: .78rem }
+    article h2 { flex-wrap: wrap; gap: .15rem .75rem }
+    article a { grid-area: 1 / 2; padding: .33rem 0 }
+    article code, .result { grid-column: 1 / -1 }
+    .result { flex-wrap: wrap }
+  }
+}
+@media (max-width: 680px) {
+  nav { gap: 11px; min-height: 56px }
+  .brand { font-size: .94rem }
+  #version, .github { display: none }
+  .product { padding-left:8px; font-size:.75rem }
+  fieldset label {
+    display: grid; grid-template-rows: auto 1fr; align-items: start; justify-items: center;
+    line-height: 1.25; padding-block: 9px; gap: 5px
+  }
+  fieldset label span { margin-right:0 }
+  .install { padding: 8px 11px }
+  h1 { font-size: clamp(1.5rem, 7.9vw, 2.7rem); line-height: 1.07 }
+  .intro { padding-top: 30px }
+  .intro p { font-size: .94rem; margin-top: 13px }
+  .circuit { margin-top: 24px }
+  .switch { padding: 10px 15px; font-size: .95rem }
+  .traces { height: 43px; stroke-width: 3 }
+  .branches { gap: 3.2% }
+  article { padding: 16px 9px 0; border-radius: 10px; text-align: center }
+  article h2 { flex-direction: column; gap: 0; font-size: 1rem }
+  article small { margin: 0; font-size: .7rem }
+  article code { font-size: clamp(.68rem, 3.27vw, 1.13rem); margin: 16px 0 }
+  .result { flex-direction: column; gap: 11px; padding-top: 11px }
+  .result strong { font-size: 1.05rem }
+  .result b { padding: 4px 9px; font-size: .79rem }
+  article a { font-size: .78rem }
+  .note { font-size: .88rem; margin: 17px 0 23px }
+  .trace { font-size: .83rem; column-gap: 11px }
+  .flow { font-size: clamp(.68rem,3.14vw,.83rem); gap: 1.25vw }
+  .flow code { padding: 4px }
+  .inspection { margin-top: 36px }
+  .inspection h2 { font-size: 1.7rem }
+  .inspection > p { font-size:.9rem }
+  fieldset label { font-size: .78rem }
+  #patch { --row-pad: 4px }
+  #patch div { width: 100%; padding-inline: 7px; grid-template-columns: 2.35ch 2.35ch 2ch minmax(0,1fr) }
+  #patch code { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0 }
+  footer { font-size: .82rem; gap: 12px }
+  footer a:first-child { margin: 0 }
+}
+@media (forced-colors: active) {
+  fieldset::before { box-shadow:none; outline:2px solid Highlight; outline-offset:-2px }
+  fieldset label:has(:checked) { text-decoration: underline }
+  .switch, .slider, form, #suite[aria-pressed=true], label:has(:checked) { outline: 1px solid Highlight }
+  .slider::before { background: ButtonText }
+}
+@media (max-height: 660px) and (min-width: 850px) {
+  .note { margin-bottom: 48px }
+}
+
+/* Match the available space to text size, including enlarged browser fonts. */
+main { container-type:inline-size }
+@container (width < 38rem) {
+  .trace, .result, .bar, li { flex-wrap:wrap }
+  .flow { justify-content:center }
+  article small { margin:0 }
+  article h2 { flex-wrap:wrap; justify-content:space-between }
+  article code { white-space:normal; font-size:clamp(.68rem,3.6cqi,1.13rem) }
+  .workbench { grid-template-columns:minmax(0,1fr) }
+}
+@container (width >= 33rem) {
+  #summary span { margin-left:10px; padding-left:15px; border-left:1px solid var(--rule) }
+}
+@container (width < 33rem) {
+  #summary span { order:1; flex-basis:100% }
+}
+@container (width < 18rem) {
+  .branches { grid-template-columns:minmax(0,1fr); gap:18px; margin-top:20px }
+  .traces, article::before { display:none }
+  article code { font-size:.88rem }
+  article { padding-inline:12px }
+  .inspection h2, h1 { font-size:1.4rem; overflow-wrap:anywhere }
+  fieldset { grid-template-columns:1fr; grid-auto-rows:1fr }
+  fieldset::before { width:calc(100% - 8px); height:calc((100% - 8px)/3); transform:translateY(calc(var(--step)*100%)) }
+  fieldset label { display:flex; gap:8px; align-items:center }
+  #patch div { grid-template-columns:2ch 2ch 2ch minmax(0,1fr) }
+  .flow { flex-direction:column }
+  .flow i { transform:rotate(90deg) }
+  .checks { padding:12px }
+  .switch { padding-inline:10px }
+}
+@media (max-width:365px) {
+  nav { gap:6px }
+  .brand { font-size:.84rem }
+  .install { padding-inline:7px }
+}

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Try three smaller checkout patches against two test suites. Explore six recorded Diff Diet decisions and replay them locally.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Better Codebase">
+<meta property="og:title" content="Both passed two checks. Which patch would you ship?">
+<meta property="og:description" content="Compare two reductions and see what changes when you check a negative quantity.">
+<meta property="og:url" content="https://nicolasyusim.github.io/better-codebase/">
+<meta property="og:image" content="https://nicolasyusim.github.io/better-codebase/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Two patches pass the original checks. With −1, one raises ValueError and the other returns −2.">
+<meta name="twitter:card" content="summary_large_image">
+<title>Diff Diet · Better Codebase</title>
+<style>@@FONTS@@
+@@IDENTITY@@
+{{demo.css}}</style>
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    @@BRAND@@
+    <span class="product">Diff Diet <span id="version"></span></span>
+    @@THEME@@
+    <a class="github" href="https://github.com/NicolasYusim/better-codebase">GitHub ↗</a>
+    <a class="install" href="https://github.com/NicolasYusim/better-codebase#install">Install</a>
+  </nav>
+</header>
+<main>
+  <section class="experiment" aria-labelledby="question">
+    <div class="intro">
+      <h1 id="question">Both passed two checks.<br><span>What did the third catch?</span></h1>
+      <p>Both patches cut pricing.py from 8 lines to 4. We tested 3 items and 0 items.</p>
+    </div>
+    <div class="circuit">
+      <label class="switch">
+        <input id="extended" type="checkbox" role="switch" checked>
+        <span class="slider"></span>
+        Test <code>charge(<b>−1</b>)</code>
+      </label>
+      <svg class="traces" viewBox="0 0 1000 80" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <path id="wire" d="M500 2V14Q500 23 490 23H314Q308 23 302 29L270 61Q264 67 258 67H242V80"/>
+        </defs>
+        <g class="wire left"><use href="#wire"/><use href="#wire" class="signal"/></g>
+        <g class="wire right" transform="translate(1000 0) scale(-1 1)"><use href="#wire"/><use href="#wire" class="signal"/></g>
+      </svg>
+      <div class="branches" aria-live="polite" aria-atomic="true">
+        <article id="inline"></article>
+        <article id="zero"></article>
+      </div>
+    </div>
+    <p class="note" id="observation"></p>
+    <div class="trace">
+      <span>Original call path</span>
+      <div class="flow">
+        <a href="report.html#node=checkout_charge"><code>charge()</code></a><i>→</i>
+        <a href="report.html#node=pricing_total"><code>total()</code></a><i>→</i>
+        <a href="report.html#node=pricing_validated_total"><code>_validated_total()</code></a>
+      </div>
+      <a href="report.html">Explore the graph ↗</a>
+    </div>
+    <p class="trace-note">The graph follows the original code. <a href="report.html#view=variants">Variants ↗</a> shows a separate two-step run with all three checks.</p>
+  </section>
+  <section class="inspection" id="inspect" aria-labelledby="inspectTitle">
+    <h2 id="inspectTitle">Inspect the patches</h2>
+    <p>Compare all three reductions against the same independent checks. Checkout must reject zero and negative quantities.</p>
+    <fieldset>
+      <legend class="sr">Choose a proposed patch</legend>
+      <label><input type="radio" name="variant" value="inline"><span>A</span> Inline the helper</label>
+      <label><input type="radio" name="variant" value="zero" checked><span>B</span> Check only zero</label>
+      <label><input type="radio" name="variant" value="remove"><span>C</span> Remove the guard</label>
+    </fieldset>
+    <div id="summary"></div>
+  <div class="workbench">
+    <section class="editor" aria-label="Proposed code changes">
+      <div class="bar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 6 3 10l4 4m6-8 4 4-4 4M11.5 3l-3 14"/></svg>pricing.py <span id="added"></span><span id="removed"></span></div>
+      <div id="patch" role="region" aria-label="Unified diff for pricing.py" tabindex="0"></div>
+    </section>
+    <section class="checks" aria-label="Acceptance tests">
+      <h3>Independent checks</h3>
+      <button id="suite" type="button" aria-pressed="true">Test negative quantities</button>
+      <ul id="checks"></ul>
+      <div class="verdict" role="status" aria-atomic="true">
+        <h3 id="decision"></h3>
+        <p id="why"></p>
+      </div>
+    </section>
+  </div>
+  </section>
+  <details id="reproduce">
+    <summary>How to reproduce these results</summary>
+    <div class="repro">
+      <div>
+        <p>The browser displays six recorded runs. Each run checked the original checkout code and a candidate in separate trees.</p>
+        <p><b>Basic checks</b> · <code>charge(3)</code> returns <code>6</code> and <code>charge(0)</code> raises <code>ValueError</code>.<br>
+        <b>Third check</b> · <code>charge(−1)</code> must also raise <code>ValueError</code>. Both errors must say “quantity must be positive”. An accepted patch passed the selected checks. Other behavior can still differ.</p>
+        <p>The graph shows the original call path and a separate two-step reduction with the extended suite. To repeat these six runs, unzip the replay kit and run this command at its root with Git and Python 3.10 or later.</p>
+        <pre><code>python3 examples/diff-diet/matrix.py results.json</code></pre>
+      </div>
+    </div>
+  </details>
+  <footer>Six recorded runs <a href="results.json" download>Results (JSON) ↓</a><a href="replay.zip" download>Replay kit (ZIP) ↓</a></footer>
+  <noscript>Enable JavaScript to compare the patches, or download the recorded results.</noscript>
+</main>
+<script type="application/json" id="results">{{results}}</script>
+<script>@@THEME_JS@@
+{{demo.js}}</script>
+</body>
+</html>

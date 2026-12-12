@@ -131,3 +131,7 @@ Six blocks use the same 600-second review, 600-second refactor and 300-second ne
 ## Shared-review blind refactoring comparison
 
 Ordinary Sol, the previous Better Codebase and the guide with a final diff check each produced six refactors per kata. The same review was supplied within each kata and the graph was off throughout. All 36 patches passed. Twelve anonymously presented blocks produced 11 valid primary rankings. The new guide beat the old guide 4–1 on Supermarket Receipt and lost 2–4 on DiagramPrinter. A separately sealed supplemental judgment favored the new guide in the remaining receipt block. [Design and local replay](experiments/refactor-diff-check/README.md) · [Results, rankings and patches](results/refactor-diff-check/README.md)
+
+## 0.2.2 checkout and maintenance studies
+
+Replay [six Diff Diet decisions](../README.md#replay-the-demo), reproduce the [review cost breakdown](results/0.2.2-review-cost.md), or prepare the [six-item pricing task](experiments/six-for-amount/README.md). Only the explicit live study command starts new model sessions.

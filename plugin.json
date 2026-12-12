@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "better-codebase",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Review code with snapshot-bound evidence, trace diff impact, and verify smaller patches locally.",
   "author": { "name": "Better Codebase contributors" },
   "license": "MIT"

@@ -2,7 +2,7 @@
 
 quick · review · .
 
-Snapshot 4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12 (worktree). Base 4c1bd367d6c1fd4befd7d51dc110b9b55ce376e1.
+Snapshot a830c93958904709eb2bc7b4a3f6a827873d57b1c1bea19d83f0d0f875bf9460 (worktree). Base 4c1bd367d6c1fd4befd7d51dc110b9b55ce376e1.
 
 ## Coverage
 
@@ -18,7 +18,7 @@ Snapshot 4dd6566089f111a77c95af62d6a3abd80afffe674b6275632acd6c2432c48f12 (workt
 
 1 changed paths · 7 potentially affected nodes.
 
-- Traversal coverage is unknown. Inspect changed paths and their consumers directly.
+- All reachable nodes in the extracted graph were visited. Check dynamic and external consumers separately.
 
 ## Findings
 
@@ -35,7 +35,7 @@ Reading the quantity validation and calculation requires following a second entr
 
 Smallest change — Move the existing guard and calculation into total and drop \_validated\_total.
 
-Verification — Call charge(3) and assert 6. Call charge(0) and assert ValueError with the specified message.
+Verification — Assert charge(3) returns 6 and both charge(0) and charge(-1) raise ValueError with the specified message.
 
 Challenge — The guard enforces the checkout requirement. Inlining its one call preserves the public total signature.
 
@@ -44,10 +44,11 @@ Challenge — The guard enforces the checkout requirement. Inlining its one call
 
 - passed · python3 -I -B ../check.py public · Exit 0
 - passed · python3 -I -B ../check.py invalid · Exit 0
+- passed · python3 -I -B ../check.py negative · Exit 0
 
 ## Rejected
 
-- Remove the nonpositive quantity guard. — Candidate 2 accepted an invalid quantity and failed its independent acceptance check.
+- Remove the nonpositive quantity guard. — Candidate 2 returned 0 and -2 for zero and negative quantities. Both independent checks failed.
 
 ## Limitations
 

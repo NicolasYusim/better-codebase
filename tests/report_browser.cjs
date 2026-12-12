@@ -10,7 +10,8 @@ const axe = require("axe-core");
 const { checkAppearance, checkLimitations, checkReportTabs, checkEvidenceList } = require("./report_appearance.cjs");
 const { checkReportExport, saveArchive } = require("./report_export.cjs");
 const { pickFilter, checkFilterControls, checkLongFilterMenu } = require("./report_dropdown.cjs");
-const { checkMapGeometry } = require("./report_map.cjs");
+const { checkMapGeometry, checkGraphDisplay } = require("./report_map.cjs");
+const { checkVariantHistory } = require("./report_variants.cjs");
 
 const root = path.resolve(__dirname, "..");
 const samplePath = path.resolve(process.argv[2] || path.join(root, "examples/review/report.json"));
@@ -140,7 +141,7 @@ async function checkDrillMotion(page, url, reducedMotion) {
 }
 
 async function checkScrolledNavigation(page, url) {
-  await page.setViewportSize({ width: 1100, height: 718 });
+  await page.setViewportSize({ width: 1100, height: 570 });
   for (const input of ["pointer", "keyboard"]) {
     await page.goto(url);
     await graphNode(page, "checkout").locator(".rg-core").click();
@@ -194,13 +195,13 @@ async function main() {
   }
   await page.goto(original);
   assert.equal(await page.locator(".brand").innerText(), "Better Codebase");
-  assert.equal(await page.locator(".brand svg, .brand img, .brand-mark").count(), 0);
+  assert.equal(await page.locator('.brand svg[aria-hidden="true"]').count(), 1);
   assert.ok((await page.locator("#snapshot").innerText()).includes(sample.snapshot.id.slice(0, 16)));
   assert.ok((await page.locator("#freshness").innerText()).includes(sample.graph.status));
   await page.keyboard.press("Tab");
   assert.equal(await page.locator(":focus").innerText(), "Skip to results");
   await page.keyboard.press("Enter");
-  assert.equal(await page.locator(":focus").getAttribute("id"), "workspace");
+  await page.locator("#workspace:focus").waitFor();
   await checkLimitations(page);
 
   await clickView(page, "Structure");
@@ -254,7 +255,7 @@ async function main() {
   await page.locator("#items button").first().click();
   const controls = page.locator("#controls");
   const destination = controls.getByRole("textbox", { name: "Destination", exact: true });
-  const feedback = controls.getByRole("status");
+  const feedback = controls.locator("#pathFeedback");
   assert.match(await controls.locator("#pathOriginId").innerText(), /pricing_total/);
   await destination.press("Enter");
   assert.equal(await destination.getAttribute("aria-invalid"), "true");
@@ -270,6 +271,20 @@ async function main() {
   assert.equal(await graphMode(page), "path");
   assert.deepEqual(await graph(page).locator(".rg-edge").evaluateAll(paths =>
     paths.map(p => [p.dataset.source, p.dataset.target])), [["pricing_total", "pricing_validated_total"]]);
+  assert.match(await feedback.innerText(), /1 hop/);
+  await destination.fill("charge()");
+  assert.match(await feedback.innerText(), /Previous path to pricing_validated_total/);
+  assert.match(await page.locator("#caption").innerText(), /Previous path/);
+  assert.equal(await graphMode(page), "path");
+  await destination.fill("pricing_validated_total");
+  assert.match(await feedback.innerText(), /1 hop/);
+  assert.equal(await page.locator("#caption").innerText(), "Directed path");
+  await destination.fill("charge()");
+  await destination.press("Enter");
+  assert.match(await feedback.innerText(), /No path found/);
+  await destination.fill("_validated_total()");
+  assert.equal(await feedback.innerText(), "");
+  await destination.press("Enter");
   assert.match(await feedback.innerText(), /1 hop/);
   await pickFilter(page, "Relation", "calls");
   assert.equal(await graphMode(page), "neighborhood");
@@ -288,7 +303,7 @@ async function main() {
   await checkAccessibility(page);
 
   await clickView(page, "Diff impact");
-  assert.match(await page.locator("#caption").innerText(), /changed paths.*potentially affected/);
+  assert.match(await page.locator("#caption").innerText(), /1 changed path · 7 potentially affected nodes/);
   await pickFilter(page, "Module", "tests");
   assert.match(await page.locator("#items").innerText(), /tests\/test_pricing.py/);
   await checkAccessibility(page);
@@ -307,15 +322,76 @@ async function main() {
   await clickView(page, "Variants");
   assert.match(await page.locator("#canvas").innerText(), /Structural changes/);
   assert.match(await page.locator("#canvas li").allTextContents().then(items => items.join("\n")), /_validated_total/);
-  for (const [label, key] of [["Original patch", "original_patch"], ["Reduced patch", "reduced_patch"]]) {
-    await page.getByRole("button", { name: label, exact: true }).click();
+  const patch = page.locator(".patch-switch button[aria-pressed=true]");
+  const attempt = page.locator("#items .item[aria-pressed=true]");
+  const preview = page.locator(".patch-lines");
+  const raw = page.locator("#canvas details").first();
+  assert.match(await page.locator(".patch-bar").innerText(), /Kept from attempt 1/);
+  assert.match(await preview.locator(".patch-add").first().innerText(), /quantity < 1/);
+  assert.ok(!(await page.locator("#canvas").innerText()).includes(sample.diet.selected_snapshot));
+  const retained = await preview.innerText();
+  await attempt.press("ArrowRight");
+  assert.equal(await attempt.evaluate(b => b === document.activeElement), true);
+  assert.match(await attempt.innerText(), /candidate-2/);
+  assert.match(await page.locator(".attempt-title").innerText(), /Remove the guard/);
+  assert.equal(await page.locator("[data-decision]").getAttribute("data-decision"), "rejected");
+  assert.match(await page.locator("#detail").innerText(), /2 of 3 checks failed/);
+  assert.match(await page.locator("#detail").innerText(), /patch from attempt 1 stayed in place/);
+  assert.equal(await preview.innerText(), retained);
+  await patch.press("ArrowLeft");
+  assert.equal(await patch.evaluate(b => b === document.activeElement), true);
+  assert.equal(await patch.innerText(), "Original patch");
+  assert.match(await attempt.innerText(), /candidate-2/);
+  await raw.locator("summary").press("Enter");
+  assert.equal(await raw.locator("pre").innerText(), sample.diet.original_patch);
+  await page.locator("#items .item").first().press("Enter");
+  assert.equal(await attempt.evaluate(b => b === document.activeElement), true);
+  assert.ok(await raw.locator("pre").isVisible());
+  assert.equal(await patch.innerText(), "Original patch");
+  for (const [label, key] of [["Original patch", "original_patch"], ["Final patch", "reduced_patch"]]) {
+    await page.getByRole("button", { name: label, exact: true }).press("Enter");
+    assert.equal(await patch.evaluate(b => b === document.activeElement), true);
     assert.equal(await page.locator("#canvas pre").textContent(), sample.diet[key]);
   }
+  await page.locator("#historyFilters").press("Enter");
   for (const record of sample.diet.decisions) {
     await pickFilter(page, "Decision", record.status);
+    await page.locator("#detail details summary").first().click();
     assert.ok((await page.locator("#detail").innerText()).includes(record.reason));
+    assert.equal(await page.locator("[data-decision]").getAttribute("data-decision"), record.status);
   }
   await checkAccessibility(page);
+
+  await search.fill("nothing-matches-this");
+  assert.match(await page.locator("#detail").innerText(), /No attempts match/);
+  assert.equal(await preview.innerText(), retained);
+  const unchanged = structuredClone(sample);
+  unchanged.diet.selected_snapshot = unchanged.diet.original_snapshot;
+  unchanged.diet.reduced_patch = unchanged.diet.original_patch;
+  unchanged.diet.decisions[0].status = "unverified";
+  unchanged.diet.decisions[0].snapshot = unchanged.diet.selected_snapshot;
+  unchanged.diet.decisions[0].checks = [];
+  await page.goto(render("unchanged", unchanged));
+  await clickView(page, "Variants");
+  assert.match(await page.locator(".patch-bar").innerText(), /Original retained/);
+  assert.doesNotMatch(await page.locator(".patch-bar").innerText(), /Kept from/);
+  assert.equal(await page.locator("[data-decision]").getAttribute("data-decision"), "unverified");
+  assert.match(await page.locator("#detail").innerText(), /No checks recorded/);
+
+  const mixed = structuredClone(sample);
+  mixed.diet.structure.reduced_files = ["logo.png", "app.py"];
+  mixed.diet.reduced_patch = [
+    "diff --git a/logo.png b/logo.png", "GIT binary patch", "literal 2", "binary payload",
+    "diff --git a/app.py b/app.py", "index abc..def 100644", "--- a/app.py", "+++ b/app.py",
+    "@@ -1 +1 @@", "-old", "+new", ""
+  ].join("\n");
+  await page.goto(render("mixed-diff", mixed));
+  await clickView(page, "Variants");
+  assert.equal(await preview.locator(".patch-remove").innerText(), "-old");
+  assert.equal(await preview.locator(".patch-add").innerText(), "+new");
+  assert.doesNotMatch(await preview.innerText(), /binary payload|abc\.\.def/);
+  assert.equal(await raw.locator("pre").textContent(), mixed.diet.reduced_patch);
+  await checkVariantHistory(page, original, render, sample);
 
   // Inert marker: verify the parser treats repository strings as text in each surface.
   const hostile = structuredClone(sample);
@@ -338,6 +414,7 @@ async function main() {
   assert.ok((await page.locator("#detail").innerText()).includes("Base " + hostile.snapshot.base.slice(0, 12) + " · " + canary + ":"));
   await clickView(page, "Variants");
   assert.equal(await page.locator("#canvas pre").textContent(), canary);
+  assert.equal(await preview.textContent(), canary);
   assert.equal(await page.locator("bc-inert-marker").count(), 0);
   assert.equal(await page.locator("script").count(), 2);
 
@@ -356,7 +433,7 @@ async function main() {
     assert.ok(await page.locator("#items button").first().isVisible());
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + " overflows mobile");
     if (name === "Structure") {
-      const scale = await page.locator("#canvas svg").evaluate(svg => svg.getScreenCTM().a);
+      const scale = await page.locator("#canvas svg.rg-svg").evaluate(svg => svg.getScreenCTM().a);
       assert.ok(scale >= 0.95, "SVG text shrinks below its designed font sizes on mobile");
     }
     await takeScreenshot(page, "mobile-" + name);
@@ -384,6 +461,7 @@ async function main() {
   await checkDrillMotion(page, original, "reduce");
   await checkReportTabs(page, original, "no-preference");
   await checkReportTabs(page, original, "reduce");
+  await checkGraphDisplay(page, original, checkAccessibility);
   await checkAppearance(page, original, checkAccessibility, takeScreenshot);
   await checkFilterControls(page, original, checkAccessibility, takeScreenshot);
 

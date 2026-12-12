@@ -2,6 +2,19 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.2.2] - 2026-12-12
+
+- Compare three checkout reductions against two suites in the [Diff Diet demo](https://nicolasyusim.github.io/better-codebase/). Download the recorded decisions and a kit to replay all six locally. Refresh the portable report and show the diff and graph in one snapshot.
+- See two checkout patches side by side and toggle the missing boundary check. Open a function directly in the offline report, switch themes, present a dependency path and export its drawing as PNG or SVG. Image previews hide node names by default.
+- Return from the graph with the same patch, checks, decision and theme. See how many neighbors are visible in the report and its exported diagram. Presentation mode identifies the pinned node for keyboard and screen reader users.
+- Switch patches with the arrow keys after opening a diff. The checks stay in place and the replay instructions expand smoothly, respecting reduced motion. Long graph labels wrap to a second line and the minimap moves below narrow diagrams.
+- Compare the original and final patches independently of the decision history. Inspect highlighted changes or expand the raw diff and snapshot. Expanding a graph focuses a new neighbor, and editing a destination marks the previous path until the next search.
+- Search attempts by any changed file or module. Filtering keeps the matching attempt and the open diff in place. On narrow screens, switch attempts without losing sight of the verdict and reopen panel links in the same view and theme. Check results now line up beside their names.
+- Reopen the selected attempt or graph node in the same report. Browser Back exits presentation mode when returning to another panel. The demo keeps links clear of enlarged text and makes code and call paths easier to read and tap on phones.
+- Ask Better Testing to challenge the actual acceptance checks before capture. Record a newly discovered gap in a proposal’s optional `limitations` list. A candidate with passing checks and an unresolved gap stays `unverified`. A failed check still rejects it. [Protocol](skills/better-codebase/references/diff-diet.md)
+- Include routing, path counts and traversal bounds in the stdout summary for saved reviews. Reuse evidence on unchanged snapshots and report the [cost of local graph preparation separately from agent usage](evals/results/0.2.2-review-cost.md).
+- Replay a [six-item discount change](evals/results/0.2.2-six-for-amount/README.md) on the original kata and all 18 receipt refactors from the shared-review comparison. All 24 first attempts passed, including six on the original code.
+
 ## [0.2.1] - 2026-12-11
 
 - Check a finished refactor against the maintenance problem that prompted it. Trace one plausible change through both versions and look for places a maintainer would still have to edit together. [Implementation guide](skills/better-codebase/references/safe-implementation.md#completion-report)

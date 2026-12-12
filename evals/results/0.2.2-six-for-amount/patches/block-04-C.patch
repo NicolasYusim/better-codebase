@@ -1,0 +1,105 @@
+diff --git a/model_objects.py b/model_objects.py
+index 2d8d0adf8d905c40e68be3cc379f6fc36f08ee80..407bf64af944cd72cda8bb53bbf423bcea917a52 100644
+--- a/model_objects.py
++++ b/model_objects.py
+@@ -23,6 +23,7 @@ class SpecialOfferType(Enum):
+     TEN_PERCENT_DISCOUNT = 2
+     TWO_FOR_AMOUNT = 3
+     FIVE_FOR_AMOUNT = 4
++    SIX_FOR_AMOUNT = 5
+ 
+ class Offer:
+     def __init__(self, offer_type, product, argument):
+diff --git a/shopping_cart.py b/shopping_cart.py
+index d39bfb3234bb5d26135cf8dfc4e27469ba8e3908..3b3e3db43709897ba3b8e07887cac97e75753964 100644
+--- a/shopping_cart.py
++++ b/shopping_cart.py
+@@ -1,6 +1,6 @@
+ import math
+ 
+-from model_objects import ProductQuantity, SpecialOfferType, Discount
++from model_objects import ProductQuantity, ProductUnit, SpecialOfferType, Discount
+ 
+ 
+ def _discount_for(product, quantity, offer, unit_price):
+@@ -25,6 +25,13 @@ def _discount_for(product, quantity, offer, unit_price):
+             return Discount(product, "5 for " + str(offer.argument), -discount_amount)
+         return None
+ 
++    if offer_type == SpecialOfferType.SIX_FOR_AMOUNT:
++        groups = whole_quantity // 6
++        if product.unit == ProductUnit.EACH and groups > 0:
++            discount_amount = groups * (offer.argument - 6 * unit_price)
++            return Discount(product, f"6 for {offer.argument}", discount_amount)
++        return None
++
+     if offer_type == SpecialOfferType.TWO_FOR_AMOUNT:
+         discount = None
+         if whole_quantity >= 2:
+diff --git a/tests/test_six_for_amount.py b/tests/test_six_for_amount.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..30d9be0e31210a63b55657c07e3217b10bd88439
+--- /dev/null
++++ b/tests/test_six_for_amount.py
+@@ -0,0 +1,61 @@
++import unittest
++
++from model_objects import Product, ProductUnit, SpecialOfferType
++from receipt_printer import ReceiptPrinter
++from shopping_cart import ShoppingCart
++from teller import Teller
++from tests.fake_catalog import FakeCatalog
++
++
++class SixForAmountTest(unittest.TestCase):
++    def setUp(self):
++        self.catalog = FakeCatalog()
++        self.teller = Teller(self.catalog)
++        self.rice = Product("rice", ProductUnit.EACH)
++        self.catalog.add_product(self.rice, 2.0)
++        self.teller.add_special_offer(SpecialOfferType.SIX_FOR_AMOUNT, self.rice, 7.5)
++
++    def test_group_threshold_and_leftovers(self):
++        for quantity, total, discount_count in [(5, 10.0, 0), (6, 7.5, 1), (7, 9.5, 1)]:
++            with self.subTest(quantity=quantity):
++                cart = ShoppingCart()
++                cart.add_item_quantity(self.rice, quantity)
++
++                receipt = self.teller.checks_out_articles_from(cart)
++
++                self.assertEqual(receipt.total_price(), total)
++                self.assertEqual(len(receipt.discounts), discount_count)
++
++    def test_repeated_scans_form_multiple_groups_alongside_five_item_offer(self):
++        beans = Product("beans", ProductUnit.EACH)
++        self.catalog.add_product(beans, 2.0)
++        self.teller.add_special_offer(SpecialOfferType.FIVE_FOR_AMOUNT, beans, 6.0)
++        cart = ShoppingCart()
++        cart.add_item_quantity(self.rice, 4)
++        cart.add_item_quantity(beans, 5)
++        cart.add_item_quantity(self.rice, 4)
++        cart.add_item_quantity(self.rice, 4)
++        cart.add_item(self.rice)
++
++        receipt = self.teller.checks_out_articles_from(cart)
++
++        self.assertEqual(receipt.total_price(), 23.0)
++        self.assertEqual(
++            [(discount.product, discount.description, discount.discount_amount)
++             for discount in receipt.discounts],
++            [(self.rice, "6 for 7.5", -9.0), (beans, "5 for 6.0", -4.0)],
++        )
++        printed_receipt = ReceiptPrinter().print_receipt(receipt)
++        self.assertEqual(printed_receipt.count("6 for 7.5 (rice)"), 1)
++
++    def test_offer_does_not_apply_to_kilo_products(self):
++        apples = Product("apples", ProductUnit.KILO)
++        self.catalog.add_product(apples, 2.0)
++        self.teller.add_special_offer(SpecialOfferType.SIX_FOR_AMOUNT, apples, 7.5)
++        cart = ShoppingCart()
++        cart.add_item_quantity(apples, 6.5)
++
++        receipt = self.teller.checks_out_articles_from(cart)
++
++        self.assertEqual(receipt.total_price(), 13.0)
++        self.assertEqual(receipt.discounts, [])

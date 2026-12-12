@@ -2,13 +2,23 @@
 
 Use Python 3.10+ and Git. Set `BC` to the absolute path of `runtime/bc.py` beside the installed SKILL.md. Paths below are examples. Pass paths as separate quoted arguments when they contain spaces. Scope and exclusion arguments are repeatable literal paths relative to the repository root.
 
+Keep one snapshot throughout the diff review.
+
 ```sh
-python3 "$BC" review --repo "$PROJECT" --graph off --scope src --out "$RUN"
-python3 "$BC" review --repo "$PROJECT" --base HEAD~1 --diff --out "$RUN"
-python3 "$BC" review --repo "$PROJECT" --commit HEAD --base HEAD~1 --depth full --out "$RUN"
-python3 "$BC" map --repo "$PROJECT" --out "$RUN"
-python3 "$BC" query --report "$RUN/report.json" --operation callers --term chargeOrder
+python3 "$BC" review --repo "$PROJECT" --base HEAD --diff --graph build --out "$RUN"
+python3 "$BC" query --report "$RUN/report.json" --operation impact
 python3 "$BC" recheck --repo "$PROJECT" --report "$RUN/report.json"
+```
+
+Use the small stdout summary for the snapshot ID, owner hints, file counts, graph status and traversal bounds. Read relevant report fields and source spans as needed. Inspect limitations before concluding coverage. Request focused graph queries instead of loading the entire graph into context. For a second pass on unchanged inputs use `--graph auto` to reuse a matching build, or keep `off` when disabled.
+
+Choose a separate directory for each independent example.
+
+```sh
+python3 "$BC" review --repo "$PROJECT" --graph off --scope src --out "$RUN-scoped"
+python3 "$BC" review --repo "$PROJECT" --commit HEAD --base HEAD~1 --depth full --out "$RUN-commit"
+python3 "$BC" map --repo "$PROJECT" --out "$RUN-map"
+python3 "$BC" query --report "$RUN-map/report.json" --operation callers --term chargeOrder
 ```
 
 Choose a dedicated external output directory. Reusing it replaces the named reports and may refresh its cache. Omit `--out` for JSON on stdout and no persistent cache. The script reads Git and source files. Graph extraction and commit materialization use temporary directories. An offline report captures a point in time and cannot detect subsequent edits from a browser. Source snippets, paths and check output may be sensitive; keep the run with its intended audience.

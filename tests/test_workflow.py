@@ -49,6 +49,23 @@ class ReviewWorkflow(unittest.TestCase):
     def review(self, *args, **kw):
         return self.cli("review","--repo",self.repo,"--graph","off",*args,**kw)
 
+    def test_diff_summary_and_query_keep_one_snapshot(self):
+        summary = self.cli("review", "--repo", self.repo, "--base", "HEAD", "--diff", "--graph", "build",
+                           "--out", self.out)
+        saved = json.loads(Path(summary["report"]).read_bytes())
+        self.assertEqual(summary["snapshot"], saved["snapshot"]["id"])
+        self.assertTrue(saved["snapshot"]["diff"])
+        self.assertEqual(summary["routing"], saved["routing"])
+        self.assertEqual(summary["changed"], 1)
+        self.assertEqual(summary["selected"], 1)
+        self.assertEqual(summary["traversal"], "exhausted_index")
+        self.assertNotIn("nodes", summary)
+        result = self.cli("query", "--report", summary["report"], "--operation", "impact")
+        self.assertTrue(result["nodes"])
+        check = self.cli("recheck", "--repo", self.repo, "--report", summary["report"])
+        self.assertEqual(check["freshness"], "same_snapshot")
+        self.assertEqual(check["previous"], summary["snapshot"])
+
     def observations(self, report, **overrides):
         item = dict(key="calculate/positive-amount",owner="testing",strength="SUPPORTED",
                     mechanism="calculate unconditionally raises for a positive amount.",

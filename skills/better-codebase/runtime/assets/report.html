@@ -27,17 +27,20 @@ SOFTWARE.
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@SCRIPT_HASH@@'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@SCRIPT_HASH@@'; style-src 'unsafe-inline'; font-src data:; img-src blob:; base-uri 'none'; form-action 'none'">
 <title>Better Codebase · Review report</title>
-<style>@@CSS@@</style>
+<style id="typefaces">@@FONTS@@</style>
+<style>@@IDENTITY@@
+@@CSS@@</style>
 </head>
 <body>
 <a href="#workspace" class="skip">Skip to results</a>
 <header>
   <div class="masthead">
     <div class="masthead-inner">
-      <span class="brand">Better Codebase</span>
+      @@BRAND@@
       <div id="snapshot"></div>
+      @@THEME@@
       <button id="exportReport" type="button" title="Download report.html and report.json">
         <svg class="export-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M3.5 15v4.5h17V15"/>
@@ -52,6 +55,7 @@ SOFTWARE.
   <div class="run">
     <div class="run-heading">
       <h1 id="title">Review report</h1>
+      <button id="runDetails" aria-expanded="false" aria-controls="freshness runMetrics snapshot">Details</button>
       <p id="freshness"></p>
     </div>
     <dl id="runMetrics" aria-label="Snapshot metrics"></dl>
@@ -59,12 +63,30 @@ SOFTWARE.
 </header>
 <main class="review-window">
   <div class="viewbar">
+    <span id="pinStatus" role="status"></span>
     <nav aria-label="Report views" id="views">
       <div role="tablist" aria-label="Report views" id="viewTabs"></div>
     </nav>
     <nav class="panel-shortcuts" aria-label="Jump to panel">
       <a href="#browse">Filters</a><a href="#detailTitle">Inspector</a>
     </nav>
+    <div class="graph-actions" role="group" aria-label="Graph display">
+      <button id="leftRail" aria-label="Navigator" title="Toggle navigator" aria-controls="navigator" aria-expanded="true">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></svg>
+      </button>
+      <button id="rightRail" aria-label="Inspector" title="Toggle inspector" aria-controls="inspector" aria-expanded="true">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M12 3v14"/></svg>
+      </button>
+      <button id="present" title="Presentation mode" aria-pressed="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5M3 12v5h5m4 0h5v-5"/></svg>
+        <span>Present</span>
+      </button>
+      <button id="fullscreen" aria-label="Full screen" title="Full screen">⛶</button>
+      <button id="imageExport" title="Export image" aria-haspopup="dialog">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="m2 14 5-5 4 4 3-3 4 4"/><circle cx="13" cy="7" r="1"/></svg>
+        <span>Image</span>
+      </button>
+    </div>
     <details class="limits-disclosure">
       <summary id="limitsLabel">Run limitations</summary>
       <ul id="limits"></ul>
@@ -83,29 +105,31 @@ SOFTWARE.
     <div id="canvas"></div>
     <div id="graphLegend" aria-label="Graph color key" role="group"></div>
     <div id="controls">
+      <p id="neighborStatus" role="status"></p>
       <div id="graphTools"></div>
       <p id="pathFeedback" role="status" aria-atomic="true"></p>
     </div>
   </section>
-  <aside class="sidebar" aria-labelledby="browse">
+  <aside id="navigator" class="sidebar" aria-labelledby="browse">
     <div class="panel-heading sidebar-heading">
       <svg viewBox="0 0 20 20" aria-hidden="true" class="panel-icon"><path d="M2.5 6.5h15v9.7h-15zM2.5 6.5V4.2h5.3l2.1 2.3"/></svg>
       <h2 id="browse" tabindex="-1">Navigator</h2>
+      <button id="historyFilters" aria-controls="historySearch historyFields" aria-expanded="false">Filters</button>
       <a class="back-to-view" href="#viewTitle">Back to view</a>
     </div>
-    <div class="search-block">
+    <div class="search-block" id="historySearch">
       <label for="search" class="sr-only">Search this view</label>
       <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="4.9"/><path d="m12.2 12.2 4 4"/></svg>
-      <input id="search" type="search" placeholder="Search this view" autocomplete="off">
+      <input id="search" type="search" placeholder="Search" autocomplete="off">
     </div>
-    <div class="filter-fields">
+    <div class="filter-fields" id="historyFields">
       <div><label for="group">Module</label><select id="group"></select></div>
       <div><label for="filter" id="filterLabel">Relation</label><select id="filter"></select></div>
     </div>
     <p id="count" role="status"></p>
     <div id="items"></div>
   </aside>
-  <aside class="detail" aria-labelledby="detailTitle">
+  <aside id="inspector" class="detail" aria-labelledby="detailTitle">
     <div class="panel-heading detail-heading">
       <svg viewBox="0 0 20 20" aria-hidden="true" class="panel-icon"><path d="M3 3.5h14v13H3zM10.8 3.5v13M5.4 7.4h2.8m-2.8 3.1h2.8"/></svg>
       <h2 id="detailTitle" tabindex="-1">Inspection</h2>
@@ -115,6 +139,20 @@ SOFTWARE.
   </aside>
 </div>
 </main>
+<dialog id="imageDialog" aria-labelledby="imageTitle">
+  <h2 id="imageTitle">Export graph image</h2>
+  <p>The full drawn graph is included. Even with hidden names, its structure may be sensitive. Review the preview before sharing.</p>
+  <label><input type="checkbox" id="includeLabels"> Include visible file and symbol labels</label>
+  <label for="imageCaption">Optional caption · always visible in the image</label>
+  <input type="text" id="imageCaption" maxlength="50" autocomplete="off" spellcheck="false">
+  <div id="preview"></div>
+  <p role="status" id="imageStatus"></p>
+  <div class="download-actions">
+    <button id="closeImage">Cancel</button>
+    <button id="saveSVG">Save SVG</button>
+    <button id="savePNG">Save PNG</button>
+  </div>
+</dialog>
 <noscript>Enable JavaScript for interactive inspection or open report.md.</noscript>
 <script type="application/json" id="data">@@DATA@@</script>
 <script>@@JS@@</script>

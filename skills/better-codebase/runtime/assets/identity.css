@@ -1,0 +1,39 @@
+/* Shared by the public demo and every offline report. */
+:root {
+  color-scheme: light dark;
+  --sans: "Space Grotesk", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --page: light-dark(#f3f6f8, #090d10);
+  --panel: light-dark(#fff, #10171c);
+  --raised: light-dark(#eaf0f4, #1b272f);
+  --input: light-dark(#fff, #0c1318);
+  --rule: light-dark(#c5d2d9, #2e404a);
+  --soft-rule: light-dark(#dae3e8, #223039);
+  --strong-border: light-dark(#738892, #607986);
+  --ink: light-dark(#10212a, #f0f5f7);
+  --secondary: light-dark(#334b57, #c8d6dc);
+  --muted: light-dark(#526975, #9aadb8);
+  --accent: light-dark(#006579, #62ddf5);
+  --selection: light-dark(#ddf5fa, #10333f);
+  --on-accent: light-dark(#fff, #07181b);
+  --positive: light-dark(#006746, #55e6ad);
+  --negative: light-dark(#ac3327, #ff8277);
+  --warning: light-dark(#874d07, #f2bd68);
+  --shadow: light-dark(rgb(39 59 70 / 14%), rgb(0 0 0 / 52%));
+  --dots: radial-gradient(color-mix(in srgb, var(--muted) 21%, transparent) .8px, transparent 1px);
+  font: 100%/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  color: var(--ink);
+  background: var(--page);
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+.brand { display: inline-flex; align-items: center; gap: .58em; color: var(--ink); font-size: 1.11rem; font-weight: 700; letter-spacing: -.05em; white-space: nowrap; }
+.brand svg { color: var(--accent); width: 1.68em; height: 1.68em; }
+#theme { margin-left: auto; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--rule); background: var(--panel); color: var(--secondary); border-radius: 8px; padding: 0; cursor: pointer; }
+#theme:hover { color: var(--accent); border-color: currentColor; }
+#theme svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+#theme[aria-pressed="true"] .moon, #theme[aria-pressed="false"] .sun { display: none; }
+@media (prefers-contrast: more) {
+  :root { --rule: var(--muted); --soft-rule: var(--muted); --strong-border: var(--ink); --muted: var(--secondary); }
+}

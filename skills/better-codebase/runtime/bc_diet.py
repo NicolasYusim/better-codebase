@@ -459,11 +459,13 @@ def _proposal(file, contract, delta):
     if (not isinstance(value, dict) or
             not all(_text(value.get(k)) for k in ("purpose", "reduction", "challenger")) or
             not _strings(value.get("requirements")) or not value["requirements"] or
+            not _strings(value.get("limitations", [])) or
             not set(value["requirements"]) <= contract["criteria"].keys() | contract["contracts"].keys()
             or value.get("verdict") not in ("try", "reject")
             or value.get("patch_sha256") != hashlib.sha256(delta).hexdigest()):
         raise ValueError("proposal requires a patch-bound challenge, verdict and known requirement IDs")
-    return {k: value[k] for k in ("purpose", "reduction", "challenger", "requirements", "verdict", "patch_sha256")}
+    return {k: value[k] for k in ("purpose", "reduction", "challenger", "requirements", "verdict",
+                                 "patch_sha256", "limitations") if k in value}
 
 
 def propose(args):
@@ -507,6 +509,8 @@ def propose(args):
             statuses = {check["status"] for check in row["checks"]}
             if "failed" in statuses:
                 row["reason"] = "candidate failed an agreed check"
+            elif proposal.get("limitations"):
+                row.update(status="unverified", reason="Unchecked behavior: " + " / ".join(proposal["limitations"]))
             elif row["unverified"] or statuses - {"passed"} or state["limitations"]:
                 row.update(status="unverified", reason="requirements, checks or declared scenarios remain unverified")
             else:

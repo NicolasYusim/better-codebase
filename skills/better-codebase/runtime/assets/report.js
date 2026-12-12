@@ -1,5 +1,9 @@
 "use strict";
 initReportExport();
+const fragment = new URLSearchParams(location.hash.slice(1));
+if (["dark","light"].includes(fragment.get("theme"))) document.documentElement.dataset.theme=fragment.get("theme");
+const syncTheme = initTheme();
+initGraphDisplay();
 const byId = id => document.getElementById(id);
 const report = JSON.parse(byId("data").textContent);
 const snap = report.snapshot;
@@ -8,6 +12,7 @@ const nodes = new Map(graph.nodes.map(n => [n.id, n]));
 const changed = new Set(snap.changed);
 const impacted = new Set((report.impact.nodes || []).map(n => n.id));
 const titles = ["Structure", "Diff impact", "Evidence", "Variants"];
+const viewNames = ["structure","impact","evidence","variants"];
 let view = 0;
 let selected = "";
 let neighborLimit = 4;
@@ -70,16 +75,19 @@ function section(parent, name, text) {
 }
 function checks(parent, entries) {
   for (const check of entries || []) {
-    const heading = el("h3", (check.id || check.command) + " · ", parent);
+    const heading = el("h3", undefined, parent);
+    heading.className = "check-row";
+    el("span", check.id || check.command, heading);
     const status = el("span", check.status, heading);
     status.className = "check-status";
     status.dataset.status = check.status;
     const result = check.result || (check.covers || []).join(", ");
-    if (result) el("p", result, parent);
+    if (result && (check.result || result !== check.id)) el("p", result, parent);
     if (check.output) el("pre", check.output, parent);
   }
 }
 function moduleOf(path) { return path ? path.split("/")[0] : "(external)"; }
+function entryPaths(row) { return row.paths || [row.path]; }
 
 function remember() {
   trail.push({graphPage, activeModule, selected, groupModules, neighborLimit, pathResult,
@@ -87,13 +95,13 @@ function remember() {
   if (trail.length > 32) trail.shift();
 }
 
-function renderGraphPage() {
+function renderGraphPage(previousNeighbors) {
   // The graph measures its new canvas while the other panels are still empty.
   // Keep the document tall enough for the browser to retain the reader's scroll.
   const workspace = byId("workspace");
   workspace.style.minHeight = workspace.getBoundingClientRect().height + "px";
   try {
-    render();
+    render(previousNeighbors);
   } finally {
     workspace.style.removeProperty("min-height");
   }
@@ -111,6 +119,7 @@ function openGraph(page, module = "", id = "") {
   byId("search").value = "";
   byId("group").value = "";
   renderGraphPage();
+  saveLocation();
 }
 
 function previousGraph() {
@@ -126,6 +135,7 @@ function previousGraph() {
   byId("group").value = last.group;
   byId("filter").value = last.relation;
   renderGraphPage();
+  saveLocation();
   const back = byId("graphNavigation").querySelector("button:not([disabled])");
   (back || byId("viewTitle")).focus({preventScroll:true});
 }
@@ -147,8 +157,8 @@ function entries() {
   if (view === 2) return report.findings.map(f => ({
     id:f.id, label:f.mechanism, path:f.evidence[0].path, kind:f.owner, value:f
   }));
-  if (view === 3) return (report.diet?.decisions || []).map(d => ({
-    id:d.id, label:d.id, kind:d.status, path:(d.changed || [])[0] || "", value:d
+  if (view === 3) return (report.diet?.decisions || []).map((d, i) => ({
+    id:d.id, label:"Attempt " + (i + 1), attempt:i + 1, kind:d.status, paths:d.changed || [], value:d
   }));
   let rows = graph.nodes;
   if (view === 1) rows = rows.filter(n => changed.has(n.path) || impacted.has(n.id));
@@ -205,9 +215,11 @@ function pointTone(node) {
   return "symbol";
 }
 
-function drawScene(canvas, points, links, mode, anchor, onSelect) {
-  const display = points.map(n => ({...n, changed: n.changed || changed.has(n.path), tone: pointTone(n)}));
-  const drawn = drawReportGraph(canvas, {points: display, edges: links, mode, anchor, onSelect});
+function drawScene(canvas, points, links, mode, anchor, onSelect, previousNeighbors) {
+  const display = points.map(n => ({...n,
+    test: /(^|[/.])(tests?|specs?)([./_]|$)|(_test|_spec)\./i.test(n.path || ""),
+    changed: n.changed || changed.has(n.path), tone: pointTone(n)}));
+  const drawn = drawReportGraph(canvas, {points: display, edges: links, mode, anchor, onSelect, previousNeighbors});
   if (drawn.hidden) {
     el("p", drawn.shown + " of " + drawn.total + " nodes drawn. Narrow the map with search or module filters.", canvas).className = "meta";
   }
@@ -220,6 +232,9 @@ function drawScene(canvas, points, links, mode, anchor, onSelect) {
     const item = el("span", labels[tone], legend);
     item.dataset.tone = tone;
   }
+  if (display.some(n=>n.test)) el("span","Test path (inferred)",legend).dataset.tone="test";
+  if (links.some(edge=>edge.resolution==="possible")) el("span", "Dashed calls are possible", legend);
+  if (links.some(edge=>edge.resolution==="unresolved")) el("span", "Dotted calls are unresolved", legend);
   return drawn;
 }
 
@@ -243,7 +258,7 @@ function showOverview(rows, edges, canvas, detail) {
   const label = grouped ? groups.points.length + " modules" : scene.points.length + " nodes";
   if (view === 0) byId("viewTitle").textContent = "Repository map";
   byId("caption").textContent = (view === 1 ? impactCaption() + " · " : "") +
-    label + " · " + scene.links.length + " source relationships" +
+    label + " · " + scene.links.length + " of " + graph.edges.length + " source relationships" +
     (scene.context ? " · " + scene.context + " directly connected nodes outside the selection" : "");
   byId("detailTitle").textContent = "Module connections";
   const pairs = new Map();
@@ -287,7 +302,7 @@ function showModule(rows, edges, canvas, detail) {
     ["Indexed nodes",rows.filter(n => n.kind !== "inventory").length]]);
 }
 
-function graphView(anchor, edges, canvas, detail) {
+function graphView(anchor, edges, canvas, detail, previousNeighbors) {
   if (!nodes.has(anchor.id)) {
     el("p", "File inventory · no extracted node for this path.", canvas);
     facts(detail, [["Path", anchor.path], ["Working bytes", snap.files[anchor.path] || "Absent"]]);
@@ -301,32 +316,42 @@ function graphView(anchor, edges, canvas, detail) {
   const links = pathResult?.edges || edges.filter(e =>
     (e.source === anchor.id || e.target === anchor.id) && visible.has(e.source) && visible.has(e.target));
   const points = [...visible].map(id => nodes.get(id)).filter(Boolean);
-  const drawn = drawScene(canvas, points, links, pathResult?.ids ? "path" : "neighborhood", anchor.id, id => inspectNode(nodes.get(id)));
-  const truncated = left.length > neighborLimit || right.length > neighborLimit;
-  const summary = left.length + " incoming · " + right.length + " outgoing";
+  const drawn = drawScene(canvas, points, links, pathResult?.ids ? "path" : "neighborhood",
+    anchor.id, id => inspectNode(nodes.get(id)), previousNeighbors);
+  const neighboring = new Set([...left, ...right]);
+  neighboring.delete(anchor.id);
+  const truncated = !pathResult?.ids && drawn.shown - 1 < neighboring.size;
+  let summary = pathResult?.ids ? "Directed path" : left.length + " incoming · " + right.length + " outgoing";
+  if (truncated) {
+    summary += " · " + (drawn.shown - 1) + " of " + neighboring.size + " neighbors shown";
+    canvas.querySelector(".rg-svg").dataset.neighbors = neighboring.size;
+  }
   const relation = byId("filter").value;
   byId("viewTitle").textContent = anchor.label;
   byId("caption").textContent = (relation ? relation + " · " : "") + summary;
+  if (drawn.added.length) {
+    const label = drawn.added.length === 1 ? drawn.added[0].label : drawn.added.length + " neighbors";
+    byId("neighborStatus").textContent = "Added " + label + " · " + (drawn.shown - 1) + " of " + neighboring.size + " neighbors";
+  }
   const tools = byId("graphTools");
-  if (truncated && !pathResult?.ids) {
-    const neighboring = new Set([...left, ...right]);
-    neighboring.delete(anchor.id);
+  if (truncated && neighborLimit < 32 && !drawn.hidden) {
     const row = el("div", undefined, tools);
     row.className = "neighbor-tools";
-    el("p", (drawn.shown - 1) + " of " + neighboring.size + " neighbors shown", row);
-    if (neighborLimit < 32) {
-      const expand = button(row, "Show more neighbors", () => {
-        const draft = byId("pathTarget").value;
-        neighborLimit *= 2;
-        render();
-        byId("pathTarget").value = draft;
-        (byId("moreNeighbors") || byId("pathTarget")).focus({preventScroll:true});
-      });
-      expand.id = "moreNeighbors";
-      const plus = el("span", "+");
-      plus.setAttribute("aria-hidden", "true");
-      expand.prepend(plus);
-    }
+    const expand = button(row, "Show more neighbors", () => {
+      const draft = byId("pathTarget").value;
+      neighborLimit *= 2;
+      renderGraphPage(visible);
+      const input = byId("pathTarget");
+      if (input.value !== draft) {
+        input.value = draft;
+        input.dispatchEvent(new Event("input"));
+      }
+      canvas.querySelector(".rg-viewport").scrollIntoView({block:"nearest", inline:"nearest"});
+    });
+    expand.id = "moreNeighbors";
+    const plus = el("span", "+");
+    plus.setAttribute("aria-hidden", "true");
+    expand.prepend(plus);
   }
   const selectedNode = el("div", undefined, detail);
   selectedNode.className = "inspected-node";
@@ -373,13 +398,18 @@ function renderPathForm(tools, anchor, edges) {
   submit.id = "findPath";
 
   const feedback = byId("pathFeedback");
+  const caption = byId("caption").textContent;
   feedback.textContent = pathResult?.message || "";
   input.addEventListener("input", () => {
     if (pathResult?.invalid) {
       pathResult = null;
-      feedback.textContent = "";
       input.removeAttribute("aria-invalid");
     }
+    const edited = pathResult && input.value.trim() !== pathResult.term;
+    const message = edited ? (pathResult.ids ? "Previous path to " + pathResult.term + ". Select Find path to update." : "")
+      : pathResult?.message || "";
+    if (feedback.textContent !== message) feedback.textContent = message;
+    if (pathResult?.ids) byId("caption").textContent = edited ? "Previous path to " + pathResult.term : caption;
   });
   form.addEventListener("submit", event => {
     event.preventDefault();
@@ -441,43 +471,9 @@ function evidenceView(item, canvas, detail) {
   checks(detail,[...report.baseline,...report.checks]);
   if(!report.baseline.length && !report.checks.length) el("p","No checks recorded.",detail);
 }
-function variantsView(item,canvas,detail) {
-  const diet=report.diet;
-  if(!diet) {el("p","No Diff Diet session attached.",canvas);return;}
-  section(canvas,diet.contract.task,diet.contract.intended_behavior);
-  for(const v of ["original","reduced"]) button(canvas,v==="original"?"Original patch":"Reduced patch",()=>{
-    variant=v;render();
-  },v===variant);
-  el("p",variant+" snapshot · "+(variant==="original"?diet.original_snapshot:diet.selected_snapshot),canvas).className="meta";
-  el("p","Changed files · "+(diet.structure[variant+"_files"]||[]).join(", "),canvas);
-  el("pre",diet[variant+"_patch"] || "Empty patch",canvas);
-  const structural = diet.structural_comparison;
-  if (structural) {
-    section(canvas,"Structural changes", "Original → reduced · "+structural.status);
-    for (const action of ["removed", "added"]) {
-      const changes = structural[action];
-      if (!changes) continue;
-      el("p",changes.node_count+" nodes and "+changes.edge_count+" relations "+action+
-        (changes.truncated?" · first 40 shown":""),canvas);
-      const list = el("ul",undefined,canvas);
-      changes.nodes.forEach(n=>el("li",n.kind+" · "+n.label+" · "+(n.path||"external"),list));
-      changes.edges.forEach(e=>el("li",e.source+" → "+e.target+" · "+e.relation+
-        " · "+e.evidence.path+":"+(e.evidence.line||"?"),list));
-    }
-    if (structural.status !== "ready") structural.limitations.forEach(l=>el("p",l,canvas));
-  }
-  if(item) {
-    const d=item.value;
-    section(detail,d.id+" · "+d.status,d.reason);
-    facts(detail,[["Purpose",d.proposal.purpose],["Proposed reduction",d.proposal.reduction],["Challenge",d.proposal.challenger],
-      ["Candidate snapshot",d.snapshot || "Not materialized"]]);
-    checks(detail,d.checks);
-  }
-  section(detail,"Original checks"); checks(detail,diet.baseline);
-  for(const limit of diet.limitations || []) el("p",limit,detail);
-}
 function impactCaption() {
-  return snap.changed.length + " changed paths · " + impacted.size + " potentially affected nodes";
+  return snap.changed.length + (snap.changed.length === 1 ? " changed path" : " changed paths") +
+    " · " + impacted.size + (impacted.size === 1 ? " potentially affected node" : " potentially affected nodes");
 }
 
 function drawNavigation(item) {
@@ -513,10 +509,10 @@ function drawNavigation(item) {
   if (graphPage === "neighborhood" && item) crumb(item.label);
 }
 
-function render() {
+function renderEntries() {
   for (const dropdown of filterDropdowns) dropdown.sync();
-  const canvas=byId("canvas"), detail=byId("detail"), list=byId("items");
-  [canvas,detail,list,byId("graphTools"),byId("graphNavigation"),byId("graphLegend")].forEach(node=>node.replaceChildren());
+  const list=byId("items");
+  list.replaceChildren();
   const search=byId("search").value.toLowerCase(), module=byId("group").value, filter=byId("filter").value;
   const graphTab = view < 2;
   const edges = graphTab && filter ? graph.edges.filter(e => e.relation === filter) : graph.edges;
@@ -525,53 +521,88 @@ function render() {
     // A module reached through an incoming edge can live outside a diff's changed files.
     candidates = graphScope(candidates, graph.edges).points.filter(n => moduleOf(n.path) === activeModule);
   }
-  const rows=candidates.filter(n=>(!module||moduleOf(n.path)===module) && (graphTab || !filter || filter===n.kind)
-    && [n.label,n.path,n.id,n.kind].some(value=>String(value).toLowerCase().includes(search)));
+  const matches = value => String(value || "").toLowerCase().includes(search);
+  const rows=candidates.filter(n=>(!module || entryPaths(n).some(path=>moduleOf(path)===module))
+    && (graphTab || !filter || filter===n.kind)
+    && (!search || [n.label,n.id,n.kind,n.value?.proposal?.reduction].some(matches) || entryPaths(n).some(matches)));
   let item=rows.find(r=>r.id===selected);
   if (!item && graphTab && graphPage === "neighborhood" && !search && !module) item=nodes.get(selected);
   if (!graphTab || !graph.nodes.length) item = item || rows[0];
   if (!graphTab) selected=item?.id || "";
-  byId("count").textContent=rows.length+" results"+(rows.length>listLimit?" · first "+listLimit+" shown":"");
+  if (view === 3 && item) listLimit = Math.max(listLimit, rows.indexOf(item) + 1);
+  byId("count").textContent=rows.length+(rows.length===1?" result":" results")+(rows.length>listLimit?" · first "+listLimit+" shown":"");
+  byId("historyFilters").textContent = view === 3 && (search || module || filter) ? "Filters · " + rows.length : "Filters";
   for(const n of rows.slice(0,listLimit)) {
     const b=button(list,"",()=>{
+      if (view === 3) {
+        selected = n.id;
+        for (const choice of list.querySelectorAll(".item")) choice.setAttribute("aria-pressed",String(choice === b));
+        decisionView(n, byId("detail"));
+        saveLocation();
+        return;
+      }
       if (!graphTab) {selected=n.id; render(); return;}
       openPoint(n);
     },n.id===selected);
     b.className="item";
     b.dataset.kind=n.kind;
     if (graphTab) b.dataset.tone=pointTone(n);
-    entryIcon(b, n.kind);
+    if (view !== 3) entryIcon(b, n.kind);
     const name = el("span", n.label, b);
     name.className = "entry-name";
-    el("small",n.kind+(n.path && n.path !== n.label ? " · "+n.path : ""),b);
+    if (view === 3) {
+      b.setAttribute("aria-controls","detail");
+      el("small",n.id + " · " + n.kind,b);
+    } else el("small",n.kind+(n.path && n.path !== n.label ? " · "+n.path : ""),b);
   }
-  if (rows.length > listLimit) button(list, "Show more results", () => {listLimit += 50; render();});
+  if (rows.length > listLimit) button(list, "Show more results", () => {
+    listLimit += 50;
+    if (view === 3) renderEntries();
+    else render();
+  });
+  return {item, rows, edges};
+}
+
+function render(previousNeighbors) {
+  byId("neighborStatus").textContent = "";
+  const canvas=byId("canvas"), detail=byId("detail");
+  [canvas,detail,byId("graphTools"),byId("graphNavigation"),byId("graphLegend")].forEach(node=>node.replaceChildren());
+  const {item, rows, edges} = renderEntries();
   byId("viewTitle").textContent=titles[view];
   byId("caption").textContent=["", impactCaption(), report.recommendation,
-    report.diet ? report.diet.decisions.length+" recorded decisions" : "No candidate comparison"][view];
-  byId("detailTitle").textContent=["Relationship evidence","Consumer evidence","Source evidence","Decision record"][view];
+    report.diet ? "One run · Each attempt starts from the last retained patch." : "No candidate comparison"][view];
+  byId("browse").textContent = view === 3 ? "Decision history" : "Navigator";
+  byId("detailTitle").textContent=["Relationship evidence","Consumer evidence","Source evidence","Attempt outcome"][view];
   if(view===2) evidenceView(item,canvas,detail);
   else if(view===3) variantsView(item,canvas,detail);
   else {
     if (graph.nodes.length) drawNavigation(item);
-    if (item && (graphPage === "neighborhood" || !graph.nodes.length)) graphView(item,edges,canvas,detail);
+    if (item && (graphPage === "neighborhood" || !graph.nodes.length)) graphView(item,edges,canvas,detail,previousNeighbors);
     else if (!rows.length) el("p","No matching entries. Graph status · "+graph.status,canvas);
     else if (graphPage === "module") showModule(rows,edges,canvas,detail);
     else showOverview(rows,edges,canvas,detail);
   }
   if (!byId("pathTarget")) byId("pathFeedback").textContent = "";
 }
-function switchView(index) {
+function switchView(index, point, attempt) {
   view=index; selected=""; pathResult=null; neighborLimit=4;
   listLimit=50; graphPage="overview"; activeModule=""; groupModules=null; trail=[];
-  document.body.dataset.view=["structure","impact","evidence","variants"][view];
+  document.body.dataset.view=viewNames[view];
+  byId("historyFilters").setAttribute("aria-expanded","false");
+  document.querySelector('.panel-shortcuts a[data-panel="browse"]').textContent = view === 3 ? "History" : "Filters";
   byId("search").value="";
   viewTabs.select(index);
   const rows=entries();
-  options(byId("group"),rows.map(r=>moduleOf(r.path)),"All modules");
+  options(byId("group"),rows.flatMap(entryPaths).map(moduleOf),"All modules");
   byId("filterLabel").textContent=["Relation","Relation","Owner","Decision"][view];
   if (view < 2) options(byId("filter"),graph.edges.map(e=>e.relation),"All",relation=>relation.replaceAll("_"," "));
   else options(byId("filter"),rows.map(r=>r.kind),"All");
+  if (point) {
+    remember();
+    graphPage = "neighborhood";
+    activeModule = moduleOf(point.path);
+    selected = point.id;
+  } else if (attempt) selected = attempt.id;
   render();
 }
 const repoName = snap.root.split(/[\\/]/).filter(Boolean).pop();
@@ -598,18 +629,109 @@ limitsDisclosure.addEventListener("keydown", event => {
   }
 });
 const filterDropdowns = ["group", "filter"].map(id => createReportDropdown(byId(id)));
-const viewTabs = createReportTabs(byId("viewTabs"), byId("workspace"), titles, switchView);
+// Keep navigation shareable without putting search terms or file paths in links.
+const panelLinks = document.querySelectorAll(".panel-shortcuts a, .back-to-view, .skip");
+for (const link of panelLinks) link.dataset.panel = link.hash.slice(1);
+function updatePanelLinks() {
+  const theme = byId("theme").getAttribute("aria-pressed") === "true" ? "dark" : "light";
+  const params = new URLSearchParams({view:viewNames[view], theme});
+  // Only use positions within this snapshot. Repository IDs can contain paths.
+  if (view < 2 && graphPage === "neighborhood" && nodes.has(selected)) {
+    params.set("point", graph.nodes.indexOf(nodes.get(selected)) + 1);
+  }
+  if (view === 3 && selected) {
+    const attempt = report.diet.decisions.findIndex(d => d.id === selected) + 1;
+    if (attempt > 1) params.set("attempt", attempt);
+  }
+  const hash = "#" + params;
+  for (const link of panelLinks) link.setAttribute("href", hash + "&panel=" + link.dataset.panel);
+  return hash;
+}
+function saveLocation(panel = linkedPanel(new URLSearchParams(location.hash.slice(1)))) {
+  const hash = updatePanelLinks() + (panel ? "&panel=" + panel : "");
+  if (hash !== location.hash) history.replaceState(null, "", hash);
+}
+function restoreView(params, initial = false) {
+  const index = Math.max(0, viewNames.indexOf(params.get("view")));
+  // The public demo also links directly to a named node in the original graph.
+  const point = index < 2 ? nodes.get(params.get("node")) || graph.nodes[Number(params.get("point")) - 1] : null;
+  const attempt = index === 3 ? report.diet?.decisions?.[Number(params.get("attempt") || 1) - 1] : null;
+  const changedPoint = index < 2 && point !== nodes.get(selected);
+  const changedAttempt = attempt && selected && attempt.id !== selected;
+  if (initial || index !== view || changedPoint || changedAttempt) switchView(index, point, attempt);
+  updatePanelLinks();
+}
+function visitPanel(panel) {
+  const target = byId(panel);
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:"start"});
+}
+function linkedPanel(params) {
+  const name = params.get("panel");
+  return [...panelLinks].some(a => a.dataset.panel === name) ? name : null;
+}
+for (const link of panelLinks) link.addEventListener("click", () => {
+  // The browser skips hashchange on a second visit to the same panel.
+  if (link.hash === location.hash) visitPanel(link.dataset.panel);
+});
+const viewTabs = createReportTabs(byId("viewTabs"), byId("workspace"), titles, index => {
+  switchView(index);
+  saveLocation(null);
+});
+byId("theme").addEventListener("click", () => saveLocation());
 for (const [title,count] of [["Graph node",graph.nodes.length],["Relationship",graph.edges.length],["Changed file",snap.changed.length]]) {
   const metric = el("div", undefined, byId("runMetrics"));
   el("dt", title + (count === 1 ? "" : "s"), metric);
   el("dd", String(count), metric);
 }
 byId("viewTitle").tabIndex = -1;
+byId("historyFilters").onclick = event => {
+  const control = event.currentTarget;
+  control.setAttribute("aria-expanded",String(control.getAttribute("aria-expanded") !== "true"));
+};
+byId("workspace").addEventListener("keydown", event => {
+  if (view !== 3 || event.altKey || event.ctrlKey || event.metaKey ||
+      !event.target.matches("#items .item, .patch-switch button")) return;
+  const direction = {ArrowLeft:-1, ArrowRight:1}[event.key];
+  if (!direction) return;
+  const buttons = [...event.target.parentElement.querySelectorAll("button[aria-pressed]")];
+  const next = buttons[(buttons.indexOf(event.target) + direction + buttons.length) % buttons.length];
+  event.preventDefault();
+  next.focus();
+  next.click();
+});
 for (const id of ["search","group","filter"]) byId(id).addEventListener("input",()=>{
   pathResult=null; listLimit=50;
+  if (view === 3) {
+    // History filters do not change the patch, its scroll position or disclosures.
+    const prior = selected;
+    const {item} = renderEntries();
+    if (selected !== prior) {
+      decisionView(item, byId("detail"));
+      saveLocation();
+    }
+    return;
+  }
+  const leavingPoint = graphPage === "neighborhood" && id !== "filter";
   if (view >= 2 || id !== "filter") {
     selected=""; graphPage="overview"; activeModule=""; trail=[];
   }
   render();
+  if (leavingPoint) saveLocation();
 });
-switchView(0);
+restoreView(fragment, true);
+const initialPanel = linkedPanel(fragment);
+// WebKit can restore the document scroll after load. Follow an explicit
+// panel link once that restoration and initial layout have finished.
+if (initialPanel) window.addEventListener("pageshow", () => {
+  requestAnimationFrame(() => visitPanel(initialPanel));
+}, {once:true});
+window.addEventListener("hashchange", () => {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const theme = params.get("theme");
+  if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  syncTheme();
+  restoreView(params);
+  const panel = linkedPanel(params);
+  if (panel) visitPanel(panel);
+});

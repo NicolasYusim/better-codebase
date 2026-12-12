@@ -56,6 +56,9 @@ def review(args):
             atomic_text(output / "report.html", render_html(report))
             atomic_text(output / "report.json", json.dumps(report, indent=2, ensure_ascii=True) + "\n")
             return dict(snapshot=snap["id"], graph=graph["status"], findings=len(report["findings"]),
+                        routing=report["routing"], selected=len(snap["selected"]), changed=len(snap["changed"]),
+                        traversal=impact["traversal"], bounds_hit=impact.get("bounds_hit", []),
+                        limitations=len(report["limitations"]) + len(report["impact"]["limitations"]),
                         report=str(output / "report.json"), html=str(output / "report.html"))
         return report
 

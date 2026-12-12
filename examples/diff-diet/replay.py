@@ -46,13 +46,16 @@ from checkout import charge
 
 if sys.argv[1] == "public":
     assert charge(3) == 6
-elif sys.argv[1] == "invalid":
+elif sys.argv[1] in ("invalid", "negative"):
+    quantity = 0 if sys.argv[1] == "invalid" else -1
     try:
-        charge(0)
+        value = charge(quantity)
     except ValueError as exc:
         assert str(exc) == "quantity must be positive"
     else:
-        raise SystemExit("checkout accepted an invalid quantity")
+        raise SystemExit(f"charge({quantity}) returned {value}")
+else:
+    raise SystemExit("unknown checkout check")
 """
 
 
@@ -60,7 +63,7 @@ def write_json(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
-def setup(out):
+def setup(out, *, negative=True):
     repo = out / "repo"
     for name in ("pricing.py", "checkout.py", "tests/test_pricing.py"):
         dest = repo / name
@@ -80,15 +83,18 @@ def setup(out):
                     "Diff Diet fixture baseline"], cwd=repo, env=env, check=True)
     (repo / "pricing.py").write_text(ORIGINAL, encoding="utf-8", newline="\n")
     (out / "check.py").write_text(CHECK, encoding="utf-8", newline="\n")
+    criteria = {"invalid": "Reject zero with the specified message."}
+    if negative:
+        criteria["negative"] = "Reject negative quantities with the specified message."
     write_json(out / "contract.json", {
         "task": "Reject nonpositive quantities at checkout.",
         "intended_behavior": "Raise ValueError for a nonpositive quantity and preserve the existing charge calculation.",
-        "criteria": {"invalid": "Reject zero with the specified message."},
+        "criteria": criteria,
         "contracts": {"public": "The existing checkout caller can charge positive quantities."},
         "scope": ["pricing.py"], "protected": ["tests/test_pricing.py"], "consumers": ["checkout.py"],
         "assets": ["check.py"],
         "checks": [{"id": key, "covers": [key], "argv": ["{python}", "-I", "{checks}/check.py", key]}
-                   for key in ("public", "invalid")],
+                   for key in ("public", *criteria)],
     })
     return repo
 
@@ -125,6 +131,8 @@ def publish_example(out, repo, review_args, observations, diet):
     full = portable_snapshot(repo, diet["review_snapshot_id"])
     snap = portable_snapshot(repo, observations["snapshot"], diff=True)
     graph = build(repo, snap)
+    # The portable report is a display artifact, never the local graph cache.
+    graph["versions"]["Python"]["python"] = "withheld"
     impact = query(graph, "impact")
     diet["source"]["root"] = full["root"]
     diet["review_snapshot_id"] = full["id"]
@@ -164,13 +172,13 @@ def replay(out, with_report=False):
                           "purpose": "Give the validation branch its own private entry point.",
                           "reduction": "Inline the only call to the private helper.",
                           "challenger": "checkout.py calls total; its signature, calculation and error must survive.",
-                          "requirements": ["invalid", "public"]})
+                          "requirements": ["invalid", "negative", "public"]})
     diet("propose", "--proposal", proposal, "--patch", delta)
     delta = patch(out, "remove-guard.patch", REDUCED, BASE)
     write_json(proposal, {"verdict": "try", "patch_sha256": hashlib.sha256(delta.read_bytes()).hexdigest(),
-                          "purpose": "Reject zero at the boundary.", "reduction": "Remove the guard.",
+                          "purpose": "Reject nonpositive quantities.", "reduction": "Remove the guard.",
                           "challenger": "Exercise the documented ValueError through the public caller.",
-                          "requirements": ["invalid"]})
+                          "requirements": ["invalid", "negative"]})
     result = diet("propose", "--proposal", proposal, "--patch", delta)
     if [d["status"] for d in result["decisions"]] != ["accepted", "rejected"]:
         raise RuntimeError("unexpected decisions; inspect " + str(session / "comparison.json"))
@@ -183,7 +191,7 @@ def replay(out, with_report=False):
         observations = json.loads((ROOT / "examples/review/observation.json").read_bytes())
         observations["snapshot"] = captured["snapshot"]
         observations["baseline"] = []
-        for check in ("public", "invalid"):
+        for check in ("public", "invalid", "negative"):
             argv = [sys.executable, "-I", "-B", "../check.py", check]
             subprocess.run(argv, cwd=repo, check=True)
             observations["baseline"].append(dict(command="python3 -I -B ../check.py " + check,

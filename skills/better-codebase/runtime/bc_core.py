@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 
 
 def digest(data):

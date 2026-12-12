@@ -207,6 +207,8 @@ def validate_report(report):
                     any(check["snapshot"] != decision["snapshot"] for check in decision["checks"])):
                 raise ValueError("Diff Diet decision or check refers to a different candidate")
             if decision["status"] == "accepted":
+                if diet.get("limitations") or decision.get("proposal", {}).get("limitations"):
+                    raise ValueError("accepted candidate has unresolved limitations")
                 if not decision["checks"] or any(c["status"] != "passed" for c in decision["checks"]):
                     raise ValueError("accepted candidate has no complete passing checks")
                 chosen = decision["snapshot"]

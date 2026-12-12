@@ -1,0 +1,3 @@
+# Preserve checked experiment bytes and unified diff context.
+*.json text eol=lf
+patches/*.patch -text -whitespace

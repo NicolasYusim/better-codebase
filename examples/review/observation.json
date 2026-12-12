@@ -23,7 +23,7 @@
       "reach": "LOCAL",
       "confidence": "HIGH",
       "change_risk": "LOW",
-      "verification": "Call charge(3) and assert 6. Call charge(0) and assert ValueError with the specified message.",
+      "verification": "Assert charge(3) returns 6 and both charge(0) and charge(-1) raise ValueError with the specified message.",
       "evidence": [
         {
           "path": "pricing.py",
@@ -41,7 +41,7 @@
   "rejected": [
     {
       "item": "Remove the nonpositive quantity guard.",
-      "reason": "Candidate 2 accepted an invalid quantity and failed its independent acceptance check."
+      "reason": "Candidate 2 returned 0 and -2 for zero and negative quantities. Both independent checks failed."
     }
   ],
   "limitations": [

@@ -7,6 +7,7 @@ const drawReportGraph = (() => {
   const tones = new Set(["file","symbol","changed","external"]);
   const maxPoints = 48;
   const maxEdges = 220;
+  const bottomMargin = 26;
   let sequence = 0;
 
   function svgElement(tag, attributes, parent, text) {
@@ -27,7 +28,9 @@ const drawReportGraph = (() => {
     return "symbol";
   }
 
-  function edgeDash(relation) {
+  function edgeDash({relation,resolution}) {
+    if (resolution === "unresolved") return "2 5";
+    if (resolution === "possible") return "12 4";
     if (/import|export/.test(relation)) return "6 3";
     if (relation === "contains") return "2 4";
     return "none";
@@ -107,6 +110,7 @@ const drawReportGraph = (() => {
   }
 
   function kindOf(node) {
+    if (node.test && node.kind === "function") return "test";
     if (["directory","module"].includes(node.kind)) return "folder";
     if (["file","inventory"].includes(node.kind)) return "document";
     if (["external","unresolved"].includes(node.kind)) return "external";
@@ -119,7 +123,9 @@ const drawReportGraph = (() => {
     // Draw at the native 24px icon scale. File folds, folder tabs, and the function
     // sign have distinct silhouettes even when all system colors are identical.
     const path = (d,body=false) => svgElement("path",{d,class:body ? "rg-icon-body" : "rg-icon-line"},g);
-    if (kind === "document") {
+    if (kind === "test") {
+      path("M8 3h8m-6 0v7L4 19q-1 2 1.5 2h13q2.5 0 1.5-2l-6-9V3M8 14h8");
+    } else if (kind === "document") {
       path("M5.5 1.5h8.2L20 8v12.5a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-17a2 2 0 0 1 1.5-2z",true);
       svgElement("path",{class:"rg-icon-fold",d:"M13.7 1.5V6.8c0 .7.5 1.2 1.2 1.2H20z"},g);
       svgElement("path",{class:"rg-icon-ink",d:"M7.6 12.1h8.3m-8.3 3.4h6.1"},g);
@@ -139,7 +145,7 @@ const drawReportGraph = (() => {
 
   function measureBox(pane,hero,mode,count) {
     const compact = pane < 480;
-    const width = compact ? Math.max(114,Math.min(152,(pane-42)/2)) : Math.min(188,Math.max(150,(pane-126)/3));
+    const width = compact ? Math.max(114,Math.min(152,(pane-42)/2)) : Math.min(212,Math.max(150,(pane-148)/3));
     const inspector=hero && (mode==="neighborhood" || mode==="module");
     if (inspector && compact) return {w:Math.min(pane-28,222),h:78,art:"wide"};
     if (inspector) return {w:Math.round(width+(count<=4 ? 50 : 27)),h:count<=4 ? 128 : 112,art:"portrait"};
@@ -153,15 +159,15 @@ const drawReportGraph = (() => {
     const width = Math.max(pane,2*pad + Math.max(0,...[...boxes.values()].map(b=>b.w)));
     const maxW = Math.max(1,...[...boxes.values()].filter(b=>b.art==="row").map(b=>b.w));
     const compact = pane < 480;
-    const gap = compact ? 14 : 43;
+    const gap = compact ? 14 : 40;
     const cols = Math.max(1,Math.min(4,Math.floor((width - 2*pad + gap)/(maxW + gap))));
     const maxH = Math.max(0,...[...boxes.values()].map(b=>b.h));
-    const rowStep = Math.max(compact ? 81 : 88,(maxH+52)/2+24);
-    const headroom = Math.max(compact ? 42 : 59,maxH/2+19);
+    const rowStep = Math.max(compact ? 81 : Math.min(115,stageHeight/4.65),(maxH+52)/2+24);
+    const headroom = Math.max(compact ? 42 : 91,maxH/2+19);
     let extent = headroom;
     const put = (id,x,y) => {
       positions.set(id,{x,y});
-      extent = Math.max(extent,y+boxes.get(id).h/2+26);
+      extent = Math.max(extent,y+boxes.get(id).h/2+bottomMargin);
     };
     const evenly = (col,total) => pad+(width-2*pad)*(col+.5)/total;
 
@@ -267,7 +273,31 @@ const drawReportGraph = (() => {
       return [side,{x:side.x+k*horizontal.x,y:side.y},{x:side.x+k*horizontal.x,y:other.y+k*vertical.y},
         {x:other.x,y:other.y+k*vertical.y},other];
     }
-    let best=null, bestScore=Infinity;
+    let best=null, bestScore=Infinity, fallback=null, fallbackScore=Infinity;
+    function consider(pts,u,v) {
+      const start=pts[0], end=pts.at(-1);
+      // The first and last segments must meet their ports from outside.
+      if (pts.length<2 || (pts[1].x-start.x)*u.x+(pts[1].y-start.y)*u.y<=0 ||
+          (pts.at(-2).x-end.x)*v.x+(pts.at(-2).y-end.y)*v.y<=0) return;
+      let score=pts.length*6;
+      let blocked=false;
+      for (let i=1;i<pts.length;i++) {
+        const p=pts[i-1], q=pts[i];
+        score+=length(p,q);
+        if (score>=bestScore) return;
+        for (const [id,box] of obstacles) {
+          if ((i===1 && id===edge.source) || (i===pts.length-1 && id===edge.target)) continue;
+          if (Math.max(p.x,q.x)>box.left && Math.min(p.x,q.x)<box.right &&
+              Math.max(p.y,q.y)>box.top && Math.min(p.y,q.y)<box.bottom) {
+            if (best || pins) return;
+            blocked=true;
+            score+=width+height;
+          }
+        }
+      }
+      if (!blocked) { bestScore=score; best=pts; }
+      else if (score<fallbackScore) { fallbackScore=score; fallback=pts; }
+    }
     for (const u of pins ? [pins.source.direction] : directions) for (const v of pins ? [pins.target.direction] : directions) {
       const start=port(a,sizeA,u,0,startOffset), end=port(b,sizeB,v,2,endOffset);
       const facing=(u.x && v.x===-u.x) || (u.y && v.y===-u.y);
@@ -285,25 +315,32 @@ const drawReportGraph = (() => {
         const y=Math.max(3,Math.min(height-3,my));
         turns=[{x:s.x,y},{x:t.x,y}];
       } else turns=[u.x ? {x:t.x,y:s.y} : {x:s.x,y:t.y}];
-      const pts=simplify([start,s,...turns,t,end]);
-      let score=pts.length*6;
-      for (let i=1;i<pts.length;i++) {
-        const p=pts[i-1], q=pts[i];
-        score+=length(p,q);
-        for (const [id,box] of obstacles) {
-          if ((i===1 && id===edge.source) || (i===pts.length-1 && id===edge.target)) continue;
-          if (Math.max(p.x,q.x)>box.left && Math.min(p.x,q.x)<box.right &&
-              Math.max(p.y,q.y)>box.top && Math.min(p.y,q.y)<box.bottom) score+=2000;
+      consider(simplify([start,s,...turns,t,end]),u,v);
+    }
+    if (best) return best;
+
+    // A direct elbow can be blocked by a third column. Route along the gaps
+    // beside the endpoint cards and cross between rows, or transpose for columns.
+    for (const horizontal of [true,false]) {
+      const sides=horizontal ? directions.slice(0,2) : directions.slice(2);
+      const channels=new Set();
+      for (const box of obstacles.values()) {
+        channels.add((horizontal ? box.top : box.left)-5);
+        channels.add((horizontal ? box.bottom : box.right)+5);
+      }
+      for (const u of sides) for (const v of sides) {
+        const start=port(a,sizeA,u,0,Math.max(-15,Math.min(15,startOffset)));
+        const end=port(b,sizeB,v,2,Math.max(-15,Math.min(15,endOffset)));
+        const s={x:start.x+u.x*8,y:start.y+u.y*8}, t={x:end.x+v.x*6,y:end.y+v.y*6};
+        for (const c of channels) {
+          if (c<3 || c>(horizontal ? height : width)-3) continue;
+          const turns=horizontal ? [{x:s.x,y:c},{x:t.x,y:c}] : [{x:c,y:s.y},{x:c,y:t.y}];
+          consider(simplify([start,s,...turns,t,end]),u,v);
         }
       }
-      // Penalize a U-turn immediately outside a tile; its arrow must face its actual port.
-      if (pts.length>1) {
-        if ((pts[1].x-start.x)*u.x+(pts[1].y-start.y)*u.y<=0) score+=500;
-        if ((pts.at(-2).x-end.x)*v.x+(pts.at(-2).y-end.y)*v.y<=0) score+=500;
-      }
-      if (score<bestScore) { bestScore=score;best=pts; }
     }
-    return best;
+    // Keep the relationship visible even in a layout without a free channel.
+    return best || fallback;
   }
 
   function distributePorts(routes,shape,boxes,obstacles) {
@@ -330,7 +367,10 @@ const drawReportGraph = (() => {
       const gap=Math.min(8,side.span/(side.pins.length-1));
       side.pins.forEach((p,i)=>{ p.offset=(i-(side.pins.length-1)/2)*gap; });
     }
-    for (const [edge,ends] of pins) routes.set(edge,route(edge,shape,boxes,obstacles,ends));
+    for (const [edge,ends] of pins) {
+      const adjusted=route(edge,shape,boxes,obstacles,ends);
+      if (adjusted) routes.set(edge,adjusted);
+    }
   }
 
   function roundedPath(points) {
@@ -347,10 +387,48 @@ const drawReportGraph = (() => {
     return path+" L"+tail.x+" "+tail.y;
   }
 
-  function draw(canvas,{points=[],edges=[],anchor,mode="overview",onSelect,focusId}={}) {
+  // The native viewport remains scrollable by keyboard. The minimap adds
+  // direct pointer navigation for diagrams larger than the visible area.
+  function createMiniMap(shell, viewport, scene, boxes) {
+    const map=svgElement("svg",{class:"rg-map","aria-hidden":"true"},shell);
+    const tiles=svgElement("g",{fill:"var(--muted)"},map);
+    const lens=svgElement("rect",{fill:"var(--selection)","fill-opacity":.45,
+      stroke:"var(--accent)","stroke-width":1.5,"vector-effect":"non-scaling-stroke"},map);
+    function position() {
+      if (map.hasAttribute("hidden")) return;
+      const z=scene.zoom;
+      lens.setAttribute("x",viewport.scrollLeft/z);
+      lens.setAttribute("y",viewport.scrollTop/z);
+      lens.setAttribute("width",Math.min(scene.shape.width,viewport.clientWidth/z));
+      lens.setAttribute("height",Math.min(scene.shape.height,viewport.clientHeight/z));
+    }
+    viewport.addEventListener("scroll",position,{passive:true});
+    map.addEventListener("click",e=>{
+      const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse());
+      viewport.scrollLeft=p.x*scene.zoom-viewport.clientWidth/2;
+      viewport.scrollTop=p.y*scene.zoom-viewport.clientHeight/2;
+    });
+    return ()=>{
+      const {width,height,positions}=scene.shape;
+      const show=viewport.scrollHeight>viewport.clientHeight+1 || viewport.scrollWidth>viewport.clientWidth+1;
+      map.toggleAttribute("hidden",!show);
+      if (!show) return;
+      map.setAttribute("viewBox","0 0 "+width+" "+height);
+      tiles.replaceChildren();
+      for (const [key,{x,y}] of positions) {
+        const {w,h}=boxes.get(key);
+        svgElement("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:6},tiles);
+      }
+      position();
+    };
+  }
+
+  function draw(canvas,{points=[],edges=[],anchor,mode="overview",onSelect,focusId,previousNeighbors}={}) {
     const previous = scenes.get(canvas);
-    if (previous) { cancelAnimationFrame(previous.frame); previous.observer?.disconnect(); previous.shell.remove(); }
+    if (previous) { cancelAnimationFrame(previous.frame); previous.detach?.(); previous.observer?.disconnect(); previous.shell.remove(); }
     const data = network(points,edges,anchor && typeof anchor==="object" ? anchor.id : anchor,mode);
+    const added = previousNeighbors ? data.points.filter(p => !previousNeighbors.has(p.id)) : [];
+    if (added.length) focusId = added[0].id;
     const shell = document.createElement("div");
     shell.className = "rg-shell";
     const viewport = document.createElement("div");
@@ -360,16 +438,17 @@ const drawReportGraph = (() => {
     viewport.tabIndex=0;
     shell.append(viewport);
     canvas.append(shell);
-    const svg=svgElement("svg",{class:"rg-svg","data-mode":mode,role:"group",
+    const svg=svgElement("svg",{class:"rg-svg","data-mode":mode,"data-total":data.total,role:"group",
       "aria-label":mode==="path" ? "Directed source path" : "Directed source relationships"},viewport);
     const defs=svgElement("defs",{},svg), uid="rg-"+(++sequence)+"-";
-    const colors={normal:"var(--graph-edge)",selected:"var(--accent)",dimmed:"var(--graph-edge-dim)"};
+    const colors={normal:"var(--graph-edge)",selected:"var(--accent)",impact:"var(--warning)",dimmed:"var(--graph-edge-dim)"};
     for (const [name,color] of Object.entries(colors)) {
       const marker=svgElement("marker",{id:uid+name,viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,
         markerHeight:7,orient:"auto",markerUnits:"userSpaceOnUse"},defs);
       svgElement("path",{d:"M1 1L7 4L1 7",fill:"none",stroke:color,"stroke-width":1.4,
         "stroke-linejoin":"round","stroke-linecap":"round"},marker);
     }
+    const clusterLayer=svgElement("g",{class:"rg-clusters"},svg);
     const edgeLayer=svgElement("g",{class:"rg-edges"},svg),tiles=svgElement("g",{class:"rg-nodes"},svg);
     const tools=document.createElement("div");
     tools.className="rg-zoom";
@@ -380,20 +459,52 @@ const drawReportGraph = (() => {
     const scene={shell,frame:0,observer:null,positions:new Map(),shape:null,lastSelection:null,pendingFocus:null,
                  zoom:previous?.zoom||1};
     scenes.set(canvas,scene);
+    const byNode = new Map(data.points.map(point=>[point.id,point]));
+    const dense = mode==="overview" && (data.points.length>12 || data.links.length>16);
+    let pinned = null;
+    function syncPin() {
+      const presenting = document.body.classList.contains("presenting");
+      if (!presenting) pinned = null;
+      const status = document.getElementById("pinStatus");
+      status.textContent = pinned ? "Pinned · "+byNode.get(pinned).label : "Select a node to pin its connections";
+      for (const [key, tile] of nodes) {
+        tile.group.toggleAttribute("data-pinned",key===pinned);
+        if (presenting) tile.group.setAttribute("aria-pressed",String(key===pinned));
+        else tile.group.removeAttribute("aria-pressed");
+      }
+      accent(null);
+    }
     function accent(id) {
+      id = pinned || id;
+      const neighbors = new Set([id]);
+      const impact = document.body.dataset.view === "impact";
       for (const [edge,path] of paths) {
         const near=id && (edge.source===id || edge.target===id);
-        const selected=mode==="path" || near || (!id && mode==="neighborhood" && edge.source===data.hub);
-        const tone=selected ? "selected" : id ? "dimmed" : "normal";
+        if (near) { neighbors.add(edge.source); neighbors.add(edge.target); }
+        const changedEnd = byNode.get(edge.target).changed || byNode.get(edge.source).changed;
+        const main = edge.relation==="calls" && edge.resolution!=="unresolved";
+        const primary = dense ? edge.source===data.hub || edge.target===data.hub : main;
+        const selected = mode==="path" || near || (!id && (mode==="neighborhood" ?
+          edge.source===data.hub : primary));
+        const tone = selected ? (impact && changedEnd && !id ? "impact" : "selected") : id ? "dimmed" : "normal";
         path.setAttribute("stroke",colors[tone]);
-        path.setAttribute("stroke-width",selected ? 1.8 : 1.25);
+        path.setAttribute("stroke-width",selected ? 2 : 1.25);
+        path.toggleAttribute("data-lit",Boolean(selected));
         path.setAttribute("marker-end","url(#"+uid+tone+")");
+      }
+      for (const [key, tile] of nodes) {
+        tile.group.toggleAttribute("data-fade",Boolean(id && !neighbors.has(key)));
+        tile.group.toggleAttribute("data-near",key===id);
+      }
+      for (const record of document.querySelectorAll("#detail .source-record")) {
+        record.toggleAttribute("data-highlight",Boolean(id &&
+          (record.dataset.source===id || record.dataset.target===id)));
       }
     }
     for (const edge of data.links) {
       const path=svgElement("path",{class:"rg-edge","data-source":edge.source,"data-target":edge.target,
-        "data-relation":edge.relation,"data-count":edge.count,fill:"none","stroke-dasharray":edgeDash(edge.relation)},edgeLayer);
-      svgElement("title",{},path,edge.source+" → "+edge.target+" · "+edge.relation+" ("+edge.count+")");
+        "data-relation":edge.relation,"data-count":edge.count,fill:"none","stroke-dasharray":edgeDash(edge)},edgeLayer);
+      svgElement("title",{},path,edge.source+" → "+edge.target+" · "+edge.relation+" ("+edge.count+")"+(edge.resolution?" · "+edge.resolution:""));
       paths.set(edge,path);
     }
     for (const point of data.points) {
@@ -401,12 +512,18 @@ const drawReportGraph = (() => {
       const group=svgElement("g",{class:"rg-node",role:"button",tabindex:0,"data-node-id":point.id,
         "data-active":String(point.id===data.hub),"data-tone":nodeTone(point),"aria-label":title},tiles);
       svgElement("title",{},group,title);
-      const core=svgElement("rect",{class:"rg-core rg-card",rx:11},group);
+      group.toggleAttribute("data-test", Boolean(point.test));
+      const core=svgElement("rect",{class:"rg-core rg-card",rx:point.test ? 22 : point.kind==="file" ? 6 : 11},group);
       const ring=svgElement("rect",{class:"rg-focus-ring",rx:14,fill:"none","pointer-events":"none"},group);
       const glyph=addGlyph(group,kindOf(point));
       const label=svgElement("text",{class:"rg-label"},group);
       const subtitle=svgElement("text",{class:"rg-subtitle"},group);
       function select(keyboard) {
+        if (document.body.classList.contains("presenting")) {
+          pinned = pinned===point.id ? null : point.id;
+          syncPin();
+          return;
+        }
         scene.lastSelection=point.id;
         scene.pendingFocus=keyboard ? point.id : null;
         if (onSelect) onSelect(point.id);
@@ -416,19 +533,23 @@ const drawReportGraph = (() => {
         if (e.key==="Enter"||e.key===" ") { e.preventDefault(); if (!e.repeat) select(true); }
       });
       group.addEventListener("pointerenter",()=>accent(point.id));
-      group.addEventListener("pointerleave",()=>accent(null));
+      group.addEventListener("pointerleave",()=>accent(pinned || document.activeElement.closest?.(".rg-node")?.dataset.nodeId));
       group.addEventListener("focus",()=>accent(point.id));
       group.addEventListener("blur",()=>accent(null));
       nodes.set(point.id,{group,core,ring,glyph,label,subtitle});
     }
-    accent(null);
+    shell.addEventListener("presentationchange",syncPin);
+    syncPin();
     const zoomButtons={};
+    const overview = createMiniMap(shell,viewport,scene,boxes);
+
     function sizeSvg() {
       const {width,height}=scene.shape;
       svg.setAttribute("viewBox","0 0 "+width+" "+height);
       svg.setAttribute("data-zoom",String(scene.zoom));
       svg.style.width=svg.style.minWidth=width*scene.zoom+"px";
       svg.style.height=height*scene.zoom+"px";
+      overview();
       zoomButtons["Reset zoom"].textContent=Math.round(scene.zoom*100)+"%";
       zoomButtons["Zoom in"].disabled=scene.zoom>=2;
       zoomButtons["Zoom out"].disabled=scene.zoom<=.75;
@@ -482,14 +603,29 @@ const drawReportGraph = (() => {
         let desc=p.count!==undefined ? p.count+(p.count===1 ? " node" : " nodes") : p.kind || "";
         if (mode==="overview" && hero && data.degree(p.id)>0) {
           desc=data.degree(p.id)+(data.degree(p.id)===1 ? " neighbor" : " neighbors");
-          if (p.changed) desc=pane<480 ? "Changed · "+data.degree(p.id)+" linked" : "Changed · "+desc;
+          if (p.changed) desc=pane<480 ? "Changed" : "Changed · "+desc;
         } else if (p.changed) desc="Changed"+(desc?" "+desc:"");
+        else if (p.test) desc=p.kind==="file"?"Test file":"Test function";
+        else if (p.line && p.path && p.kind!=="file") desc=p.path.split("/").at(-1)+":"+p.line;
         else if (desc) desc=desc[0].toUpperCase()+desc.slice(1);
         const labelY=box.art==="portrait" ? box.h/2-36 : -2;
+        let continuation="";
         for (const [line,value,y] of [[view.label,p.label||p.id,labelY],[view.subtitle,desc,labelY+(box.art==="row"?17:20)]]) {
+          if (line===view.subtitle) line.classList.toggle("rg-continuation",Boolean(continuation));
           const style=getComputedStyle(line);
           context.font=style.fontWeight+" "+style.fontSize+" "+style.fontFamily;
-          line.textContent=shortLabel(value,available,str=>context.measureText(str).width);
+          context.letterSpacing=style.letterSpacing==="normal" ? "0px" : style.letterSpacing;
+          const measure=str=>context.measureText(str).width;
+          const text=shortLabel(continuation||value,available,measure);
+          // A narrow card may also occur inside a wide, multi-column map.
+          if (line===view.label && text!==value && text.length>1) {
+            const prefix=text.slice(0,-1);
+            const split=Math.max(prefix.lastIndexOf("_"),prefix.lastIndexOf("."));
+            line.textContent=split>0 && value.length<160 && measure(value.slice(split+1))<=available ? prefix.slice(0,split+1) : prefix;
+            continuation=value.slice(line.textContent.length);
+          } else if (line===view.subtitle && !continuation && p.changed && text!==value) {
+            line.textContent="Changed";
+          } else line.textContent=text;
           line.setAttribute("x",left); line.setAttribute("y",y);
         }
       }
@@ -510,28 +646,66 @@ const drawReportGraph = (() => {
         path.setAttribute("d",roundedPath(warped));
       }
     }
-    let lastWidth=0;
+    let lastWidth=0, lastHeight=0;
     function fit(first) {
       const pane=Math.max(160,viewport.clientWidth || 500);
-      if (!first && pane===lastWidth) return;
+      const stageHeight=Math.round(Math.max(360, innerHeight -
+        (document.body.classList.contains("presenting") ? 245 : pane<480 ? 390 : 310)));
+      if (!first && pane===lastWidth && stageHeight===lastHeight) return;
+      lastHeight=stageHeight;
       lastWidth=pane;
       cancelAnimationFrame(scene.frame);
-      const stageHeight=Math.round(Math.max(335,Math.min(475,pane*.72)));
-      viewport.style.height=stageHeight+"px";
+
       prepareTiles(pane);
       const shape=layout(data,mode,pane,stageHeight,boxes);
       scene.shape=shape;
+      clusterLayer.replaceChildren();
+      if (mode==="overview" && pane>=480) {
+        // Enclose only a contiguous lane of declarations belonging to one file.
+        const lanes=new Map();
+        for (const p of data.points) if (p.path) {
+          if (!lanes.has(p.path)) lanes.set(p.path,[]);
+          lanes.get(p.path).push(p.id);
+        }
+        for (const ids of lanes.values()) {
+          const positions=ids.map(id=>shape.positions.get(id));
+          if (ids.length<2 || !positions.every(p=>p.x===positions[0].x)) continue;
+          const top=Math.min(...positions.map((p,i)=>p.y-boxes.get(ids[i]).h/2))-10;
+          const bottom=Math.max(...positions.map((p,i)=>p.y+boxes.get(ids[i]).h/2))+10;
+          const width=Math.max(...ids.map(id=>boxes.get(id).w))+20;
+          svgElement("rect",{x:positions[0].x-width/2,y:top,width,height:bottom-top,rx:16,class:"rg-cluster"},clusterLayer);
+        }
+      }
       const obstacles=new Map([...shape.positions].map(([id,p])=>{
         const box=boxes.get(id);
         return [id,{left:p.x-box.w/2-3,right:p.x+box.w/2+3,top:p.y-box.h/2-3,bottom:p.y+box.h/2+3}];
       }));
-      if (pane<480 && data.points.length<=10) viewport.style.height=Math.min(465,shape.height)+"px";
+      // Avoid adding a scrollbar and minimap for just the diagram's bottom margin.
+      const height = pane<480 && data.points.length<=10 ? Math.min(480,shape.height)
+        : shape.height-stageHeight<=bottomMargin ? shape.height : stageHeight;
+      viewport.style.height=height+"px";
       for (const edge of data.links) routes.set(edge,route(edge,shape,boxes,obstacles));
       distributePorts(routes,shape,boxes,obstacles);
       sizeSvg();
+      const hub=shape.positions.get(data.hub);
       const target=shape.positions.get(focusId || (mode==="overview" ? "" : data.hub));
-      viewport.scrollLeft=target ? target.x*scene.zoom-viewport.clientWidth/2 : 0;
-      viewport.scrollTop=target ? target.y*scene.zoom-viewport.clientHeight/2 : 0;
+      // Use settled positions even during motion. Keep the origin in frame
+      // whenever it fits alongside the newly revealed neighbor at this zoom.
+      function offset(axis, size, extent) {
+        if (!target) return 0;
+        const center = target[axis] * scene.zoom;
+        if (added.length) {
+          const origin = hub[axis] * scene.zoom;
+          const radius = boxes.get(focusId)[size]*scene.zoom/2;
+          const originRadius = boxes.get(data.hub)[size]*scene.zoom/2;
+          const start = Math.min(center-radius, origin-originRadius);
+          const end = Math.max(center+radius, origin+originRadius);
+          if (end-start + 16 <= extent) return (start+end-extent)/2;
+        }
+        return center - extent / 2;
+      }
+      viewport.scrollLeft=offset("x","w",viewport.clientWidth);
+      viewport.scrollTop=offset("y","h",viewport.clientHeight);
       const prior=first && previous?.positions.size ? previous : null;
       if (!prior || matchMedia("(prefers-reduced-motion: reduce)").matches) { paint(shape.positions,true); return; }
       const origin=prior.positions.get(prior.lastSelection)||prior.positions.get(data.hub)||
@@ -560,13 +734,24 @@ const drawReportGraph = (() => {
       scene.frame=requestAnimationFrame(move);
     }
     fit(true);
+    document.fonts.ready.then(()=>{ if (shell.isConnected) prepareTiles(lastWidth); });
     const restore=focusId || previous?.pendingFocus;
     if (restore) (nodes.get(restore)||nodes.get(data.hub))?.group.focus({preventScroll:true});
     if (typeof ResizeObserver==="function") {
-      scene.observer=new ResizeObserver(()=>{ if (shell.isConnected) fit(false); else scene.observer.disconnect(); });
+      scene.observer=new ResizeObserver(()=>{
+        if (!shell.isConnected) return scene.observer.disconnect();
+        // The diagram changes its own height. Reflow only after a width change.
+        if (viewport.clientWidth!==lastWidth) requestAnimationFrame(()=>{ if (shell.isConnected) fit(false); });
+      });
       scene.observer.observe(shell);
+      function resize() {
+        if (shell.isConnected) fit(false);
+        else scene.detach();
+      }
+      scene.detach=()=>window.removeEventListener("resize",resize);
+      window.addEventListener("resize",resize);
     }
-    return {shown:data.points.length,total:data.total,hidden:data.total-data.points.length,edges:data.links.length,hiddenEdges:data.hiddenEdges};
+    return {added,shown:data.points.length,total:data.total,hidden:data.total-data.points.length,edges:data.links.length,hiddenEdges:data.hiddenEdges};
   }
   return draw;
 })();

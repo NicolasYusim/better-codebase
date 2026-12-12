@@ -1,0 +1,155 @@
+"use strict";
+
+// A session stores two patches, even when its history contains many attempts.
+function keptAttempt(diet) {
+  if (!diet.selected_snapshot) return 0;
+  for (let i = diet.decisions.length - 1; i >= 0; i--) {
+    const d = diet.decisions[i];
+    if (d.status === "accepted" && d.snapshot === diet.selected_snapshot) return i + 1;
+  }
+  return 0;
+}
+
+function patchPreview(parent, patch, files) {
+  if (!patch) { el("p", "Empty patch", parent); return; }
+  const editor = el("div", undefined, parent);
+  editor.className = "patch-preview";
+  const header = el("div", undefined, editor);
+  header.className = "patch-header";
+  el("code", files.join(", ") || "Patch", header);
+  const lines = el("div", undefined, editor);
+  lines.className = "patch-lines";
+  lines.tabIndex = 0;
+  lines.setAttribute("role", "region");
+  lines.setAttribute("aria-label", "Patch preview");
+
+  // Only classify signs inside a unified hunk. Keep non-text changes and
+  // multi-file boundaries legible, and bound the number of DOM rows.
+  const limit = 800;
+  const rows = patch.split("\n", limit + 2);
+  const partial = rows.length > limit + 1 || (rows.length > limit && rows[limit] !== "");
+  let hunk = false, binary = false, added = 0, removed = 0;
+  for (const line of rows.slice(0, limit)) {
+    if (line.startsWith("diff --git ")) { hunk = false; binary = false; }
+    if (binary) continue;
+    if (line.startsWith("@@ ")) hunk = true;
+    if (!hunk && (/^index [0-9a-f]+\.\.[0-9a-f]+/.test(line) ||
+        (files.length === 1 && /^(diff --git |--- a\/|\+\+\+ b\/)/.test(line)))) continue;
+    if (line === "") continue;
+    if (line === "GIT binary patch") {
+      el("div", "Binary patch · Open the raw diff to inspect it.", lines);
+      binary = true;
+      continue;
+    }
+    const row = el("div", line, lines);
+    if (hunk && line[0] === "+") { row.className = "patch-add"; added++; }
+    else if (hunk && line[0] === "-") { row.className = "patch-remove"; removed++; }
+    else if (!hunk || line.startsWith("@@ ")) row.className = "patch-meta";
+  }
+  if (partial) el("p", "Preview truncated. Open the raw diff for the full patch.", editor);
+  else {
+    if (added) el("span", "+" + added, header).className = "patch-add";
+    if (removed) el("span", "−" + removed, header).className = "patch-remove";
+  }
+}
+
+function patchView(canvas, diet) {
+  const bar = el("div", undefined, canvas);
+  bar.className = "patch-bar";
+  const choices = el("div", undefined, bar);
+  choices.className = "patch-switch";
+  choices.setAttribute("role", "group");
+  choices.setAttribute("aria-label", "Compare patches");
+  const label = el("span", undefined, bar);
+  label.setAttribute("role", "status");
+  const body = el("div", undefined, canvas);
+  const kept = keptAttempt(diet);
+  function show(key) {
+    variant = key;
+    for (const b of choices.children) b.setAttribute("aria-pressed", String(b.dataset.patch === key));
+    const original = key === "original";
+    const snapshot = original ? diet.original_snapshot : diet.selected_snapshot;
+    label.textContent = original ? "Before any attempts" : kept ? "✓ Kept from attempt " + kept :
+      snapshot && snapshot === diet.original_snapshot ? "Original retained" : "Final snapshot";
+    label.classList.toggle("kept", Boolean(!original && kept));
+    body.replaceChildren();
+    const patch = diet[key + "_patch"] || "";
+    patchPreview(body, patch, diet.structure[key + "_files"] || []);
+    const raw = el("details", undefined, body);
+    el("summary", "Raw diff and snapshot", raw);
+    el("p", "Snapshot · " + snapshot, raw).className = "meta";
+    el("pre", patch || "Empty patch", raw);
+  }
+  for (const key of ["original","reduced"]) {
+    const b = button(choices, key === "original" ? "Original patch" : "Final patch", () => {
+      if (key !== variant) show(key);
+    });
+    b.dataset.patch = key;
+  }
+  show(variant);
+}
+
+function decisionView(item, detail) {
+  const diet = report.diet;
+  // Reading layout for the scroll reset while the panel is empty can clamp
+  // the page scroll and move both attempt buttons on narrow screens.
+  detail.scrollTop = 0;
+  detail.replaceChildren();
+  byId("detailTitle").textContent = item ? item.label + " outcome" : "Attempt outcome";
+  if (item) {
+    const d = item.value;
+    const title = el("div", undefined, detail);
+    title.className = "attempt-title";
+    el("h3", d.proposal.reduction, title);
+    const status = el("strong", d.status, title);
+    status.dataset.decision = d.status;
+    const kept = keptAttempt(diet);
+    const outcome = d.status === "accepted" ?
+      (item.attempt === kept ? "This attempt produced the final patch." : "This attempt was accepted.") :
+      kept && d.parent_snapshot === diet.selected_snapshot ?
+        "The patch from attempt " + kept + " stayed in place." : "The previous patch stayed in place.";
+    const failed = (d.checks || []).filter(check => check.status === "failed").length;
+    el("p", (failed ? failed + " of " + d.checks.length + " checks failed. " : "") + outcome, detail);
+    if (!failed && d.reason && d.reason !== d.proposal.reduction) el("p", d.reason, detail).className = "note";
+    checks(detail, d.checks);
+    if (!d.checks?.length) el("p", "No checks recorded for this attempt.", detail);
+    const record = el("details", undefined, detail);
+    el("summary", "Attempt details", record);
+    facts(record, [["Candidate",d.id],["Changed files", d.changed?.join(", ") || "None recorded"],
+      ["Recorded reason",d.reason],
+      ["Purpose",d.proposal.purpose],["Challenge",d.proposal.challenger],
+      ["Candidate snapshot",d.snapshot || "Not materialized"]]);
+  } else el("p", diet.decisions.length ? "No attempts match these filters." : "No attempts recorded.", detail);
+  const baseline = el("details", undefined, detail);
+  el("summary", "Original checks", baseline);
+  checks(baseline, diet.baseline);
+  for (const limit of diet.limitations || []) el("p", limit, detail);
+}
+
+function variantsView(item, canvas, detail) {
+  const diet = report.diet;
+  if (!diet) { el("p", "No Diff Diet session attached.", canvas); return; }
+  section(canvas, diet.contract.task, diet.contract.intended_behavior);
+  patchView(canvas, diet);
+  decisionView(item, detail);
+  const structural = diet.structural_comparison;
+  if (structural) {
+    section(canvas,"Structural changes", "Original → final · "+structural.status);
+    for (const action of ["removed", "added"]) {
+      const changes = structural[action];
+      if (!changes) continue;
+      const counts = [];
+      if (changes.node_count) counts.push(changes.node_count + (changes.node_count === 1 ? " node" : " nodes"));
+      if (changes.edge_count) counts.push(changes.edge_count + (changes.edge_count === 1 ? " relation" : " relations"));
+      const summary = (counts.join(" and ") || "Nothing") + " " + action;
+      if (!changes.nodes.length && !changes.edges.length) { el("p", summary, canvas); continue; }
+      const group = el("details", undefined, canvas);
+      el("summary", summary + (changes.truncated ? " · first 40 shown" : ""), group);
+      const list = el("ul",undefined,group);
+      changes.nodes.forEach(n=>el("li",n.kind+" · "+n.label+" · "+(n.path||"external"),list));
+      changes.edges.forEach(e=>el("li",e.source+" → "+e.target+" · "+e.relation+
+        " · "+e.evidence.path+":"+(e.evidence.line||"?"),list));
+    }
+    if (structural.status !== "ready") structural.limitations.forEach(l=>el("p",l,canvas));
+  }
+}

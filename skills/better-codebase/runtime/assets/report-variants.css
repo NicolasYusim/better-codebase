@@ -1,0 +1,104 @@
+/* The retained patch and the history of proposed changes have independent controls. */
+body:not([data-view="variants"]) #historyFilters,
+[data-view="variants"] .sidebar:has(#historyFilters[aria-expanded="false"]) :is(.search-block,.filter-fields,#count) { display: none; }
+#historyFilters { margin-left: auto; padding: .35rem .65rem; font-size: .8rem; }
+#historyFilters[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+[data-view="variants"] .sidebar .back-to-view { margin-left: 0; }
+@media (min-width: 901px) {
+  [data-view="variants"] #workspace {
+    grid-template-areas: "graph browse" "graph inspect";
+    grid-template-columns: minmax(0, 1.45fr) minmax(22rem, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  [data-view="variants"] .sidebar {
+    border: 0; border-left: 1px solid var(--soft-rule); border-radius: 0;
+  }
+  [data-view="variants"] .detail { border-left: 1px solid var(--soft-rule); }
+  [data-view="variants"] #canvas { border-bottom-left-radius: var(--radius); }
+  [data-view="variants"] #detail { max-height: none; }
+  [data-view="variants"] .panel-shortcuts, [data-view="variants"] .back-to-view { display: none; }
+}
+@media (max-width: 900px) {
+  [data-view="variants"] #workspace {
+    grid-template-areas: "graph" "browse" "inspect";
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-view="variants"] .sidebar { border: 0; border-top: 1px solid var(--soft-rule); border-radius: 0; }
+  [data-view="variants"] .panel-shortcuts a[data-panel="browse"], [data-view="variants"] .sidebar .back-to-view { display: block; }
+}
+[data-view="variants"] .filter-fields {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr));
+  padding-block: .7rem; gap: .65rem;
+}
+[data-view="variants"] .filter-fields > div { min-width: 0; }
+[data-view="variants"] #count { padding-block: .45rem; }
+[data-view="variants"] #items {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr));
+  gap: .35rem; padding: .25rem var(--panel-space) 1rem; max-height: 15rem;
+}
+[data-view="variants"] #items .item {
+  grid-template-columns: minmax(0,1fr); text-align: center; border-color: var(--rule);
+  padding: .58rem .3rem; background: var(--raised); gap: .14rem;
+}
+[data-view="variants"] #items .item small { grid-column: 1; }
+[data-view="variants"] #items:empty { display: none; }
+[data-view="variants"] #items .item:is(:hover,[aria-pressed="true"]) {
+  background: var(--selection); border-color: var(--accent);
+}
+[data-view="variants"] .detail { border-top: 1px solid var(--soft-rule); }
+[data-view="variants"] .detail-heading { padding-block: .9rem .4rem; }
+[data-view="variants"] .detail-heading h2 { color: var(--muted); font-size: var(--control-size); }
+.patch-bar, .attempt-title, .patch-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem;
+}
+.patch-bar { margin-block: 1.15rem .8rem; font-size: .84rem; color: var(--secondary); }
+.patch-bar .kept, .patch-add, [data-decision="accepted"] { color: var(--system-green); }
+.patch-remove, [data-decision="rejected"] { color: var(--system-red); }
+.patch-switch { display: flex; gap: .2rem; background: var(--raised); padding: .22rem; border-radius: .65rem; }
+.patch-switch button { flex: 1 1 auto; border-color: transparent; padding-inline: .65rem; overflow-wrap: anywhere; }
+.patch-switch button[aria-pressed="true"] {
+  color: var(--accent); background: var(--page); border-color: var(--rule); box-shadow: 0 1px 4px var(--shadow);
+}
+.patch-switch button:hover { border-color: var(--strong-border); }
+.patch-preview { background: var(--input); border: 1px solid var(--rule); border-radius: 9px; }
+.patch-header { border-bottom: 1px solid var(--rule); padding: .72rem 1rem; font: 500 .87rem/1.5 var(--mono); }
+.patch-header code { margin-right: auto; font: inherit; overflow-wrap: anywhere; }
+.patch-lines {
+  max-height: 32rem; overflow: auto; padding-block: .7rem; white-space: pre-wrap;
+  font: 500 .82rem/1.74 var(--mono); overflow-wrap: anywhere; tab-size: 4;
+}
+.patch-lines div { padding-inline: 1rem; }
+.patch-lines .patch-meta { color: var(--muted); font-size: .75rem; }
+.patch-lines :is(.patch-add,.patch-remove) { background: color-mix(in srgb, currentColor 9%, transparent); }
+.patch-preview p { padding-inline: 1rem; }
+[data-view="variants"] #canvas details, [data-view="variants"] #detail details {
+  border-bottom: 1px solid var(--soft-rule); overflow-wrap: anywhere;
+}
+[data-view="variants"] #workspace summary { padding-block: .72rem; font-size: .84rem; color: var(--secondary); font-weight: 550; }
+[data-view="variants"] #workspace summary:hover { color: var(--accent); }
+[data-view="variants"] #detail .attempt-title h3 { font-size: 1.22rem; letter-spacing: -.035em; margin: 0; }
+.attempt-title { padding: .15rem 0 .75rem; margin-bottom: .7rem; border-bottom: 1px solid var(--rule); }
+.attempt-title strong { font-size: .9rem; text-transform: capitalize; }
+[data-decision="accepted"]::before { content: "✓ "; }
+[data-decision="rejected"]::before { content: "× "; }
+[data-decision="unverified"] { color: var(--graph-changed); }
+[data-view="variants"] #detail details:first-of-type { margin-top: .8rem; border-top: 1px solid var(--soft-rule); }
+[data-view="variants"] #detail > h3 { margin-block: .68rem .24rem; font: 500 .81rem/1.6 var(--mono); }
+[data-view="variants"] #detail pre { margin-block: .22rem .65rem; }
+@media (max-width:480px) {
+  .patch-switch { width: 100%; }
+  .patch-switch button { min-height: 44px; font-size: .82rem; padding-inline: .35rem; }
+  .patch-lines div { padding-inline: .6rem; }
+  .patch-lines { font-size: .77rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Change foreground and background together, including during theme switches. */
+  .patch-switch button, [data-view="variants"] #items .item { transition: border-color .16s, box-shadow .16s; }
+  .attempt-title { animation: reveal-attempt .18s ease-out; }
+  @keyframes reveal-attempt { from { transform: translateY(3px); } }
+}
+@media (forced-colors: active) {
+  .patch-switch button[aria-pressed="true"], [data-view="variants"] #items .item[aria-pressed="true"] {
+    outline: 2px solid Highlight; outline-offset: -4px;
+  }
+}

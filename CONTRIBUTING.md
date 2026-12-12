@@ -107,3 +107,13 @@ Keep each pull request focused on one decision-quality improvement. Explain:
 
 Do not combine a skill rule change with unrelated wording, metadata, and
 repository-wide formatting.
+
+## Prepare the public demo
+
+Regenerate the [checkout example](README.md#replay-the-demo) with the release runtime. Copy only the portable files from the replay's `publish/` directory into the matching `examples/` directories. Compare the six new matrix results with `examples/diff-diet/results.json` and review any changes before replacing it. Keep local reports, sessions, machine paths, tool fingerprints and private study captures out of the release. Preserve required [third-party notices](THIRD_PARTY_NOTICES.md).
+
+Build with `python3 -B scripts/build_pages.py /tmp/bc-pages` using a new directory. Inspect the demo, preview image, report, results and replay ZIP. The [Pages workflow](.github/workflows/pages.yml) publishes those five files on a version tag or manual dispatch. Before the first deployment, select **GitHub Actions** as the [Pages source](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). Verify the deployed demo, report and downloads before listing the demo as the repository website.
+
+To refresh the screenshots, run `node scripts/capture_demo.cjs /tmp/bc-pages /tmp/bc-images` with Playwright and Chromium available as in the browser tests. Check the public example before copying `diff-diet.png` and `dependency-map.png` to `assets/`.
+
+The same script uses `demo/social.css` to compose separate social images from the recorded example. Check both outcomes at a feed width of 400 pixels. Copy `linkedin.png` to `assets/preview.png` for the shared link preview. Use `original-code.png` as a second slide showing the call path before either reduction. Keep `github.png` for the repository social preview. Rebuild Pages to pick up the new image. The HTML files include the [font licenses](THIRD_PARTY_NOTICES.md#embedded-fonts) and work offline.

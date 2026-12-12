@@ -1,0 +1,45 @@
+"""Reproduce the published checkout data from the actual downloadable kit."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class DemoTest(unittest.TestCase):
+    def test_release_archive_replays_the_matrix(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp).resolve()
+            public = work / "site"
+            subprocess.run([sys.executable, "-B", str(ROOT / "scripts/build_pages.py"), str(public)],
+                           check=True, cwd=work)
+            self.assertEqual({p.name for p in public.iterdir()}, {"index.html", "report.html", "results.json", "replay.zip", "preview.png"})
+            self.assertEqual((public / "preview.png").read_bytes(), (ROOT / "assets/preview.png").read_bytes())
+            self.assertIn('property="og:image" content="https://nicolasyusim.github.io/better-codebase/preview.png"',
+                          (public / "index.html").read_text(encoding="utf8"))
+            kit = work / "kit"
+            with ZipFile(public / "replay.zip") as archive:
+                self.assertIn("LICENSE", archive.namelist())
+                self.assertTrue(all(not Path(p).is_absolute() and ".." not in Path(p).parts for p in archive.namelist()))
+                archive.extractall(kit)
+            output = work / "replayed.json"
+            subprocess.run([sys.executable, "-B", "examples/diff-diet/matrix.py", str(output)], cwd=kit, check=True)
+            results = json.loads(output.read_bytes())
+            self.assertEqual(results, json.loads((public / "results.json").read_bytes()))
+            rows = results["variants"]
+            self.assertEqual({name: [row[k]["status"] for k in ("basic", "extended")] for name, row in rows.items()},
+                             {"inline": ["accepted", "accepted"], "zero": ["accepted", "rejected"],
+                              "remove": ["rejected", "rejected"]})
+            self.assertEqual(rows["zero"]["extended"]["checks"]["negative"]["output"], "charge(-1) returned -2")
+
+    def test_public_graph_and_report_agree(self):
+        review = ROOT / "examples/review"
+        report = json.loads((review / "report.json").read_bytes())
+        self.assertEqual(report["graph"], json.loads((review / "graph.json").read_bytes()))
+        self.assertEqual(report["impact"]["traversal"], "exhausted_index")
+        self.assertEqual(report["diet"]["decisions"], json.loads((ROOT / "examples/diff-diet/decisions.json").read_bytes()))
+        self.assertEqual({r["id"] for r in report["diet"]["baseline"]}, {"public", "invalid", "negative"})

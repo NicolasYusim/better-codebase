@@ -1,0 +1,60 @@
+"""Assemble the public checkout demo from reviewed, portable artifacts only."""
+import argparse
+import json
+from pathlib import Path
+import shutil
+import sys
+from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+DIET = ROOT / "examples/diff-diet"
+REVIEW = ROOT / "examples/review"
+RUNTIME = ROOT / "skills/better-codebase/runtime"
+sys.path.insert(0, str(RUNTIME))
+from bc_core import VERSION
+from bc_render import ASSETS, identity, render_html
+from bc_review import validate_report
+
+
+def build(out):
+    data = json.loads((DIET / "results.json").read_bytes())
+    report = json.loads((REVIEW / "report.json").read_bytes())
+    validate_report(report)
+    if not (report["tool_version"] == data["version"] == json.loads((ROOT / "plugin.json").read_bytes())["version"] == VERSION):
+        raise ValueError("replay the examples with the release runtime")
+    if (report["snapshot"]["root"] != "repo" or report["diet"]["source"]["root"] != "repo" or
+            report["graph"]["versions"]["Python"]["python"] != "withheld"):
+        raise ValueError("expected the portable checkout example")
+    if render_html(report) != (REVIEW / "report.html").read_text(encoding="utf8"):
+        raise ValueError("published HTML and report JSON differ")
+    out.mkdir(parents=True)
+    demo = ROOT / "demo"
+    page = (demo / "index.html").read_text(encoding="utf8")
+    for key, value in identity().items():
+        page = page.replace("@@" + key + "@@", value)
+    page = page.replace("@@THEME_JS@@", (ASSETS / "theme.js").read_text(encoding="utf8"))
+    for file in ("demo.css", "demo.js"):
+        page = page.replace("{{" + file + "}}", (demo / file).read_text(encoding="utf8"))
+    page = page.replace("{{results}}", json.dumps(data, ensure_ascii=True).replace("<", "\\u003c"))
+    (out / "index.html").write_text(page, encoding="utf8", newline="\n")
+    shutil.copyfile(REVIEW / "report.html", out / "report.html")
+    shutil.copyfile(ROOT / "assets/preview.png", out / "preview.png")
+    shutil.copyfile(DIET / "results.json", out / "results.json")
+    sources = [ROOT / "LICENSE", DIET / "replay.py", DIET / "matrix.py", REVIEW / "observation.json"]
+    fixture = ROOT / "evals/cases/diet/public-checkout/repo"
+    sources += [fixture / p for p in ("checkout.py", "pricing.py", "tests/test_pricing.py")]
+    # Only tracked distribution files. Neither private captures nor local dependencies belong here.
+    import subprocess
+    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "skills/better-codebase/runtime/"], cwd=ROOT)
+    sources += [ROOT / name for name in tracked.decode().split("\0") if name]
+    with ZipFile(out / "replay.zip", "w") as archive:
+        for path in sources:
+            if path.is_symlink() or path.resolve() != path or not path.is_file():
+                raise ValueError("expected regular distribution files")
+            archive.writestr(ZipInfo(path.relative_to(ROOT).as_posix()), path.read_bytes(), compress_type=ZIP_DEFLATED)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="new directory to publish")
+    build(parser.parse_args().output.resolve())

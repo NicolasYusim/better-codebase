@@ -1,0 +1,98 @@
+diff --git a/model_objects.py b/model_objects.py
+index 2d8d0adf8d905c40e68be3cc379f6fc36f08ee80..b5ca9c595aed34275d04cf2fac852cdc8a2e416a 100644
+--- a/model_objects.py
++++ b/model_objects.py
+@@ -23,6 +23,8 @@ class SpecialOfferType(Enum):
+     TEN_PERCENT_DISCOUNT = 2
+     TWO_FOR_AMOUNT = 3
+     FIVE_FOR_AMOUNT = 4
++    SIX_FOR_AMOUNT = 5
++
+ 
+ class Offer:
+     def __init__(self, offer_type, product, argument):
+diff --git a/shopping_cart.py b/shopping_cart.py
+index d143fff99416e5219e323118558151a038253e65..3512c6e19ee121aa1b9c66f00b28c52f10c4c37b 100644
+--- a/shopping_cart.py
++++ b/shopping_cart.py
+@@ -1,6 +1,6 @@
+ import math
+ 
+-from model_objects import ProductQuantity, SpecialOfferType, Discount
++from model_objects import ProductQuantity, ProductUnit, SpecialOfferType, Discount
+ 
+ 
+ class ShoppingCart:
+@@ -71,6 +71,13 @@ def _discount_for(product, quantity, unit_price, offer):
+         )
+         return Discount(product, "5 for " + str(offer.argument), -discount_amount)
+ 
++    if offer_type == SpecialOfferType.SIX_FOR_AMOUNT:
++        if product.unit != ProductUnit.EACH or whole_quantity < 6:
++            return None
++        groups = whole_quantity // 6
++        discount_amount = groups * (offer.argument - 6 * unit_price)
++        return Discount(product, "6 for " + str(offer.argument), discount_amount)
++
+     # The original division also ran for percentage and unrecognized offers.
+     math.floor(whole_quantity / 1)
+     if offer_type == SpecialOfferType.TEN_PERCENT_DISCOUNT:
+diff --git a/tests/test_six_for_amount.py b/tests/test_six_for_amount.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f7bab8bfad2db966282a3f8c9f7c0edc250bced6
+--- /dev/null
++++ b/tests/test_six_for_amount.py
+@@ -0,0 +1,53 @@
++import unittest
++
++from model_objects import Product, ProductUnit, SpecialOfferType
++from shopping_cart import ShoppingCart
++from teller import Teller
++from tests.fake_catalog import FakeCatalog
++
++
++class SixForAmountTest(unittest.TestCase):
++    def setUp(self):
++        self.catalog = FakeCatalog()
++        self.teller = Teller(self.catalog)
++        self.soap = Product("soap", ProductUnit.EACH)
++        self.catalog.add_product(self.soap, 2.0)
++        self.teller.add_special_offer(SpecialOfferType.SIX_FOR_AMOUNT, self.soap, 7.5)
++
++    def test_checkout_prices_complete_groups_and_leftover_units(self):
++        for quantity, total, discount_amounts in [
++            (5, 10.0, []),
++            (6, 7.5, [-4.5]),
++            (7, 9.5, [-4.5]),
++            (12, 15.0, [-9.0]),
++            (14, 19.0, [-9.0]),
++        ]:
++            with self.subTest(quantity=quantity):
++                cart = ShoppingCart()
++                cart.add_item_quantity(self.soap, quantity)
++
++                receipt = self.teller.checks_out_articles_from(cart)
++
++                self.assertEqual(receipt.total_price(), total)
++                self.assertEqual(
++                    [(d.product, d.description, d.discount_amount) for d in receipt.discounts],
++                    [(self.soap, "6 for 7.5", amount) for amount in discount_amounts],
++                )
++
++    def test_repeated_scans_qualify_alongside_a_five_item_offer(self):
++        sponges = Product("sponges", ProductUnit.EACH)
++        self.catalog.add_product(sponges, 1.0)
++        self.teller.add_special_offer(SpecialOfferType.FIVE_FOR_AMOUNT, sponges, 4.0)
++        cart = ShoppingCart()
++        for _ in range(5):
++            cart.add_item(self.soap)
++            cart.add_item(sponges)
++        cart.add_item(self.soap)
++
++        receipt = self.teller.checks_out_articles_from(cart)
++
++        self.assertEqual(receipt.total_price(), 11.5)
++        self.assertEqual(
++            [(d.product, d.description, d.discount_amount) for d in receipt.discounts],
++            [(self.soap, "6 for 7.5", -4.5), (sponges, "5 for 4.0", -1.0)],
++        )

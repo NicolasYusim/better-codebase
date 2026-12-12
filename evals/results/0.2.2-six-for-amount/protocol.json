@@ -1,0 +1,117 @@
+{
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "seconds": 300,
+  "slots": {
+    "block-01-O": {
+      "tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "patch": null
+    },
+    "block-01-A": {
+      "tree": "b9cae5ee6545fc4872187a15527eb35579e9bbd8",
+      "patch": "10a0fc0adf88a8982ebfc08e10d7f66748094ba733fd29da4f1dde672ec53cbf"
+    },
+    "block-01-B": {
+      "tree": "de2d255e784513ea43f57ea235a4fa1fde5dbe71",
+      "patch": "096f363c8ee735be3e10ef9bd24299a947fbda682910b643ee10393d1193097d"
+    },
+    "block-01-C": {
+      "tree": "8f18566061c076a9b652cef9dfdb4a11cd8b5675",
+      "patch": "0149dad0f660279500b4ce3827398f333be9f513cccbea6cb9c878c403ec05a3"
+    },
+    "block-02-A": {
+      "tree": "483e19e605bc06494493b899a93e0c63ba688f62",
+      "patch": "f8f0604cdf447dd50927b2bc9b319884db5d7659d59bec56041296b53bdec464"
+    },
+    "block-02-B": {
+      "tree": "fc356d8e507f98eb4b0f4603746d9a6f52cdf52b",
+      "patch": "5e217ac1895d80959519266bdefcaa855e18a7058a04a11981007dd84d8b6630"
+    },
+    "block-02-C": {
+      "tree": "aa26dc3dde12730e2e873a65f0d90c04c0631276",
+      "patch": "78b0dacc6ef12a0003e8482943b8f786732f4e3ebd7bdb9bfaf89f290ad4f31b"
+    },
+    "block-02-O": {
+      "tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "patch": null
+    },
+    "block-03-B": {
+      "tree": "ddab8335006c289309a26692a89985471fa76676",
+      "patch": "cd3920ea646fd0b27faf96a947efb9689a9e563bd7ae1b1fb9aaa90fa9c34f23"
+    },
+    "block-03-C": {
+      "tree": "ca1a10881786e40e0b76d1162fdc2f0da3cfd2f4",
+      "patch": "d072acafc54fab19bd83ca9df22f24aef8bdbad77bde2b73e8040288f19ef9b9"
+    },
+    "block-03-O": {
+      "tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "patch": null
+    },
+    "block-03-A": {
+      "tree": "934d18672ae591f9d444a48288eab2c0e2259c41",
+      "patch": "6f6d37df52b1e6c39750c66c03510398cc11a1a8f4d5106f1b0531fecdca5104"
+    },
+    "block-04-C": {
+      "tree": "b6d9bb3863eb393693f1262a32f8e18a5b1f2a9e",
+      "patch": "26599c41afa5461a9c4db20f94c423a60851b1d9c96953d315d6a1a7e257eb15"
+    },
+    "block-04-O": {
+      "tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "patch": null
+    },
+    "block-04-A": {
+      "tree": "626e00d364c73c3e340a5f710bf5aab1a128d777",
+      "patch": "4d5fcf224bd8758d65385d3ed54438d88434309f7ada9b296a401b4e00d6c202"
+    },
+    "block-04-B": {
+      "tree": "048836ffacbb283fd32e8de4034fa88481bd1bfa",
+      "patch": "9555e524f909f97b129174f85364fd6617255ca2d6db629cf4be22565f00930f"
+    },
+    "block-05-C": {
+      "tree": "23f454ccdd333393f5bd22b69c01d270b575a35e",
+      "patch": "e71c2c48b338b4a07e0a74f4abc961af838715712f3fd525c51c3d12c031db58"
+    },
+    "block-05-B": {
+      "tree": "35140a372e642a66f64de9c1adf96a770b38fb4d",
+      "patch": "758c4dd7a969b4194ad0af31b578aeb9d6107403366ea3b2ea4db71f5d3f0a12"
+    },
+    "block-05-A": {
+      "tree": "66a2bac85596852b59d36fc79f060663b81034d3",
+      "patch": "524084410bc5ce373569b761252db33b5c3dc7d0e42ffb43e28f191e83b4ad15"
+    },
+    "block-05-O": {
+      "tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "patch": null
+    },
+    "block-06-O": {
+      "tree": "1bb98c9dbfd51156e303a6c4a105da78f0096db0",
+      "patch": null
+    },
+    "block-06-B": {
+      "tree": "83133c0a92b1c79b54db227279f0d1f0e34e0bf1",
+      "patch": "f8c07392964caca3f7bb3bbaf93665498069f5b42ba7c01731e4c1356188ab4c"
+    },
+    "block-06-A": {
+      "tree": "d288a13d7f9c30e9e1d5a7df4f1487d1fa8359bd",
+      "patch": "0db2ada0ea77f3a9629d2d39a65a6d36e113a34249fd15ec380218d880efd0d6"
+    },
+    "block-06-C": {
+      "tree": "74e646bebeee986f4a916734e6bd68bc57b0f54e",
+      "patch": "8de6ec0f6367364294048ab227439cdd448f906badeb3845b59fa0474f0fae27"
+    }
+  },
+  "hashes": {
+    "evals/experiments/six-for-amount/study.py": "77331bacd4d1582b2a3b914acbe671a723e338e196119683587930e72e896143",
+    "evals/experiments/six-for-amount/task.md": "02bf6fde5870237f6e24a08fa32d6c6c3ac258897b02f380782193f34bede5f0",
+    "evals/experiments/six-for-amount/gate.py": "2e11b7124536c12733768a3519c9e9673d7ff912d7063a3616eaf4adecc10339",
+    "evals/experiments/supermarket-receipt/host.py": "bdf171a188d07f43c1541a2359ded2c615a4c1d54e1a27d87abf5eb348de5fa2",
+    "evals/experiments/supermarket-receipt/capture.py": "4a7daa6dba69173122db05dbe070fdce9bb4a4558659078c9a9c2b8108932b71",
+    "evals/experiments/supermarket-receipt/checks.py": "ba9caeaf5f5e5161633abb6eeb76e2ff75ff1a97a83694bb81d5781f8ebe4c48",
+    "evals/experiments/supermarket-receipt/prompts/common.md": "3fbde364871aed5eac1f44421534a591c1d96c1464b4ca71e388cbb06235bb10",
+    "evals/experiments/supermarket-receipt/requirements.lock": "5bfda82191628e55d7ee8e09355ef1fc33a3b274fa0fbcb7b2a1edfcaa9d1653",
+    "evals/harness.py": "7e0303d99c8d83e98bb3ed671cdc0dd9c305a52dd3d6ae694fe33109a435e508",
+    "evals/inventory.py": "7d46f6a9ce8c54c243a58a7c4c11b53da1d09f8f3ffc6e93815ecbff3c3ac605",
+    "skills/better-codebase/runtime/bc_process.py": "611f68ed30cee8e4bbe266cacce403207d2445459820880afd1dacf4ce603570",
+    "evals/results/refactor-diff-check/data/runs.json": "a0552b574eda8f305e28db0f50a96ae690c832a6f258bf8cd3f3544e6364d1ae"
+  }
+}

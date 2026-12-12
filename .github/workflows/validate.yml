@@ -77,3 +77,5 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/bc-browser" --no-save --no-package-lock playwright@1.57.0 axe-core@4.10.3
           "$RUNNER_TEMP/bc-browser/node_modules/.bin/playwright" install --with-deps chromium
           NODE_PATH="$RUNNER_TEMP/bc-browser/node_modules" node tests/report_browser.cjs
+          python -B scripts/build_pages.py "$RUNNER_TEMP/public"
+          NODE_PATH="$RUNNER_TEMP/bc-browser/node_modules" node tests/demo_browser.cjs "$RUNNER_TEMP/public"

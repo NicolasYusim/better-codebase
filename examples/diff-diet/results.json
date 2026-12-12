@@ -1,0 +1,104 @@
+{
+  "version": "0.2.2",
+  "variants": {
+    "inline": {
+      "patch": "--- a/pricing.py\n+++ b/pricing.py\n@@ -1,8 +1,4 @@\n def total(quantity):\n-    return _validated_total(quantity)\n-\n-\n-def _validated_total(quantity):\n     if quantity < 1:\n         raise ValueError(\"quantity must be positive\")\n     return quantity * 2\n",
+      "basic": {
+        "status": "accepted",
+        "checks": {
+          "public": {
+            "status": "passed",
+            "output": ""
+          },
+          "invalid": {
+            "status": "passed",
+            "output": ""
+          }
+        }
+      },
+      "extended": {
+        "status": "accepted",
+        "checks": {
+          "public": {
+            "status": "passed",
+            "output": ""
+          },
+          "invalid": {
+            "status": "passed",
+            "output": ""
+          },
+          "negative": {
+            "status": "passed",
+            "output": ""
+          }
+        }
+      }
+    },
+    "zero": {
+      "patch": "--- a/pricing.py\n+++ b/pricing.py\n@@ -1,8 +1,4 @@\n def total(quantity):\n-    return _validated_total(quantity)\n-\n-\n-def _validated_total(quantity):\n-    if quantity < 1:\n+    if quantity == 0:\n         raise ValueError(\"quantity must be positive\")\n     return quantity * 2\n",
+      "basic": {
+        "status": "accepted",
+        "checks": {
+          "public": {
+            "status": "passed",
+            "output": ""
+          },
+          "invalid": {
+            "status": "passed",
+            "output": ""
+          }
+        }
+      },
+      "extended": {
+        "status": "rejected",
+        "checks": {
+          "public": {
+            "status": "passed",
+            "output": ""
+          },
+          "invalid": {
+            "status": "passed",
+            "output": ""
+          },
+          "negative": {
+            "status": "failed",
+            "output": "charge(-1) returned -2"
+          }
+        }
+      }
+    },
+    "remove": {
+      "patch": "--- a/pricing.py\n+++ b/pricing.py\n@@ -1,8 +1,2 @@\n def total(quantity):\n-    return _validated_total(quantity)\n-\n-\n-def _validated_total(quantity):\n-    if quantity < 1:\n-        raise ValueError(\"quantity must be positive\")\n     return quantity * 2\n",
+      "basic": {
+        "status": "rejected",
+        "checks": {
+          "public": {
+            "status": "passed",
+            "output": ""
+          },
+          "invalid": {
+            "status": "failed",
+            "output": "charge(0) returned 0"
+          }
+        }
+      },
+      "extended": {
+        "status": "rejected",
+        "checks": {
+          "public": {
+            "status": "passed",
+            "output": ""
+          },
+          "invalid": {
+            "status": "failed",
+            "output": "charge(0) returned 0"
+          },
+          "negative": {
+            "status": "failed",
+            "output": "charge(-1) returned -2"
+          }
+        }
+      }
+    }
+  }
+}

@@ -27,19 +27,35 @@ def impact_notes(report):
     return list(dict.fromkeys(notes))
 
 
+def identity():
+    """Embed the same local typography, attribution and controls in both surfaces."""
+    fonts = []
+    for stem, name, weight in [("space", "Space Grotesk", "300 700"), ("plex", "IBM Plex Mono", "500")]:
+        folder = ASSETS / "fonts"
+        license_text = (folder / f"{stem}-OFL.txt").read_text(encoding="utf-8")
+        payload = base64.b64encode((folder / f"{stem}.woff2").read_bytes()).decode()
+        fonts.append(f"/* {license_text} */\n@font-face {{font-family:'{name}';font-weight:{weight};"
+                     f"font-display:swap;src:url(data:font/woff2;base64,{payload}) format('woff2')}}")
+    return {"FONTS": "\n".join(fonts), **{
+        file.split(".")[0].upper(): (ASSETS / file).read_text(encoding="utf-8").strip()
+        for file in ("brand.html", "theme.html", "identity.css")
+    }}
+
+
 def render_html(report):
     script = "\n".join((ASSETS / asset).read_text(encoding="utf-8")
-                       for asset in ("report-tabs.js", "report-dropdown.js", "report-export.js",
-                                     "evidence-list.js", "report-graph.js", "report.js"))
+                       for asset in ("theme.js", "report-tabs.js", "report-dropdown.js", "report-export.js",
+                                     "evidence-list.js", "report-graph.js", "report-image.js",
+                                     "report-variants.js", "report.js"))
     css = "\n".join((ASSETS / asset).read_text(encoding="utf-8")
                     for asset in ("report.css", "report-map.css", "report-tabs.css", "evidence-list.css",
-                                  "report-dropdown.css", "report-export.css"))
+                                  "report-dropdown.css", "report-export.css", "report-variants.css"))
     allowed_script = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     # JSON escapes are decoded by JSON.parse only after the HTML parser finishes.
     payload = json.dumps(report, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
     template = (ASSETS / "report.html").read_text(encoding="utf-8")
     notices = "".join("<li>" + html.escape(s) + "</li>" for s in impact_notes(report))
-    parts = dict(SCRIPT_HASH=allowed_script, CSS=css, JS=script, IMPACT=notices, DATA=payload)
+    parts = dict(**identity(), SCRIPT_HASH=allowed_script, CSS=css, JS=script, IMPACT=notices, DATA=payload)
     return re.sub(r"@@([A-Z_]+)@@", lambda token: parts[token[1]], template)
 
 

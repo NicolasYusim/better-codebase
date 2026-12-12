@@ -21,7 +21,7 @@ class DietTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name).resolve() / "diff check ✓"
         self.path.mkdir()
-        self.repo = replay.setup(self.path)
+        self.repo = replay.setup(self.path, negative=False)
         self.session = self.path / "session"
         self.contract_file = self.path / "contract.json"
         self.contract = json.loads(self.contract_file.read_text())
@@ -36,7 +36,7 @@ class DietTest(unittest.TestCase):
         replay.write_json(self.contract_file, self.contract)
         return self.run_diet("capture", "--repo", self.repo, "--contract", self.contract_file, *args)
 
-    def propose(self, old=replay.ORIGINAL, new=replay.REDUCED, path="pricing.py", verdict="try", extra=""):
+    def propose(self, old=replay.ORIGINAL, new=replay.REDUCED, path="pricing.py", verdict="try", extra="", **fields):
         patch = replay.patch(self.path, "delta.patch", old, new, path)
         if extra:
             with patch.open("ab") as stream:
@@ -46,10 +46,26 @@ class DietTest(unittest.TestCase):
             "challenger": "Preserve the invalid-quantity error through the real public caller.",
             "requirements": ["invalid", "public"], "verdict": verdict,
             "patch_sha256": hashlib.sha256(patch.read_bytes()).hexdigest(),
+            **fields,
         })
         result = self.run_diet("propose", "--proposal", self.path / "proposal.json", "--patch", patch)
         self.assertEqual(result, self.run_diet("show"))
         return result
+
+    def test_new_gap_blocks_only_the_proposal_and_failure_still_rejects(self):
+        self.capture()
+        gap = ["No negative quantity has been checked."]
+        weak = replay.REDUCED.replace("< 1", "== 0")
+        with self.assertRaisesRegex(ValueError, "proposal"):
+            self.propose(new=weak, limitations=[""])
+        result = self.propose(new=weak, limitations=gap)
+        row = result["decisions"][-1]
+        self.assertTrue(all(c["status"] == "passed" for c in row["checks"]))
+        self.assertEqual(row["status"], "unverified")
+        self.assertIn(gap[0], row["reason"])
+        self.assertEqual(result["selected_snapshot"], result["original_snapshot"])
+        self.assertEqual(self.propose(new=replay.BASE, limitations=gap)["decisions"][-1]["status"], "rejected")
+        self.assertEqual(self.propose()["decisions"][-1]["status"], "accepted")
 
     def test_capture_dirty_original_reject_regression_apply_scoped_and_restore(self):
         tracked = self.repo / "checkout.py"

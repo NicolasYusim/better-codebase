@@ -37,6 +37,8 @@ const renderEvidenceList = (() => {
   function displayRecord(list, record, initiallyOpen) {
     const item = add(list, "li");
     const details = add(item, "details", "source-record");
+    if (record.source) details.dataset.source = record.source;
+    if (record.target) details.dataset.target = record.target;
     const summary = add(details, "summary", "source-summary");
     const address = location(record.evidence);
     const citation = record.kind === "source" && address;
@@ -116,7 +118,7 @@ const renderEvidenceList = (() => {
 })();
 
 function relationshipEvidence(edge, nodeIndex) {
-  return {kind:edge.relation, meta:edge.relation.replaceAll("_"," "),
+  return {kind:edge.relation,source:edge.source,target:edge.target, meta:edge.relation.replaceAll("_"," "),
     title:(nodeIndex.get(edge.source)?.label || edge.source) + " → " + (nodeIndex.get(edge.target)?.label || edge.target),
     detail:[edge.origin,edge.resolution].filter(Boolean).join(" · ").replaceAll("_"," "), evidence:edge.evidence,
     provenance:[["Relationship",edge.relation],["Source node",edge.source],["Target node",edge.target],

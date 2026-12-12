@@ -35,7 +35,7 @@ Accept the same request after the host’s invocation. For example, use `$better
 | `better-testing` | Behavioral protection and verification gaps |
 | `better-performance` | Observed cost or established complexity |
 
-Load the selected specialists' instructions and consolidate their results here. Keep unavailable applicable owners blocked. Use reviewed only for completed inspection, not_applicable for an explained mismatch, and not_reviewed for an unexamined area. Render a reviewed domain without actionable findings as Clear.
+Load each selected specialist once. Share source spans and check results across owners on the same snapshot. Reopen evidence when it changes or needs independent confirmation. Keep unavailable applicable owners blocked. Use reviewed only for completed inspection, not_applicable for an explained mismatch, and not_reviewed for an unexamined area. Render a reviewed domain without actionable findings as Clear.
 
 ## Investigate and challenge
 
@@ -43,11 +43,11 @@ Trace representative paths. For [graph and impact analysis](references/graph.md)
 
 Use the [evidence model](references/evidence-model.md). Bind each finding to a stable contract/mechanism key, one owner, a snapshot and exact source spans. Explain the mechanism, consequence, impact, reach, confidence, change risk, smallest safe change and observable verification. Consolidate cases with one root cause. Challenge each proposal against its requirement, added concepts and a smaller alternative. Revisit the code independently for high-risk decisions. Record genuine rejected candidates and unresolved questions with reasons. Allow an empty list.
 
-For [Diff Diet](references/diff-diet.md), capture the intended behavior and independent acceptance checks, inspect consumers and run each proposed reduction through the candidate manager. Preserve both patches and the decision journal. Retain a minimal original when no candidate earns acceptance.
+For [Diff Diet](references/diff-diet.md), route acceptance checks to `better-testing` before capture and when a proposal exposes a new risk. Record unresolved scenarios in the contract or proposal. Inspect consumers and run each reduction through the candidate manager. Preserve both patches and the decision journal. Retain the original when no candidate earns acceptance.
 
 ## Return or act on results
 
-Publish the snapshot, baseline, coverage, findings, verification gaps, real rejected alternatives, proposed sequence and recommendation. Supply verification in each finding. Summarize coverage and high-impact decisions in text; include JSON and the offline report when output is requested.
+Record the snapshot, baseline, coverage, findings with verification, gaps, rejected alternatives, sequence and recommendation once. When delivering saved reports, link the JSON and offline HTML and summarize the decision, key evidence and uncertainty in chat. Keep a chat-only review self-contained.
 
 Before implementation use [the safe implementation protocol](references/safe-implementation.md) and run `recheck`. Re-read the current mechanism and relevant consumers even when fingerprints match. Close resolved findings, withdraw unsupported ones and rebind revised findings to the current bytes. Preserve the user's selection and run the relevant checks after each material change.
 

@@ -1,20 +1,45 @@
-# ![Better Codebase](assets/better-codebase.png)
+# Better Codebase
 
-Better Codebase works with Codex, Claude Code, Mistral Vibe and Google Antigravity. It helps you decide which changes to an existing codebase are worth making. For each finding, the reviewer points to the code responsible, explains the consequence and shows how to check the proposed fix. The report also records refactors it considered and ruled out.
+[![Validate](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml/badge.svg)](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml)
+[![Version](https://img.shields.io/badge/version-0.2.2-006553)](CHANGELOG.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-335867)](LICENSE)
+[![Clients](https://img.shields.io/badge/clients-Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Mistral%20Vibe%20%C2%B7%20Antigravity-364751)](#install)
 
-A review is read-only by default. If the evidence supports leaving the code alone, `No change` is a valid recommendation.
+**How much of your AI-generated diff do you actually need?**
 
-[Install](#install) · [Run a review](#use) · [Refactoring experiment](#refactoring-experiment) · [Evaluation cases](#reproducible-evals)
+Better Codebase traces the callers affected by a change, compares smaller patches against the same independent checks and explains which changes are worth keeping. It works with Codex, Claude Code, Mistral Vibe and Google Antigravity.
 
-<a id="the-10-second-difference"></a>
+**[Try the live demo ↗](https://nicolasyusim.github.io/better-codebase/)** · [Install](#install) · [Run a review](#use) · [Read the experiments](#reproducible-evals)
 
-## Why it is different
+[![Two four-line patches pass for 3 and 0 items. With −1, only the original condition still raises ValueError.](assets/diff-diet.png)](https://nicolasyusim.github.io/better-codebase/)
 
-**A payment retry that can charge twice.** In the payment fixture, the gateway can accept a charge and time out before the caller receives a receipt. The retry loop creates a fresh idempotency key on each attempt. From the gateway’s point of view, the second attempt can look like a new payment. The existing test passes because its first request fails *before* the gateway accepts it. [Retry loop, lines 32–42](evals/cases/overengineering/payment-retries/repo/src/payment/retry.ts#L32-L42) · [Existing test](evals/cases/overengineering/payment-retries/repo/test/payment/retry.test.ts#L10-L26)
+## Diff Diet in one checkout
 
-The expected review recommends reusing one key for the order. To verify the fix, let the gateway accept the first charge but time out before returning a receipt. Retry and check that only one charge was recorded. Splitting the payment service would still leave the key in the wrong place. [Expected finding and rejected refactors](evals/cases/overengineering/payment-retries/oracle.json)
+An agent adds a private helper to reject nonpositive quantities. You can inline the helper. Can you also simplify the condition?
 
-**Two pricing functions worth keeping separate.** A customer discount and a supplier-funded rebate both use rates of 5% and 10%. One depends on years of loyalty and has a cap of 75. The other depends on quarterly volume and has a cap of 500. The rules have different owners. A shared calculator would make independent policy changes touch the same code. The expected review has zero actionable findings. [Customer discount](evals/cases/duplication/discount-policies/repo/src/pricing/customer_discount.py) · [Partner rebate](evals/cases/duplication/discount-policies/repo/src/pricing/partner_rebate.py) · [Expected decision](evals/cases/duplication/discount-policies/oracle.json)
+```diff
+-    if quantity < 1:
++    if quantity == 0:
+         raise ValueError("quantity must be positive")
+```
+
+| Candidate | Test 3 and 0 | Also test −1 |
+| --- | --- | --- |
+| Inline the helper and keep the guard | Accepted | Accepted |
+| Reject only zero | Accepted | Rejected |
+| Remove the guard | Rejected | Rejected |
+
+The second patch passes both initial checks. Yet `charge(-1)` returns `-2` instead of raising `ValueError`. **Accepted means the patch passed the agreed checks.** If the reviewer identifies a missing check and cannot run it, Diff Diet can record the gap and keep the previous version.
+
+[Explore the original call graph](https://nicolasyusim.github.io/better-codebase/report.html) · [Inspect all six runs](examples/diff-diet/results.json) · [Reproduce locally](#replay-the-demo)
+
+After installing, try this in Codex on your own change.
+
+```text
+$better-codebase diet preview my checkout change. Keep the existing public errors and explain which edits I can drop.
+```
+
+A review is read-only by default. A preview tests candidates in disposable trees. Only an explicit `diet apply` writes the selected reduction to your checkout. Keeping the original patch is a valid result.
 
 ## Install
 
@@ -100,6 +125,16 @@ $better-codebase implement findings 1 and 3
 
 Implementation is limited to selected findings or a change scope you’ve approved. A bare `implement` with no earlier report or clear scope stops after review and planning. The implementation protocol calls for preserving public contracts and rerunning the relevant checks after each material change. The same arguments work with the invocation for your client above. [Implementation protocol](skills/better-codebase/references/safe-implementation.md)
 
+<a id="the-10-second-difference"></a>
+
+## Why it is different
+
+**A payment retry that can charge twice.** In the payment fixture, the gateway can accept a charge and time out before the caller receives a receipt. The retry loop creates a fresh idempotency key on each attempt. From the gateway’s point of view, the second attempt can look like a new payment. The existing test passes because its first request fails *before* the gateway accepts it. [Retry loop, lines 32–42](evals/cases/overengineering/payment-retries/repo/src/payment/retry.ts#L32-L42) · [Existing test](evals/cases/overengineering/payment-retries/repo/test/payment/retry.test.ts#L10-L26)
+
+The expected review recommends reusing one key for the order. To verify the fix, let the gateway accept the first charge but time out before returning a receipt. Retry and check that only one charge was recorded. Splitting the payment service would still leave the key in the wrong place. [Expected finding and rejected refactors](evals/cases/overengineering/payment-retries/oracle.json)
+
+**Two pricing functions worth keeping separate.** A customer discount and a supplier-funded rebate both use rates of 5% and 10%. One depends on years of loyalty and has a cap of 75. The other depends on quarterly volume and has a cap of 500. The rules have different owners. A shared calculator would make independent policy changes touch the same code. The expected review has zero actionable findings. [Customer discount](evals/cases/duplication/discount-policies/repo/src/pricing/customer_discount.py) · [Partner rebate](evals/cases/duplication/discount-policies/repo/src/pricing/partner_rebate.py) · [Expected decision](evals/cases/duplication/discount-policies/oracle.json)
+
 ## How it works
 
 The [main skill](skills/better-codebase/SKILL.md) starts with the repository’s own instructions and checks. It records the baseline so that someone reading the report can tell which failures were already present. Quick review routes to owners using inspected contracts and risks. Full review accounts for every domain. The reviewer records inspected, inapplicable, unexamined or blocked areas and groups related observations under one root cause. A domain marked `Clear` was inspected and yielded no actionable finding.
@@ -138,30 +173,45 @@ $better-codebase diet preview the billing change and preserve its retry contract
 For direct use, set `BC` to the installed orchestrator’s absolute `runtime/bc.py` path and `PROJECT` to the Git checkout. Set `RUN` to a dedicated output directory outside it. In a clone, the entry point is [skills/better-codebase/runtime/bc.py](skills/better-codebase/runtime/bc.py).
 
 ```sh
-python3 "$BC" review --repo "$PROJECT" --base HEAD --diff --graph off --out "$RUN"
-python3 "$BC" map --repo "$PROJECT" --out "$RUN"
+python3 "$BC" review --repo "$PROJECT" --base HEAD --diff --graph build --out "$RUN"
 python3 "$BC" query --report "$RUN/report.json" --operation impact
 python3 "$BC" recheck --repo "$PROJECT" --report "$RUN/report.json"
 ```
 
-The first pass inventories the source. The host then reads the relevant code, records coverage and findings in a snapshot-bound observations file, and reruns review with `--observations`. Open `report.html` directly in a browser. In **Structure**, select a file to explore its module, then select a function to trace its incoming and outgoing relationships. Use the relation filter to isolate calls or imports, inspect the source lines on the right, and use **Back** to return to the previous map. The **Diff impact** view opens the same explorer around changed paths and affected consumers. Use **Export ZIP** in the header to download the interactive HTML and its snapshot JSON together. Markdown also accompanies the report. Omit `--out` for stdout and no persistent cache. [Runtime and input format](skills/better-codebase/references/workflow.md) · [Interactive example](examples/review/report.html)
+The first command captures the diff and builds the graph together. Keep this directory for the same review. A standalone `map` writes its own reports, so give it a separate directory. Use the short command output to select owners and check traversal bounds. The host then reads the relevant code, records coverage and findings in a snapshot-bound observations file, and reruns review with `--observations`. Open `report.html` directly in a browser. In **Structure**, select a file to explore its module, then select a function to trace its incoming and outgoing relationships. Use the relation filter to isolate calls or imports, inspect the source lines on the right, and use **Back** to return to the previous map. The **Diff impact** view opens the same explorer around changed paths and affected consumers. Select **Present** to hide the panels and pin connections without moving nodes. Choose **Image** for a PNG or SVG preview. Names are hidden by default, but the structure and any caption you type remain visible. Check the preview before sharing.
+
+[![The checkout dependency map in presentation mode, with possible calls highlighted and an unresolved reference to ValueError.](assets/dependency-map.png)](https://nicolasyusim.github.io/better-codebase/report.html)
+
+Use **Export ZIP** in the header to download the interactive HTML and its snapshot JSON together. Markdown also accompanies the report. Omit `--out` for stdout and no persistent cache. [Runtime and input format](skills/better-codebase/references/workflow.md) · [Interactive report](https://nicolasyusim.github.io/better-codebase/report.html)
 
 Better Codebase builds its own directed graph from the captured source. The Python analyzer uses the standard library. Language adapters can use a local syntax parser to resolve imports, definitions and potential calls. Auto reuses a matching cache and map forces a rebuild. The report records which files the analyzers handled, along with unresolved targets and parser failures. [Supported languages, setup and queries](skills/better-codebase/references/graph.md)
 
 Diff Diet reads an external contract and independent check assets, captures the original overlay, and tests proposed patches in disposable trees. Only explicit `diet apply` changes source files. Capture, restore and show work with the saved session. Use `--diet-result "$SESSION/comparison.json"` on the original checkout to include both variants in a review. [Candidate lifecycle and commands](skills/better-codebase/references/diff-diet.md) · [Replay the checkout example](examples/diff-diet/replay.py)
 
-Reproduce the example with `python3 examples/diff-diet/replay.py --report /tmp/bc-checkout-example`, choosing a new directory. This builds the graph, runs the original and candidate acceptance checks, and compares the retained trees. The output directory contains the local review in `report/` and a copy for sharing in `publish/` that uses paths relative to the fixture. [Source graph](examples/review/graph.json) · [Review](examples/review/report.md) · [Original patch](examples/diff-diet/original.patch) · [Reduced patch](examples/diff-diet/reduced.patch) · [Decisions](examples/diff-diet/decisions.json)
+### Replay the demo
+
+From a clone, choose new output paths and run the following with Python 3.10+ and Git. The first command reproduces the table above. The second runs a separate two-step reduction with all three checks. The last builds a local copy of the demo from the published results. Open the resulting `index.html` in a browser.
+
+```sh
+python3 examples/diff-diet/matrix.py /tmp/bc-results.json
+python3 examples/diff-diet/replay.py --report /tmp/bc-checkout-example
+python3 scripts/build_pages.py /tmp/bc-demo
+```
+
+The two-step replay builds the graph, runs the original and candidate acceptance checks, and compares the retained trees. The output directory contains the local review in `report/` and a copy for sharing in `publish/` that uses paths relative to the fixture. [Source graph](examples/review/graph.json) · [Review](examples/review/report.md) · [Original patch](examples/diff-diet/original.patch) · [Reduced patch](examples/diff-diet/reduced.patch) · [Decisions](examples/diff-diet/decisions.json)
 
 ## Reproducible evals
 
-The seven evaluation scenarios include the four original quick cases with expected findings and examples of refactors to reject. Alongside [payment retries](evals/cases/overengineering/payment-retries/README.md) and [discount policies](evals/cases/duplication/discount-policies/README.md), two cases cover different review failures.
+[Review time and tokens](evals/results/0.2.2-review-cost.md) · [Adding a six-item offer](evals/results/0.2.2-six-for-amount/README.md) · [Blind refactoring comparison](#refactoring-experiment)
+
+The evaluation scenarios include the four original quick cases with expected findings and examples of refactors to reject. Alongside [payment retries](evals/cases/overengineering/payment-retries/README.md) and [discount policies](evals/cases/duplication/discount-policies/README.md), two cases cover different review failures.
 
 - [Tenant context](evals/cases/architecture/tenant-context/README.md) asks whether an order keeps the right tenant identity across an asynchronous boundary.
 - [Session expiry](evals/cases/testing/session-expiry/README.md) asks how a test can pass when a duration in seconds is added to a timestamp in milliseconds. The test checks the call to save the session and misses the expiry value it saves.
 
 To compare the skill with an ordinary review, give each fresh session only the case’s `repo/` directory. Use the same model version and prompt, with the same tools, permissions and runtime budget. Keep the answer key in `oracle.json` out of both sessions until scoring. The rubric counts false positives as well as correct findings, including suggestions presented as optional cleanup.
 
-Run `python3 evals/harness.py fixtures` for the four quick fixture baselines. The harness records raw host responses or startup failures and supports independent scoring. The repository also includes targeted regression cases. No completed live comparison accompanies 0.2.0. [Evaluation protocol](evals/README.md) · [Verified tools and platforms](evals/results/0.2.0-compatibility.md)
+Run `python3 evals/harness.py fixtures` for the four quick fixture baselines. The harness records raw host responses or startup failures and supports independent scoring. The repository also includes targeted regression cases. [Evaluation protocol](evals/README.md) · [Verified tools and platforms](evals/results/0.2.0-compatibility.md)
 
 ### Refactoring experiment
 
@@ -169,7 +219,11 @@ Better Codebase 0.2.1 asks one extra question before handing back a refactor. If
 
 We ran six blocks on each of two Python exercises, Supermarket Receipt and DiagramPrinter. In each block, ordinary Sol, Sol with the previous skill and Sol with the revised skill worked from the same code and written review, in fresh sessions with ten minutes each. The graph was off. All 36 refactors passed independent behavior checks. A model judge ranked each block’s anonymous patches, including their tests. The revised skill placed above ordinary Sol in **7 of 11 scored pairs** and above the previous skill in **6 of 11**. One of the 12 planned primary ballots was unavailable. Ordinary Sol and the revised skill each placed first in four blocks. [Full results and patches](evals/results/refactor-diff-check/README.md) · [Design and judging criteria](evals/experiments/refactor-diff-check/design.md)
 
-Three blinded model reviewers later compared just the production code from the two skill versions. Across 12 pairs they preferred the revised code in **5**, the previous code in **2**, and called **5** ties. The five-item offer above was a unanimous choice. These were repeated runs on two exercises. How much easier the next real feature would be to implement remains an open question. [Votes and code examples](evals/results/refactor-diff-check/production-review.md)
+Three blinded model reviewers later compared just the production code from the two skill versions. Across 12 pairs they preferred the revised code in **5**, the previous code in **2**, and called **5** ties. The five-item offer above was a unanimous choice. These were repeated runs on two exercises. A follow-up measured the next change to the discount rules. [Votes and code examples](evals/results/refactor-diff-check/production-review.md)
+
+### Adding a new discount after refactoring
+
+We asked fresh sessions to add a six-item offer while keeping the existing five-item one. **All 24 first attempts passed**, including six on the original code. Each patch touched the same three files. Starting from refactors by the revised skill, the median time was 54.5 seconds, compared with 62.6 seconds on the original. The earlier skill had a median of 52.3 seconds. Six blocks on one exercise leave the value of the initial refactor uncertain. [Per-run timings, patches and checks](evals/results/0.2.2-six-for-amount/README.md)
 
 ### 0.2.1 verification and Supermarket Receipt
 
@@ -194,4 +248,4 @@ python3 scripts/check_repo.py
 python3 -m unittest discover -s tests -v
 ```
 
-The validator checks the skill definitions and their links, the plugin metadata and the evaluation fixtures. For changes to a review rule, the contribution guide identifies which specialist owns it. [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE) · [Third-party notices for the evaluation code](THIRD_PARTY_NOTICES.md)
+The validator checks the skill definitions and their links, the plugin metadata and the evaluation fixtures. For changes to a review rule, the contribution guide identifies which specialist owns it. [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE) · [Third-party notices for the evaluation code and fonts](THIRD_PARTY_NOTICES.md)

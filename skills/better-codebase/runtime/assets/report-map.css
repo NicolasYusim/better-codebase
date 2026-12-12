@@ -1,15 +1,15 @@
 .rg-shell { position: relative; }
-.rg-shell .rg-viewport { background: var(--graph-bg); overflow: auto; overscroll-behavior: contain; }
+.rg-shell .rg-viewport { background: var(--dots) center / 18px 18px, var(--graph-bg); overflow: auto; overscroll-behavior: contain; }
 .rg-viewport[data-panning] { cursor: grabbing; user-select: none; }
 .rg-svg { display: block; max-width: none; }
-.rg-card { fill: var(--panel); stroke: var(--rule); stroke-width: 1; }
+.rg-card { fill: var(--graph-card); stroke: var(--rule); stroke-width: 1; }
 .rg-node { --tile-icon: var(--node-tone, var(--secondary)); }
 .rg-node:hover .rg-card { stroke: var(--strong-border); }
 .rg-node .rg-label, .rg-node .rg-subtitle {
-  font-family: var(--sans, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+  font-family: var(--sans);
   text-anchor: start; pointer-events: none;
 }
-.rg-label { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.rg-node .rg-label { fill: var(--ink); font: 500 13px var(--mono); letter-spacing: -.03em; }
 .rg-subtitle { fill: var(--muted); font-size: 11.5px; font-weight: 400; }
 .rg-glyph { color: var(--tile-icon); pointer-events: none; }
 .rg-glyph path { stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
@@ -19,45 +19,48 @@
 .rg-glyph .rg-icon-ink { fill: none; stroke: var(--panel); stroke-width: 1.4; }
 .rg-glyph .rg-folder-face { fill: color-mix(in srgb,currentColor 72%,var(--panel)); stroke: none; }
 .rg-glyph .rg-function-mark { fill: currentColor; stroke: none; }
-.rg-node[data-active="true"] {
-  --rg-fill: var(--accent);
-  --rg-border: var(--accent);
-  --rg-ink: var(--on-accent);
-  --rg-caption: var(--on-accent);
-  --rg-glyph: var(--on-accent);
+.rg-node[data-active="true"] .rg-card {
+  fill: var(--selection); stroke: var(--accent); stroke-width: 1.7;
+  filter: drop-shadow(0 3px 10px color-mix(in srgb,var(--accent) 13%,transparent));
 }
-.rg-node[data-active="true"] .rg-card { fill: var(--rg-fill); stroke: var(--rg-border); }
-.rg-node[data-active="true"] .rg-glyph { color: var(--rg-glyph); }
-.rg-node[data-active="true"] .rg-icon-ink { stroke: var(--rg-fill); }
-.rg-node[data-active="true"] .rg-icon-fold { fill: color-mix(in srgb,currentColor 50%,var(--rg-fill)); }
-.rg-node[data-active="true"] .rg-folder-face { fill: color-mix(in srgb,currentColor 75%,var(--rg-fill)); }
-.rg-node[data-active="true"] .rg-label { fill: var(--rg-ink); font-size: 14px; }
-.rg-node[data-active="true"] .rg-subtitle { fill: var(--rg-caption); }
-.rg-node[data-art="portrait"] .rg-label { font-size: 18px; font-weight: 640; }
+.rg-node[data-active="true"] .rg-label { font-size: 14px; }
+.rg-node[data-active="true"] .rg-glyph { color: var(--accent); }
+.rg-node[data-art="portrait"] .rg-label { font-size: 18px; }
 .rg-node[data-art="wide"] .rg-label { font-size: 16px; }
 .rg-node[data-art="portrait"] .rg-subtitle, .rg-node[data-art="wide"] .rg-subtitle { font-size: 12px; }
-.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-card { fill: var(--selection); stroke: var(--accent); }
-.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-label { fill: var(--ink); }
-.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-subtitle { fill: var(--secondary); }
-.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-glyph { color: var(--accent); }
-.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-icon-ink { stroke: var(--panel); }
-.rg-svg[data-mode="overview"] .rg-node[data-active="true"] .rg-icon-fold { fill: var(--selection); }
+.rg-node[data-tone="external"] .rg-card { stroke-dasharray: 4 3; }
+.rg-node[data-test] .rg-glyph { color: var(--positive); }
+.rg-node[data-tone="changed"]:not([data-active="true"]) .rg-card { stroke: color-mix(in srgb,var(--warning) 67%,var(--rule)); }
+.rg-node[data-tone="changed"] .rg-subtitle { fill: var(--warning); }
+.rg-node[data-near] .rg-card { stroke: var(--accent); }
+.rg-node[data-fade] { opacity: .54; }
+.rg-node .rg-card:hover { stroke: var(--accent); }
+.rg-node[data-tone="external"] .rg-label { fill: var(--secondary); }
 .rg-focus-ring { opacity: 0; fill: none; stroke: var(--accent); stroke-width: 2; }
 .rg-node:focus-visible .rg-focus-ring { opacity: 1; }
 .rg-edge { stroke-linecap: round; stroke-linejoin: round; }
-@media (prefers-color-scheme: dark) and (forced-colors: none) {
-  .rg-node[data-active="false"] .rg-card { fill: var(--graph-card, var(--panel)); }
-  .rg-node[data-active="false"] .rg-icon-ink { stroke: var(--graph-card, var(--panel)); }
-  .rg-svg:not([data-mode="overview"]) .rg-node[data-active="true"] {
-    --rg-fill: var(--graph-active-surface, var(--accent));
-    --rg-border: var(--graph-active-border, var(--accent));
-    --rg-ink: var(--graph-active-ink, var(--on-accent));
-    --rg-caption: color-mix(in srgb, var(--rg-ink) 85%, var(--rg-fill));
-    --rg-glyph: var(--graph-active-glyph, var(--on-accent));
-  }
+.rg-edge[data-lit] { filter: drop-shadow(0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)); }
+.rg-cluster { fill: color-mix(in srgb,var(--graph-file) 6%,transparent); stroke: var(--rule); }
+.rg-map { position:absolute; right:12px; bottom:12px; width:115px; max-height:108px; background:var(--panel); border:1px solid var(--rule); border-radius:6px; cursor:crosshair; }
+.rg-map[hidden] { display:none; }
+@container (width <= 820px) {
+  .rg-shell { display:flex; flex-wrap:wrap; align-items:center; }
+  .rg-shell .rg-viewport { flex:0 0 100%; min-width:0; }
+  .rg-map { position:static; margin:5px 8px; width:74px; max-height:54px; }
+  .rg-zoom { position:static; order:1; margin:6px 8px 6px auto; }
+  .rg-zoom button { min-width:44px; min-height:44px; padding-inline:6px; }
+}
+@container (480px < width <= 820px) {
+  .rg-shell:has(.rg-map[hidden]) .rg-zoom { position:absolute; margin:0; }
+  .rg-shell:has(.rg-map[hidden]) .rg-zoom button { min-height:2rem; min-width:2rem; }
+}
+.source-record[data-highlight] > summary { background:var(--selection); border-radius:5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rg-node, .rg-card, .rg-edge { transition: opacity .16s, stroke .16s, fill .16s; }
 }
 @media (forced-colors: active) {
-  .rg-card { fill: Canvas; stroke: CanvasText; }
+  .rg-node[data-fade] { opacity:1; }
+  .rg-node .rg-card { fill: Canvas; stroke: CanvasText; }
   .rg-node[data-active="true"] .rg-card { fill: Highlight; stroke: Highlight; }
   .rg-node[data-active="true"] .rg-label, .rg-node[data-active="true"] .rg-subtitle { fill: HighlightText; }
   .rg-node[data-active="true"] .rg-glyph { color: HighlightText; }
@@ -66,3 +69,7 @@
   .rg-glyph .rg-icon-fold { fill: Canvas; }
   .rg-node[data-active="true"] .rg-icon-ink { stroke: Highlight; }
 }
+
+.rg-node .rg-continuation { font:500 13px var(--mono); fill:var(--ink); letter-spacing:-.03em; }
+@media (prefers-contrast: more) { .rg-node[data-fade] { opacity:1; } }
+.rg-node[data-pinned] .rg-card { stroke:var(--accent); stroke-width:2.5; }

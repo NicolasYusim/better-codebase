@@ -4,22 +4,23 @@ Use Git with object-format and shallow-fetch support and the Python interpreter 
 
 ## Capture requirements and the original
 
-Agree on the behavior, public contracts, literal file scope and checks with the requester. Inspect callers, test assertions, configuration, exports and error paths. Include unchanged public consumers in the contract. List unresolved scenarios in `limitations`. Keep a minimal original when a reduction adds no value.
+Agree on the behavior, public contracts, literal file scope and checks with the requester. Inspect callers, configuration, exports and error paths. Include unchanged public consumers in the contract. Use [Better Testing](../../better-testing/SKILL.md#challenge-independent-acceptance-checks) to challenge the assertions before capture. List unresolved scenarios in `limitations`. Keep a minimal original when a reduction adds no value.
 
 Write a UTF-8 contract outside the repository. For example, put `contract.json` next to an independently authored `verify.py`. Keep these files and the session outside the proposing agent's writable scope. Pass only the current source, intended behavior and bounded proposal request to that agent.
 
 ```json
 {
   "task": "Reject nonpositive checkout quantities.",
-  "intended_behavior": "Keep positive prices and raise the documented error for zero.",
+  "intended_behavior": "Keep positive prices and raise the documented error for zero and negative quantities.",
   "scope": ["pricing.py"],
-  "criteria": {"invalid": "Raise ValueError with the documented message for zero."},
+  "criteria": {"invalid": "Reject zero with ValueError.", "negative": "Reject negative quantities with ValueError."},
   "contracts": {"public": "The unchanged checkout.charge caller returns the existing positive total."},
   "consumers": ["checkout.py"],
   "protected": ["tests/test_pricing.py"],
   "assets": ["verify.py"],
   "checks": [
     {"id": "invalid-checkout", "covers": ["invalid"], "argv": ["{python}", "-I", "{checks}/verify.py", "invalid"]},
+    {"id": "negative-checkout", "covers": ["negative"], "argv": ["{python}", "-I", "{checks}/verify.py", "negative"]},
     {"id": "public-checkout", "covers": ["public"], "argv": ["{python}", "-I", "{checks}/verify.py", "public"]}
   ],
   "limitations": []
@@ -52,14 +53,14 @@ Save the rationale and patch digest as UTF-8 proposal JSON. Compute the digest w
 {
   "purpose": "The private wrapper runs the quantity check before pricing.",
   "reduction": "Inline its single call into total and keep the same ValueError.",
-  "requirements": ["invalid", "public"],
-  "challenger": "checkout.py calls total directly. Keep its signature and verify zero through that caller.",
+  "requirements": ["invalid", "negative", "public"],
+  "challenger": "Keep the signature and verify both zero and negative quantities through checkout.charge.",
   "verdict": "try",
   "patch_sha256": "<hex digest of the proposed delta>"
 }
 ```
 
-Use `verdict: reject` to log an independently rejected suggestion. Use `try` to evaluate a bounded reduction. The host owns this engineering decision. The runtime enforces scope and test protection, checks the exact patch digest and binds every run to its actual candidate tree.
+Use `verdict: reject` to log an independently rejected suggestion. Use `try` to evaluate a bounded reduction. If a new gap emerges after capture, include a proposal field such as `"limitations": ["The new rounding branch has no independent check."]`. A passing candidate with a declared gap stays `unverified`. A failed check still rejects it. For a stronger suite, start a fresh capture and replay the original and proposals against the same frozen checks. Never edit a captured asset in place.
 
 ```sh
 python3 "$BC" diet propose --session "$SESSION" --proposal "$PROPOSAL" --patch "$DELTA"

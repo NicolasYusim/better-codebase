@@ -62,6 +62,12 @@ A missing test is actionable when all are true:
 
 Do not require tests for trivial delegation, generated code, framework internals, or every defensive branch without a credible failure cost.
 
+### Challenge independent acceptance checks
+
+Before freezing checks for a reduction, compare the intended behavior and consumer contract with the actual inputs and assertions. For a changed decision, try to name a plausible wrong implementation that still passes. Find a distinguishing input and predict its observable result from the contract. For example, checking only zero cannot distinguish rejecting nonpositive quantities from rejecting zero alone. Check a negative quantity through the caller and preserve the first valid value where relevant.
+
+Propose the smallest independent check that distinguishes the two. Run it on the original and each candidate under the same conditions. If the expected result is disputed or the check cannot run, name the specific missing evidence and keep the change unverified. Revisit this analysis when a proposal changes the rule. Skip extra cases when existing assertions already distinguish the credible regression.
+
 ### 4. Improve the test boundary
 
 Prefer:
