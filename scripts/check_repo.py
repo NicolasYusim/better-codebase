@@ -7,6 +7,7 @@ import json
 import re
 import subprocess
 import sys
+from xml.etree import ElementTree
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 
@@ -214,6 +215,35 @@ def validate_skills(errors: list[str]) -> None:
             errors.append(f"better-codebase: missing direct reference to {reference}")
 
 
+def validate_listing(interface, errors):
+    """Check the directory limits and the square SVGs used by this plugin."""
+    for key, limit in (("displayName", 30), ("shortDescription", 30), ("longDescription", 4000),
+                       ("developerName", 80), ("websiteURL", 1024)):
+        value = interface.get(key)
+        if not nonempty(value) or len(value) > limit:
+            errors.append(f"Codex listing: {key} needs 1 to {limit} characters")
+    prompts = interface.get("defaultPrompt")
+    if isinstance(prompts, list) and all(isinstance(s, str) for s in prompts):
+        if len(prompts) > 3 or len(set(prompts)) != len(prompts) or any(len(s) > 128 for s in prompts):
+            errors.append("Codex listing: use up to three unique prompts of at most 128 characters")
+    for key in ("composerIcon", "composerIconDark", "logo", "logoDark"):
+        name = interface.get(key)
+        if not isinstance(name, str) or not re.fullmatch(r"\./assets/brand/[\w-]+\.svg", name):
+            errors.append(f"Codex listing: invalid {key} path")
+            continue
+        path = ROOT / name
+        try:
+            if path.resolve() != path or path.stat().st_size > 5 * 1024 * 1024:
+                raise ValueError("expected a regular SVG up to 5 MiB")
+            svg = ElementTree.parse(path).getroot()
+            size = int(svg.get("width", "0"))
+            if (svg.tag != "{http://www.w3.org/2000/svg}svg" or size < 48 or
+                    svg.get("height") != str(size) or svg.get("viewBox") != f"0 0 {size} {size}"):
+                raise ValueError("expected a square SVG with a matching viewBox of at least 48 units")
+        except (OSError, ValueError, ElementTree.ParseError) as exc:
+            errors.append(f"Codex listing: cannot use {key} ({exc})")
+
+
 def validate_manifests(errors: list[str]) -> None:
     manifests = {
         "Codex": load_json(ROOT / ".codex-plugin/plugin.json", errors),
@@ -260,9 +290,9 @@ def validate_manifests(errors: list[str]) -> None:
         if not isinstance(interface, dict):
             errors.append("Codex manifest: interface must be an object")
         else:
-            for key in ("displayName", "shortDescription", "longDescription", "developerName", "category"):
-                if not nonempty(interface.get(key)):
-                    errors.append(f"Codex manifest: interface.{key} requires text")
+            validate_listing(interface, errors)
+            if not nonempty(interface.get("category")):
+                errors.append("Codex manifest: interface.category requires text")
             for key in ("capabilities", "defaultPrompt"):
                 entries = interface.get(key)
                 if not isinstance(entries, list) or not entries or not all(map(nonempty, entries)):

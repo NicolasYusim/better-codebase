@@ -1,4 +1,4 @@
-"""Run three checkout patches with two independent suites. Write only portable results."""
+"""Replay three patches, two suites and a declared gap. Write only portable results."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -8,7 +8,7 @@ import replay
 from bc_core import VERSION
 
 
-def compare(folder, candidate, negative):
+def compare(folder, candidate, negative, gap=False):
     repo = replay.setup(folder, negative=negative)
     session = folder / "session"
     args = ["--session", session]
@@ -17,18 +17,21 @@ def compare(folder, candidate, negative):
         raise ValueError("checkout baseline failed")
     patch = replay.patch(folder, "delta.patch", replay.ORIGINAL, candidate)
     proposal = folder / "proposal.json"
-    replay.write_json(proposal, {
+    record = {
         "purpose": "Reject nonpositive quantities through checkout.charge.",
         "reduction": "Test this reduction against the selected suite.",
         "challenger": "The public caller must preserve the error and positive total.",
         "requirements": ["public", *baseline["contract"]["criteria"]],
         "verdict": "try", "patch_sha256": hashlib.sha256(patch.read_bytes()).hexdigest(),
-    })
+    }
+    if gap:
+        record["limitations"] = ["Patch B changes the guard. No check covers negative quantities."]
+    replay.write_json(proposal, record)
     result = replay.run_cli("diet", "propose", "--proposal", proposal, "--patch", patch, *args)
     decision, = result["decisions"]
     if decision["parent_snapshot"] != baseline["original_snapshot"]:
         raise ValueError("candidate started on another snapshot")
-    return dict(status=decision["status"], patch=patch.read_text(encoding="utf8"),
+    return dict(status=decision["status"], reason=decision["reason"], patch=patch.read_text(encoding="utf8"),
                 checks={c["id"]: dict(status=c["status"], output=c["output"].strip())
                         for c in decision["checks"]})
 
@@ -39,9 +42,9 @@ def matrix():
     rows = {}
     for name, candidate in variants.items():
         row = {}
-        for suite in ("basic", "extended"):
+        for suite in (("basic", "gap", "extended") if name == "zero" else ("basic", "extended")):
             with tempfile.TemporaryDirectory() as tmp:
-                result = compare(Path(tmp).resolve(), candidate, suite == "extended")
+                result = compare(Path(tmp).resolve(), candidate, suite == "extended", suite == "gap")
             patch = result.pop("patch")
             if row.setdefault("patch", patch) != patch:
                 raise ValueError("the tested patch changed between suites")

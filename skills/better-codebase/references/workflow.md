@@ -2,6 +2,8 @@
 
 Use Python 3.10+ and Git. Set `BC` to the absolute path of `runtime/bc.py` beside the installed SKILL.md. Paths below are examples. Pass paths as separate quoted arguments when they contain spaces. Scope and exclusion arguments are repeatable literal paths relative to the repository root.
 
+For a chat-only quick review, use `python3 "$BC" review --repo "$PROJECT" --brief`. Add `--diff` or `--scope` as needed. The command fingerprints the inventory, checks for concurrent changes and returns up to 12 routing paths without building a graph or writing a report. Inspect omissions and unexamined paths before claiming coverage. Use the regular review command for saved evidence, observations or graph queries.
+
 Keep one snapshot throughout the diff review.
 
 ```sh

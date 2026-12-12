@@ -49,6 +49,29 @@ class ReviewWorkflow(unittest.TestCase):
     def review(self, *args, **kw):
         return self.cli("review","--repo",self.repo,"--graph","off",*args,**kw)
 
+    def test_brief_matches_review_without_writing_or_claiming_graph_coverage(self):
+        quick = self.cli("review", "--repo", self.repo, "--brief", "--diff")
+        full = self.review("--diff")
+        self.assertEqual(quick["snapshot"], full["snapshot"]["id"])
+        self.assertEqual(quick["routing"], full["routing"])
+        self.assertEqual(quick["paths"], ["billing.py"])
+        self.assertEqual(quick["graph"], "disabled")
+        self.assertEqual(quick["traversal"], "not_run")
+        self.assertIn("consumers", " ".join(quick["limitations"]))
+        self.assertNotIn("files", quick)
+        for i in range(14):
+            (self.repo / f"{i}.txt").write_text("changed")
+        many = self.review("--brief", "--diff")
+        self.assertNotEqual(quick["snapshot"], many["snapshot"])
+        self.assertEqual(many["selected"], 15)
+        self.assertEqual(len(many["paths"]), 12)
+        self.assertTrue(any("12 of 15" in s for s in many["limitations"]))
+        for flags in (["--graph", "build"], ["--graph", "auto"], ["--depth", "full"],
+                      ["--action", "plan"], ["--out", self.out], ["--observations", "missing"],
+                      ["--diet-result", "missing"]):
+            self.assertIn("--brief", self.cli("review", "--repo", self.repo, "--brief", *flags, ok=False))
+        self.assertFalse(self.out.exists())
+
     def test_diff_summary_and_query_keep_one_snapshot(self):
         summary = self.cli("review", "--repo", self.repo, "--base", "HEAD", "--diff", "--graph", "build",
                            "--out", self.out)

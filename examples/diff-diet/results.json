@@ -1,10 +1,11 @@
 {
-  "version": "0.2.2",
+  "version": "0.2.3",
   "variants": {
     "inline": {
       "patch": "--- a/pricing.py\n+++ b/pricing.py\n@@ -1,8 +1,4 @@\n def total(quantity):\n-    return _validated_total(quantity)\n-\n-\n-def _validated_total(quantity):\n     if quantity < 1:\n         raise ValueError(\"quantity must be positive\")\n     return quantity * 2\n",
       "basic": {
         "status": "accepted",
+        "reason": "Test this reduction against the selected suite.",
         "checks": {
           "public": {
             "status": "passed",
@@ -18,6 +19,7 @@
       },
       "extended": {
         "status": "accepted",
+        "reason": "Test this reduction against the selected suite.",
         "checks": {
           "public": {
             "status": "passed",
@@ -38,6 +40,21 @@
       "patch": "--- a/pricing.py\n+++ b/pricing.py\n@@ -1,8 +1,4 @@\n def total(quantity):\n-    return _validated_total(quantity)\n-\n-\n-def _validated_total(quantity):\n-    if quantity < 1:\n+    if quantity == 0:\n         raise ValueError(\"quantity must be positive\")\n     return quantity * 2\n",
       "basic": {
         "status": "accepted",
+        "reason": "Test this reduction against the selected suite.",
+        "checks": {
+          "public": {
+            "status": "passed",
+            "output": ""
+          },
+          "invalid": {
+            "status": "passed",
+            "output": ""
+          }
+        }
+      },
+      "gap": {
+        "status": "unverified",
+        "reason": "Unchecked behavior: Patch B changes the guard. No check covers negative quantities.",
         "checks": {
           "public": {
             "status": "passed",
@@ -51,6 +68,7 @@
       },
       "extended": {
         "status": "rejected",
+        "reason": "candidate failed an agreed check",
         "checks": {
           "public": {
             "status": "passed",
@@ -71,6 +89,7 @@
       "patch": "--- a/pricing.py\n+++ b/pricing.py\n@@ -1,8 +1,2 @@\n def total(quantity):\n-    return _validated_total(quantity)\n-\n-\n-def _validated_total(quantity):\n-    if quantity < 1:\n-        raise ValueError(\"quantity must be positive\")\n     return quantity * 2\n",
       "basic": {
         "status": "rejected",
+        "reason": "candidate failed an agreed check",
         "checks": {
           "public": {
             "status": "passed",
@@ -84,6 +103,7 @@
       },
       "extended": {
         "status": "rejected",
+        "reason": "candidate failed an agreed check",
         "checks": {
           "public": {
             "status": "passed",

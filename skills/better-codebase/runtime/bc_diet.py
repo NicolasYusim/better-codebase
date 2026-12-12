@@ -468,11 +468,37 @@ def _proposal(file, contract, delta):
                                  "patch_sha256", "limitations") if k in value}
 
 
+def validate_journal(state):
+    """Replay choices and collect declared gaps by resulting Git tree within this frozen contract."""
+    chosen = state["original_snapshot"]
+    if any(check["snapshot"] != chosen for check in state["baseline"]):
+        raise ValueError("Diff Diet baseline belongs to another original")
+    gaps = {}
+    for decision in state["decisions"]:
+        tree = decision["snapshot"]
+        checks = decision["checks"]
+        if (decision["parent_snapshot"] != chosen or any(c["snapshot"] != tree for c in checks)):
+            raise ValueError("Diff Diet decision or check refers to a different candidate")
+        declared = decision["proposal"].get("limitations", [])
+        if tree and declared and checks:
+            gaps.setdefault(tree, {}).update(dict.fromkeys(declared))
+        if decision["status"] == "accepted":
+            if state.get("limitations") or tree in gaps or decision.get("unverified"):
+                raise ValueError("accepted candidate has unresolved limitations; capture again with stronger checks")
+            if not checks or any(c["status"] != "passed" for c in checks):
+                raise ValueError("accepted candidate has no complete passing checks")
+            chosen = tree
+    if chosen != state["selected_snapshot"]:
+        raise ValueError("Diff Diet selected snapshot differs from its decision journal")
+    return gaps
+
+
 def propose(args):
     session = Path(args.session).resolve()
     store = session / "objects.git"
     with _locked(session):
         state = _read(session / "state.json")
+        gaps = validate_journal(state)
         index = len(state["decisions"]) + 1
         if index > state["max_attempts"]:
             raise ValueError("attempt budget exhausted; original and selected variants are recoverable")
@@ -507,10 +533,11 @@ def propose(args):
             row["checks"] = _run_checks(session, state, candidate)
             row["unverified"] = _coverage(state, row["checks"])
             statuses = {check["status"] for check in row["checks"]}
+            unchecked = dict.fromkeys([*gaps.get(candidate, ()), *proposal.get("limitations", [])])
             if "failed" in statuses:
                 row["reason"] = "candidate failed an agreed check"
-            elif proposal.get("limitations"):
-                row.update(status="unverified", reason="Unchecked behavior: " + " / ".join(proposal["limitations"]))
+            elif unchecked:
+                row.update(status="unverified", reason="Unchecked behavior: " + " / ".join(unchecked))
             elif row["unverified"] or statuses - {"passed"} or state["limitations"]:
                 row.update(status="unverified", reason="requirements, checks or declared scenarios remain unverified")
             else:
@@ -577,6 +604,7 @@ def apply(args):
     store = session / "objects.git"
     with _locked(session):
         state = _read(session / "state.json")
+        validate_journal(state)
         expected = state["source"]
         root = Path(expected["root"]).resolve(strict=True)
         original, selected = expected["tree"], state["selected_snapshot"]

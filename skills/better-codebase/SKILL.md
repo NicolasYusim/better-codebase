@@ -18,10 +18,14 @@ Resolve action, depth, scope, source state and available capabilities independen
 
 Accept the same request after the host’s invocation. For example, use `$better-codebase full src/billing/` in Codex, `/better-codebase:better-codebase full src/billing/` with the Claude Code, Vibe or Antigravity native plugin, and `/better-codebase full src/billing/` with project skills in Vibe or Antigravity. Resolve bundled resources relative to the loaded skill even when its command includes a plugin namespace.
 
+## Quick review in chat
+
+For a quick review without requested artifacts or graph analysis, run `python3 <skill-dir>/runtime/bc.py review --repo . --brief` with the requested scope or diff. Use its snapshot, sampled paths, owner hints and limitations. Inspect actual callers directly. Combine related reads, load each relevant owner once and keep a single evidence record in the answer. Skip report assembly and format references in this path. Switch to the workflow below for saved reports, graph queries, commit comparisons, plans or implementation.
+
 ## Inspect before routing
 
 1. Read repository instructions and identify relevant entry points, callers, tests, manifests, resolver settings, conventions and dirty paths. Establish which tools and read/write permissions the host actually grants. Run safe baseline checks in isolation when they write artifacts. Record each command, outcome and pre-existing failure.
-2. Capture the snapshot before recording observations. Follow the [runtime and observation contract](references/workflow.md). Review and plan preserve sources, Git index, HEAD and settings. Use stdout or an explicit external output directory. If a tool is unavailable, continue with direct evidence and record the limitation.
+2. Capture the snapshot once before recording observations. For reports use the [runtime and observation contract](references/workflow.md). Review and plan preserve sources, Git index, HEAD and settings. Use stdout or an explicit external output directory. If a tool is unavailable, continue with direct evidence and record the limitation.
 3. For quick, use bounded reconnaissance to select owners by the contracts and failure paths that could change. Refine the runtime's initial hints using source evidence. For full, inspect each applicable domain across the whole scope. Record an explicit coverage reason for every owner. Keep quick to seven medium/high findings and full to twenty.
 4. Delegate independent inspections when this saves time or a high-impact finding merits a second reading. Give the reviewer the actual code, contract and checks. Work sequentially when that serves the task.
 

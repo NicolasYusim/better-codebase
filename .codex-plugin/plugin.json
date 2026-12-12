@@ -1,6 +1,6 @@
 {
   "name": "better-codebase",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Review code with snapshot-bound evidence, trace diff impact, and verify smaller patches locally.",
   "author": {
     "name": "Better Codebase contributors",
@@ -18,19 +18,23 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Better Codebase",
-    "shortDescription": "Evidence-backed review without speculative refactors",
-    "longDescription": "Review code with source evidence and verification, inspect a local project graph, or compare checked Diff Diet candidates in an offline report.",
+    "shortDescription": "Review and trim AI diffs",
+    "longDescription": "Review a change with source evidence, trace affected callers and compare smaller patches against independent checks. Use Quick Review in chat or save an offline report. Diff Diet keeps the previous patch when a declared check gap remains. A passing check covers only the behavior it exercised. The local runtime requires Python 3.10 or later and Git.",
     "developerName": "Better Codebase contributors",
     "category": "Developer Tools",
     "capabilities": [
       "Read",
       "Write"
     ],
-    "websiteURL": "https://github.com/NicolasYusim/better-codebase",
+    "websiteURL": "https://nicolasyusim.github.io/better-codebase/",
+    "composerIcon": "./assets/brand/icon.svg",
+    "composerIconDark": "./assets/brand/icon-dark.svg",
+    "logo": "./assets/brand/logo.svg",
+    "logoDark": "./assets/brand/logo-dark.svg",
     "defaultPrompt": [
       "Review this codebase and reject unjustified refactors.",
       "Plan the smallest safe fixes for confirmed findings.",
-      "Review this subsystem with exact evidence."
+      "Preview a smaller patch with Diff Diet and show what the independent checks missed."
     ]
   }
 }

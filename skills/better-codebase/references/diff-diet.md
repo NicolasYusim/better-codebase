@@ -72,6 +72,8 @@ Each attempt has a journal entry and a retained delta patch. A failed check reje
 
 On POSIX each command has its own process group. The runner requests termination, allows up to 250 milliseconds for shutdown, then kills remaining group members. A process that deliberately creates another session can escape the group. On Windows a launcher joins a Job Object before starting the check. If the host disallows assignment, the check is blocked. Inspect the timeout reason and the first 32 KiB of combined output in the check record. Shield untrusted commands with separate OS isolation.
 
+Treat a declared check gap as unresolved for the same resulting tree throughout the captured contract. Changing the patch text, its explanation or the parent cannot clear it. Review a different tree on its own merits. If an older session accepted a tree after dropping its gap, retain the original and repeat the comparison in a fresh capture with independent checks for the missing behavior.
+
 ## Recover or apply
 
 Use `show --compare-structure` to extract both immutable variants locally and record added or removed symbols and directed relations. The report includes counts and up to 40 examples per group. Read the capture limitations before interpreting missing relationships. If another candidate is accepted, refresh the comparison for the new selected snapshot.

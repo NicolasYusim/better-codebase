@@ -2,6 +2,14 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.2.3] - 2026-12-13
+
+- Keep declared check gaps with the candidate tree throughout a Diff Diet capture. Reject inconsistent decision histories before applying a patch or validating a report.
+- Replay a seventh [checkout decision](https://nicolasyusim.github.io/better-codebase/) to see why passing checks can leave a patch unverified. Keep the chosen step when returning from the graph.
+- Use `review --brief` for a quick chat review with snapshot identity, sampled routing paths and explicit limitations. [Compare review time and quality](evals/results/0.2.3-quick-review/README.md) on six small repositories.
+- Build a separate Codex distribution with light and dark artwork. Check listing metadata, icon paths and sizes locally.
+- Deploy Pages from a validated release commit on the protected main branch.
+
 ## [0.2.2] - 2026-12-12
 
 - Compare three checkout reductions against two suites in the [Diff Diet demo](https://nicolasyusim.github.io/better-codebase/). Download the recorded decisions and a kit to replay all six locally. Refresh the portable report and show the diff and graph in one snapshot.

@@ -3,6 +3,8 @@ const syncTheme = initTheme();
 const element = id => document.getElementById(id);
 const data = JSON.parse(element("results").textContent);
 const toggle = element("extended");
+const discovery = element("discovery");
+let gap = false;
 const choices = [...document.querySelectorAll("[name=variant]")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 element("version").textContent = "v" + data.version;
@@ -11,6 +13,7 @@ function rememberDemo() {
   history.replaceState({
     variant: choices.find(input=>input.checked).value,
     extended: toggle.checked,
+    gap,
     theme: document.documentElement.dataset.theme
   }, "");
 }
@@ -60,16 +63,27 @@ function diff(patch) {
 
 // Render the two recorded reductions side by side. The lines are a comparison,
 // not an execution trace or a claim that the candidate still calls the helper.
-function compare(name, letter, extended) {
+function currentRun(variant) {
+  return toggle.checked ? variant.extended : gap && variant.gap ? variant.gap : variant.basic;
+}
+
+function verdictFor(node, status) {
+  const verdict = {accepted:"Accepted", unverified:"Unverified", rejected:"Rejected"}[status];
+  if (!verdict) throw new Error("Unknown recorded decision");
+  node.classList.toggle("fail", status === "rejected");
+  node.classList.toggle("gap", status === "unverified");
+  return verdict;
+}
+
+function compare(name, letter) {
   const variant = data.variants[name];
   const hunk = variant.patch.split("\n");
   const [, before, after] = hunk[2].match(/^@@ -1,(\d+) \+1,(\d+) @@/);
   const guard = condition(variant.patch);
-  const run = variant[extended ? "extended" : "basic"];
+  const run = currentRun(variant);
   const negative = run.checks.negative;
-  const failed = run.status === "rejected";
   const panel = element(name);
-  panel.classList.toggle("fail", failed);
+  const verdict = verdictFor(panel, run.status);
   const title = cell("h2", "Patch " + letter);
   title.append(cell("small", before + " → " + after + " lines"));
   const code = cell("code", "");
@@ -78,10 +92,10 @@ function compare(name, letter, extended) {
   result.className = "result";
   const output = negative ? negative.status === "passed" ? "ValueError" :
     negative.output.split(" returned ")[1].replace("-", "−") : "2 / 2";
-  const label = negative ? failed ? "Returned" : "Raised" : "Checks passed";
+  const label = negative ? negative.status === "failed" ? "Returned" : "Raised" : "Checks passed";
   const response = cell("div", "");
   response.append(cell("span", label), cell("strong", output));
-  result.append(response, cell("b", failed ? "Rejected" : "Accepted"));
+  result.append(response, cell("b", verdict));
   const link = cell("a", "Inspect diff ↓");
   link.href = "#inspect";
   link.setAttribute("aria-label", "Inspect diff for patch " + letter);
@@ -105,20 +119,24 @@ function condition(patch) {
 
 function refreshSuite() {
   const extended = toggle.checked;
-  compare("inline", "A", extended);
-  compare("zero", "B", extended);
+  compare("inline", "A");
+  compare("zero", "B");
+  discovery.querySelector("span").textContent = extended ? "Replay the discovery"
+    : gap ? "Test charge(−1)" : "Flag the gap in B";
+  discovery.querySelector("path").setAttribute("d", extended
+    ? "M3 9a7 7 0 1 1 1 5M3 4v5h5" : "M3 10h14m-6-6 6 6-6 6");
   element("suite").setAttribute("aria-pressed", String(extended));
   element("observation").textContent = extended
     ? "Checkout must raise ValueError for negative quantities. Only A still does."
+    : gap ? "B changes the guard. Negative quantities are still unchecked, so B stays unverified."
     : "Both pass the original checks. What happens with a negative quantity?";
   update();
 }
 
 function update() {
   const name = choices.find(input=>input.checked).value;
-  const extended = toggle.checked;
   const variant = data.variants[name];
-  const run = variant[extended ? "extended" : "basic"];
+  const run = currentRun(variant);
   diff(variant.patch);
   element("checks").replaceChildren(...[["public", 3], ["invalid", 0], ["negative", -1]].map(([key, n]) => {
     const row = document.createElement("li");
@@ -129,23 +147,21 @@ function update() {
     }[state]));
     return row;
   }));
-  const accepted = run.status === "accepted";
-  element("decision").parentElement.classList.toggle("fail", !accepted);
-  const verdict = accepted ? "Accepted" : "Rejected";
+  const verdict = verdictFor(element("decision").parentElement, run.status);
   element("decision").textContent = verdict;
-  element("summary").classList.toggle("fail", !accepted);
+  verdictFor(element("summary"), run.status);
   const failures = Object.values(run.checks).filter(c => c.status === "failed");
   const observation = failures.length ? failures[0].output.replace(" returned ", " → ").replaceAll("-", "−")
     : run.checks.negative ? "charge(−1) → ValueError" : "charge(−1) unchecked";
   element("summary").replaceChildren(cell("code", condition(variant.patch) || "Guard removed"),
     cell("span", observation), cell("strong", verdict));
-  element("why").textContent = failures.length
+  element("why").textContent = run.status === "unverified" ? run.reason : failures.length
     ? failures.map(c => c.output).join(". ") + ". Expected ValueError."
     : name === "zero" ? "Both checks pass. What happens if a customer orders −1 items?"
     : "The helper is gone. The original guard still rejects nonpositive quantities.";
 }
 
-toggle.addEventListener("change", () => {
+function changeSuite() {
   refreshSuite();
   rememberDemo();
   if (!reducedMotion.matches) {
@@ -157,6 +173,17 @@ toggle.addEventListener("change", () => {
       signal.animate([{strokeDashoffset: 26}, {strokeDashoffset: -370}], {duration: 440});
     }
   }
+}
+toggle.addEventListener("change", () => {
+  gap = false;
+  changeSuite();
+});
+discovery.addEventListener("click", () => {
+  const test = gap;
+  gap = !toggle.checked && !test;
+  toggle.checked = test;
+  choices.find(input=>input.value === "zero").checked = true;
+  changeSuite();
 });
 element("suite").addEventListener("click", () => toggle.click());
 for (const choice of choices) choice.addEventListener("change", () => {
@@ -207,6 +234,7 @@ function restoreDemo() {
   if (choice && typeof state.extended === "boolean") {
     choice.checked = true;
     toggle.checked = state.extended;
+    gap = !state.extended && state.gap === true;
     if (["dark", "light"].includes(state.theme)) document.documentElement.dataset.theme = state.theme;
   }
   matchTheme();

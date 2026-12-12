@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Try three smaller checkout patches against two test suites. Explore six recorded Diff Diet decisions and replay them locally.">
+<meta name="description" content="Try three smaller checkout patches, flag a missing check and replay seven recorded Diff Diet decisions locally.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Better Codebase">
 <meta property="og:title" content="Both passed two checks. Which patch would you ship?">
@@ -53,7 +53,13 @@
         <article id="zero"></article>
       </div>
     </div>
-    <p class="note" id="observation"></p>
+    <div class="note">
+      <p id="observation"></p>
+      <button id="discovery" type="button" aria-controls="zero observation">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9a7 7 0 1 1 1 5M3 4v5h5"/></svg>
+        <span>Replay the discovery</span>
+      </button>
+    </div>
     <div class="trace">
       <span>Original call path</span>
       <div class="flow">
@@ -95,15 +101,16 @@
     <summary>How to reproduce these results</summary>
     <div class="repro">
       <div>
-        <p>The browser displays six recorded runs. Each run checked the original checkout code and a candidate in separate trees.</p>
+        <p>The browser displays seven recorded runs. Each run checked the original checkout code and a candidate in separate trees.</p>
         <p><b>Basic checks</b> · <code>charge(3)</code> returns <code>6</code> and <code>charge(0)</code> raises <code>ValueError</code>.<br>
-        <b>Third check</b> · <code>charge(−1)</code> must also raise <code>ValueError</code>. Both errors must say “quantity must be positive”. An accepted patch passed the selected checks. Other behavior can still differ.</p>
-        <p>The graph shows the original call path and a separate two-step reduction with the extended suite. To repeat these six runs, unzip the replay kit and run this command at its root with Git and Python 3.10 or later.</p>
+        <b>Declared gap</b> · Patch B narrows the guard. When the reviewer flags the missing negative case in <code>limitations</code>, both checks still pass. Diff Diet keeps the previous code and marks B <b>Unverified</b>.<br>
+        <b>Third check</b> · In a fresh capture, <code>charge(−1)</code> must also raise <code>ValueError</code>. Both errors must say “quantity must be positive”. An accepted patch passed the selected checks. Other behavior can still differ.</p>
+        <p>The graph shows the original call path and a separate two-step reduction with the extended suite. To repeat all seven runs, unzip the replay kit and run this command at its root with Git and Python 3.10 or later.</p>
         <pre><code>python3 examples/diff-diet/matrix.py results.json</code></pre>
       </div>
     </div>
   </details>
-  <footer>Six recorded runs <a href="results.json" download>Results (JSON) ↓</a><a href="replay.zip" download>Replay kit (ZIP) ↓</a></footer>
+  <footer>Seven recorded runs <a href="results.json" download>Results (JSON) ↓</a><a href="replay.zip" download>Replay kit (ZIP) ↓</a></footer>
   <noscript>Enable JavaScript to compare the patches, or download the recorded results.</noscript>
 </main>
 <script type="application/json" id="results">{{results}}</script>

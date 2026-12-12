@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Better Codebase</title>
+  <rect width="64" height="64" rx="15" fill="#EAF5F6"/>
+  <g transform="translate(6.4 6.4) scale(1.6)" fill="none" stroke="#006579" stroke-width="3.4" stroke-linecap="square">
+    <path d="M3 8h7l12 16h7M3 24h7l4-5M18 13l4-5h7"/>
+    <path d="M25 4v8" stroke="#006746"/>
+  </g>
+</svg>

@@ -1,7 +1,7 @@
 # Better Codebase
 
 [![Validate](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml/badge.svg)](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml)
-[![Version](https://img.shields.io/badge/version-0.2.2-006553)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.3-006553)](CHANGELOG.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-335867)](LICENSE)
 [![Clients](https://img.shields.io/badge/clients-Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Mistral%20Vibe%20%C2%B7%20Antigravity-364751)](#install)
 
@@ -29,9 +29,11 @@ An agent adds a private helper to reject nonpositive quantities. You can inline 
 | Reject only zero | Accepted | Rejected |
 | Remove the guard | Rejected | Rejected |
 
-The second patch passes both initial checks. Yet `charge(-1)` returns `-2` instead of raising `ValueError`. **Accepted means the patch passed the agreed checks.** If the reviewer identifies a missing check and cannot run it, Diff Diet can record the gap and keep the previous version.
+The second patch passes both initial checks. Yet `charge(-1)` returns `-2` instead of raising `ValueError`. **Accepted means the patch passed the agreed checks.** Select **Replay the discovery** in the demo. Flag the missing negative case for patch B. Both checks still pass, but the patch becomes **Unverified**. Running the missing check in a fresh capture reveals the regression and B becomes **Rejected**.
 
-[Explore the original call graph](https://nicolasyusim.github.io/better-codebase/report.html) · [Inspect all six runs](examples/diff-diet/results.json) · [Reproduce locally](#replay-the-demo)
+Within a capture, the gap follows the resulting Git tree. Resubmitting the same code without mentioning the gap cannot clear it. A different candidate can still earn acceptance. To verify a missing case, start a new capture and run the stronger checks on both the original and the candidate.
+
+[Explore the original call graph](https://nicolasyusim.github.io/better-codebase/report.html) · [Inspect all seven runs](examples/diff-diet/results.json) · [Reproduce locally](#replay-the-demo)
 
 After installing, try this in Codex on your own change.
 
@@ -105,6 +107,8 @@ Choose the scope first. A bare invocation starts a quick, read-only review. For 
 - `quick` covers the requested scope or a complete slice chosen by risk. It reports up to seven high- or medium-impact findings.
 - `full` covers the whole stated scope across the available specialists. It allows up to twenty findings and can include low-impact issues. If the entire repository is too large to inspect, the report names the boundary it actually covered.
 
+For a quick chat review, the agent can capture a short inventory without building a graph or saving a report. It still checks that the source snapshot stayed stable and inspects callers directly.
+
 Depth is separate from permission to edit. This Codex request reviews the billing subsystem.
 
 ```text
@@ -170,7 +174,11 @@ $better-codebase map src/billing
 $better-codebase diet preview the billing change and preserve its retry contract
 ```
 
-For direct use, set `BC` to the installed orchestrator’s absolute `runtime/bc.py` path and `PROJECT` to the Git checkout. Set `RUN` to a dedicated output directory outside it. In a clone, the entry point is [skills/better-codebase/runtime/bc.py](skills/better-codebase/runtime/bc.py).
+For direct use, set `BC` to the installed orchestrator’s absolute `runtime/bc.py` path and `PROJECT` to the Git checkout. In a clone, the entry point is [skills/better-codebase/runtime/bc.py](skills/better-codebase/runtime/bc.py).
+
+For quick routing in chat, run `python3 "$BC" review --repo "$PROJECT" --diff --brief`. The output includes the snapshot, counts, up to 12 paths, owner hints and coverage limits. The agent still needs to inspect the source and verify any finding.
+
+For a saved report, set `RUN` to a dedicated directory outside the checkout.
 
 ```sh
 python3 "$BC" review --repo "$PROJECT" --base HEAD --diff --graph build --out "$RUN"
@@ -202,7 +210,7 @@ The two-step replay builds the graph, runs the original and candidate acceptance
 
 ## Reproducible evals
 
-[Review time and tokens](evals/results/0.2.2-review-cost.md) · [Adding a six-item offer](evals/results/0.2.2-six-for-amount/README.md) · [Blind refactoring comparison](#refactoring-experiment)
+[Quick Review comparison](evals/results/0.2.3-quick-review/README.md) · [Earlier review costs](evals/results/0.2.2-review-cost.md) · [Adding a six-item offer](evals/results/0.2.2-six-for-amount/README.md) · [Blind refactoring comparison](#refactoring-experiment)
 
 The evaluation scenarios include the four original quick cases with expected findings and examples of refactors to reject. Alongside [payment retries](evals/cases/overengineering/payment-retries/README.md) and [discount policies](evals/cases/duplication/discount-policies/README.md), two cases cover different review failures.
 
@@ -212,6 +220,10 @@ The evaluation scenarios include the four original quick cases with expected fin
 To compare the skill with an ordinary review, give each fresh session only the case’s `repo/` directory. Use the same model version and prompt, with the same tools, permissions and runtime budget. Keep the answer key in `oracle.json` out of both sessions until scoring. The rubric counts false positives as well as correct findings, including suggestions presented as optional cleanup.
 
 Run `python3 evals/harness.py fixtures` for the four quick fixture baselines. The harness records raw host responses or startup failures and supports independent scoring. The repository also includes targeted regression cases. [Evaluation protocol](evals/README.md) · [Verified tools and platforms](evals/results/0.2.0-compatibility.md)
+
+### Quick Review on six small repositories
+
+In [24 fresh chat reviews](evals/results/0.2.3-quick-review/README.md), median time went from 75.1 seconds with 0.2.2 to 47.7 seconds with 0.2.3. Ordinary Sol took 35.3 seconds. Each condition found all four seeded defects and left both clean cases alone under manual scoring. Each fixture had one run per condition. Larger projects and full reviews remain open questions.
 
 ### Refactoring experiment
 

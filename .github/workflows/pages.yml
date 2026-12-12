@@ -2,8 +2,10 @@ name: Publish checkout demo
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
+  workflow_run:
+    workflows: ["Validate"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -14,24 +16,49 @@ concurrency:
 
 jobs:
   build:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_sha == github.sha))
     runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.verify.outputs.release }}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Match the main commit to the release tag
+        id: verify
+        run: |
+          tag="v$(jq -er '.version' plugin.json)"
+          if [[ "$(git rev-parse --verify -q "refs/tags/$tag^{commit}")" == "$GITHUB_SHA" ]]; then
+            echo 'release=true' >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo "::error::The main commit must match $tag"
+            exit 1
+          else
+            echo "Skipping an untagged main commit"
+          fi
       - uses: actions/setup-python@v6
+        if: steps.verify.outputs.release == 'true'
         with:
           python-version: "3.12"
       - name: Replay the checkout matrix and assemble public files
+        if: steps.verify.outputs.release == 'true'
         run: |
           python -B -m unittest discover -s tests -p test_demo.py -v
           python -B scripts/build_pages.py "$RUNNER_TEMP/public"
       - uses: actions/upload-pages-artifact@v4
+        if: steps.verify.outputs.release == 'true'
         with:
           path: ${{ runner.temp }}/public
 
   deploy:
     needs: build
+    if: needs.build.outputs.release == 'true'
     permissions:
       pages: write
       id-token: write

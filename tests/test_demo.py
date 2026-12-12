@@ -35,6 +35,9 @@ class DemoTest(unittest.TestCase):
                              {"inline": ["accepted", "accepted"], "zero": ["accepted", "rejected"],
                               "remove": ["rejected", "rejected"]})
             self.assertEqual(rows["zero"]["extended"]["checks"]["negative"]["output"], "charge(-1) returned -2")
+            self.assertEqual(rows["zero"]["gap"]["status"], "unverified")
+            self.assertIn("negative quantities", rows["zero"]["gap"]["reason"])
+            self.assertEqual(rows["zero"]["gap"]["checks"], rows["zero"]["basic"]["checks"])
 
     def test_public_graph_and_report_agree(self):
         review = ROOT / "examples/review"

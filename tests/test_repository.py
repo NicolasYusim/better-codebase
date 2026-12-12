@@ -3,10 +3,35 @@ import json
 import shutil
 import tempfile
 import unittest
+from zipfile import ZipFile
 from pathlib import Path
 from unittest.mock import patch
 
 from scripts import check_repo as v
+from scripts.build_plugin import build
+
+
+class PackageTests(unittest.TestCase):
+    def test_codex_listing_and_distribution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "plugin.zip"
+            build(path)
+            with ZipFile(path) as package:
+                self.assertIsNone(package.testzip())
+                names = package.namelist()
+                self.assertEqual(len([name for name in names if name.endswith("/SKILL.md")]), 8)
+                self.assertIn("skills/better-codebase/runtime/bc.py", names)
+                self.assertIn("LICENSE", names)
+                self.assertTrue(all(n in (".codex-plugin/plugin.json", "LICENSE") or
+                                    n.startswith(("skills/", "assets/brand/")) for n in names))
+                listing = json.loads(package.read(".codex-plugin/plugin.json"))["interface"]
+                for key in ("composerIcon", "composerIconDark", "logo", "logoDark"):
+                    self.assertIn(listing[key][2:], names)
+            for key, value in (("shortDescription", "x"*31), ("composerIcon", "./assets/brand/missing.svg"),
+                               ("logo", "./assets/brand/../logo.svg"), ("defaultPrompt", ["a", "a"])):
+                errors = []
+                v.validate_listing({**listing, key:value}, errors)
+                self.assertTrue(errors, key)
 
 
 class AgentMetadataTests(unittest.TestCase):

@@ -13,23 +13,47 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from bc_core import VERSION, atomic_text, external_dir, snapshot
-from bc_review import make_report, recheck, validate_report
+from bc_review import ROUTING_SAMPLE, make_report, recheck, routes, validate_report
 
 
 def load(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def brief(snap, root, args):
+    paths = snap["selected"][:ROUTING_SAMPLE]
+    limitations = ["No graph traversal. Inspect callers and consumers directly."]
+    if snap["omitted"]:
+        limitations.append(f"{len(snap['omitted'])} omitted entries. Inspect snapshot.omitted in a full report.")
+    if len(paths) < len(snap["selected"]):
+        limitations.append(f"Routing sample shows {len(paths)} of {len(snap['selected'])} paths.")
+    return dict(snapshot=snap["id"], base=snap["base"], head=snap["head"], overlay=snap["overlay"],
+                branch=snap["branch"], selected=len(snap["selected"]), changed=len(snap["changed"]),
+                paths=paths, routing=routes(snap, root, "quick", args.owner), graph="disabled",
+                traversal="not_run", limitations=limitations)
+
+
 def review(args):
-    from bc_graph import build, query
-    from bc_render import render_html, render_markdown
+    if args.brief and (args.depth != "quick" or args.action != "review" or args.graph not in (None, "off")
+                       or args.out or args.observations or args.diet_result or args.tool or args.check):
+        raise ValueError("--brief is for quick review only, without graph, reports or evidence inputs")
 
     with tempfile.TemporaryDirectory(prefix="bc-source-") as temp:
         snap = snapshot(args.repo, args.scope, args.base, commit=args.commit, exclude=args.exclude,
                         diff=args.diff, materialize=temp if args.commit else None)
         root = Path(temp if args.commit else snap["root"])
+        def check_unchanged():
+            if not args.commit and snap["id"] != snapshot(args.repo, args.scope, args.base, exclude=args.exclude,
+                                                         diff=args.diff)["id"]:
+                raise ValueError("repository changed during review; repeat on the current bytes")
+
+        if args.brief:
+            summary = brief(snap, root, args)
+            check_unchanged()
+            return summary
+        from bc_graph import build, query
         output = external_dir(args.out, snap["root"]) if args.out else None
-        graph = build(root, snap, output, mode=args.graph, timeout=args.timeout)
+        graph = build(root, snap, output, mode=args.graph or "auto", timeout=args.timeout)
         if graph["status"] == "disabled":
             impact = dict(nodes=[], edges=[], truncated=False, traversal="not_run", limitations=[
                 "Impact traversal skipped; inspect changed paths and consumers directly."])
@@ -48,10 +72,9 @@ def review(args):
                 raise ValueError("Diff Diet capture differs from the reviewed bytes; use its original report or recapture")
         report = make_report(snap, root, args, load(args.observations) if args.observations else None,
                              graph, impact, diet)
-        if not args.commit and snap["id"] != snapshot(args.repo, args.scope, args.base, exclude=args.exclude,
-                                                      diff=args.diff)["id"]:
-            raise ValueError("repository changed during review; repeat on the current bytes")
+        check_unchanged()
         if output:
+            from bc_render import render_html, render_markdown
             atomic_text(output / "report.md", render_markdown(report))
             atomic_text(output / "report.html", render_html(report))
             atomic_text(output / "report.json", json.dumps(report, indent=2, ensure_ascii=True) + "\n")
@@ -93,9 +116,10 @@ def parser():
         p.add_argument("--timeout", type=int, default=90, help="graph backend timeout in seconds")
         if name == "review":
             p.add_argument("--action", choices=["review", "plan"], default="review")
-            p.add_argument("--graph", choices=["auto", "off", "build"], default="auto")
+            p.add_argument("--graph", choices=["auto", "off", "build"], help="default auto, off for --brief")
+            p.add_argument("--brief", action="store_true", help="snapshot and routing only for quick chat reviews")
         else:
-            p.set_defaults(graph="build", action="map")
+            p.set_defaults(graph="build", action="map", brief=False)
         p.set_defaults(func=review)
     p = commands.add_parser("query", help="inspect a bounded subgraph from a saved snapshot")
     p.add_argument("--report", required=True)

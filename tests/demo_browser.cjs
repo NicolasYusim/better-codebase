@@ -120,6 +120,33 @@ async function main() {
     assert.deepEqual(await page.locator("article mark").allTextContents(), ["< 1","== 0"]);
     assert.deepEqual(await page.locator(".result strong").allTextContents(), ["ValueError","−2"]);
     assert.ok(await page.locator(".branches").evaluate(el=>el.getBoundingClientRect().bottom<innerHeight));
+    const discovery = page.locator("#discovery");
+    await page.setViewportSize({width:1280,height:720});
+    await discovery.click();
+    assert.deepEqual(await page.locator(".result b").allTextContents(), ["Accepted", "Accepted"]);
+    await discovery.press("Space");
+    assert.deepEqual(await page.locator(".result b").allTextContents(), ["Accepted", "Unverified"]);
+    assert.equal(await page.locator("#summary strong").textContent(), "Unverified");
+    assert.equal(await page.locator("#decision").textContent(), "Unverified");
+    assert.match(await page.locator("#why").textContent(), /negative quantities/);
+    assert.equal(await page.locator("#checks .passed").count(), 2);
+    for (const width of [320, 701, 1280]) {
+      await page.setViewportSize({width,height:800});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      for (let i=0;i<2;i++) {
+        const violations = await page.evaluate(async ()=>(await axe.run(document)).violations.map(v=>v.id));
+        assert.deepEqual(violations, []);
+        await page.locator("#theme").click();
+      }
+    }
+    await page.locator(".flow a").first().click();
+    await page.locator(".rg-node").first().waitFor();
+    await page.goBack();
+    await page.locator("#zero.gap").waitFor();
+    await discovery.press("Enter");
+    assert.equal(await page.locator("#decision").textContent(), "Rejected");
+    await page.setViewportSize({width:390,height:844});
+    if (!await page.evaluate(()=>!!window.axe)) await page.addScriptTag({ content: axe.source });
     await page.locator("#zero a").click();
     assert.ok(await page.locator("#patch .plus").first().evaluate(el=>el.getBoundingClientRect().bottom <= innerHeight));
     assert.deepEqual(await page.locator("fieldset span:visible").allTextContents(), ["A","B","C"]);
@@ -224,7 +251,7 @@ async function main() {
     assert.equal(await page.locator("#theme").getAttribute("aria-pressed"),"true");
     assert.ok(await page.getByText("Structure", {exact:true}).first().isVisible());
     assert.deepEqual(errors, []);
-    console.log("Six demo states, responsive layout, motion, keyboard, accessibility, downloads and report passed.");
+    console.log("Seven demo states, responsive layout, motion, keyboard, accessibility, downloads and report passed.");
   } finally {
     server.close();
     await browser.close();

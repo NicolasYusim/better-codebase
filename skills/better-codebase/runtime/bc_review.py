@@ -11,6 +11,7 @@ from bc_core import VERSION, digest, git, identity, relative, safe_path, snapsho
 
 SCHEMA = json.loads(Path(__file__).with_name("report.schema.json").read_text(encoding="utf-8"))
 OWNERS = tuple(SCHEMA["properties"]["coverage"]["properties"])
+ROUTING_SAMPLE = 12
 
 
 def validate(value, rule=SCHEMA, where="report"):
@@ -52,7 +53,7 @@ def routes(snap, root, depth, concerns):
         return dict.fromkeys(OWNERS, "Inspect this domain across the declared scope")
     routes = {}
     # Read a bounded slice. Host can refine the routing after tracing the relevant contract.
-    samples = snap["selected"][:12]
+    samples = snap["selected"][:ROUTING_SAMPLE]
     for path in samples:
         if path in snap["files"]:
             with safe_path(root, path).open("rb") as stream:
@@ -149,7 +150,7 @@ def make_report(snap, root, args, observations, graph, impact, diet):
     report = dict(schema_version=1, tool_version=VERSION, snapshot=snap, scope=snap["scope"],
                   depth=args.depth, action=args.action, coverage=coverage, routing=selected,
                   conditions=dict(created=datetime.now(timezone.utc).isoformat(), tools=args.tool,
-                                  checks=args.check, graph_mode=args.graph),
+                                  checks=args.check, graph_mode=args.graph or "auto"),
                   graph=graph, impact=impact, diet=diet, findings=[], checks=[], baseline=[],
                   needs_verification=[], rejected=[], limitations=limitations, sequence=[],
                   recommendation="Review pending")
@@ -199,21 +200,8 @@ def validate_report(report):
             raise ValueError("graph evidence differs from the reviewed bytes")
     diet = report["diet"]
     if diet is not None:
-        chosen = diet["original_snapshot"]
-        if any(check["snapshot"] != chosen for check in diet["baseline"]):
-            raise ValueError("Diff Diet baseline belongs to another original")
-        for decision in diet["decisions"]:
-            if (decision["parent_snapshot"] != chosen or
-                    any(check["snapshot"] != decision["snapshot"] for check in decision["checks"])):
-                raise ValueError("Diff Diet decision or check refers to a different candidate")
-            if decision["status"] == "accepted":
-                if diet.get("limitations") or decision.get("proposal", {}).get("limitations"):
-                    raise ValueError("accepted candidate has unresolved limitations")
-                if not decision["checks"] or any(c["status"] != "passed" for c in decision["checks"]):
-                    raise ValueError("accepted candidate has no complete passing checks")
-                chosen = decision["snapshot"]
-        if chosen != diet["selected_snapshot"]:
-            raise ValueError("Diff Diet selected snapshot differs from its decision journal")
+        from bc_diet import validate_journal
+        validate_journal(diet)
     seen = set()
     selected = set(snap["selected"])
     for record in report["checks"] + report["baseline"]:
