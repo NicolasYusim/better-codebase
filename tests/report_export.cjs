@@ -65,9 +65,14 @@ async function checkReportExport(browser,directory,url,report) {
     const summary = await saveArchive(page,directory,"export-summary",true);
     assert.deepEqual(summary.json, {kind:"shareable-summary",counts:{
       "Changed paths":report.snapshot.changed.length, "Indexed nodes":report.graph.nodes.length,
-      "Recorded findings":report.findings.length, "Checks recorded":report.checks.length,
-      "Patch attempts":report.diet.decisions.length, "Reviewer flags":report.diet.flags.length
+      "Recorded findings":report.findings.length, "Review checks":report.checks.length, "Review baseline":3,
+      "Independent checks":3, "Diet baseline":3, "Diet checks used":12,
+      "Patch attempts":3, "Accepted attempts":2, "Rejected attempts":1, "Unverified attempts":0,
+      "Reviewer flags":1, "Declared gaps":0, "Reviewed replacements":1, "Late confirmations":0
     }});
+    const preview = await page.locator("#zipCounts div").evaluateAll(rows =>
+      Object.fromEntries(rows.map(row => [row.querySelector("dt").textContent, Number(row.querySelector("dd").textContent)])));
+    assert.deepEqual(preview, summary.json.counts);
     const html = fs.readFileSync(summary.file,"utf8");
     assert.match(html,/Shared review summary/);
     assert.doesNotMatch(html,/bc-inert-marker|<script|pricing\.py|charge\(|patch_sha256/);

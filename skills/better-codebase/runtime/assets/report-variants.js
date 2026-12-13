@@ -1,11 +1,19 @@
 "use strict";
 
-// A session stores two patches, even when its history contains many attempts.
+// Keep the recorded verdict intact when a separate review later selects a candidate.
+function confirmation(diet, row) {
+  return diet.resolutions?.find(event => event.candidate === row.id)?.resolution;
+}
+
+function selectedByReview(diet, row) {
+  return row.status === "accepted" || Boolean(confirmation(diet, row));
+}
+
 function keptAttempt(diet) {
   if (!diet.selected_snapshot) return 0;
   for (let i = diet.decisions.length - 1; i >= 0; i--) {
     const d = diet.decisions[i];
-    if (d.status === "accepted" && d.snapshot === diet.selected_snapshot) return i + 1;
+    if (selectedByReview(diet, d) && d.snapshot === diet.selected_snapshot) return i + 1;
   }
   return 0;
 }
@@ -69,19 +77,29 @@ function patchView(canvas, diet) {
     for (const b of choices.children) b.setAttribute("aria-pressed", String(b.dataset.patch === key));
     const original = key === "original";
     const snapshot = original ? diet.original_snapshot : diet.selected_snapshot;
-    label.textContent = original ? "Before any attempts" : kept ? "✓ Kept from attempt " + kept :
+    label.textContent = key === "application" ? "Original → final · Working tree only" :
+      original ? "Before any attempts" : kept ? "✓ Kept from attempt " + kept :
       snapshot && snapshot === diet.original_snapshot ? "Original retained" : "Final snapshot";
-    label.classList.toggle("kept", Boolean(!original && kept));
+    label.classList.toggle("kept", Boolean(key === "reduced" && kept));
     body.replaceChildren();
     const patch = diet[key + "_patch"] || "";
+    if (key === "application" && diet.application_lossy)
+      el("p", "Text preview only. Inspect the exact bytes in application.patch before approving.", body);
     patchPreview(body, patch, diet.structure[key + "_files"] || []);
     const raw = el("details", undefined, body);
     el("summary", "Raw diff and snapshot", raw);
     el("p", "Snapshot · " + snapshot, raw).className = "meta";
+    if (key === "application") {
+      el("p", "Original · " + diet.original_snapshot, raw).className = "meta";
+      el("p", "Patch SHA-256 · " + diet.application_patch_sha256, raw).className = "meta";
+      el("p", "Approval SHA-256 · " + diet.approval_sha256, raw).className = "meta";
+    }
     el("pre", patch || "Empty patch", raw);
   }
-  for (const key of ["original","reduced"]) {
-    const b = button(choices, key === "original" ? "Original patch" : "Final patch", () => {
+  const labels = {original:"Original patch", reduced:"Final patch"};
+  if (typeof diet.application_patch === "string") labels.application = "Changes to apply";
+  for (const [key, name] of Object.entries(labels)) {
+    const b = button(choices, name, () => {
       if (key !== variant) show(key);
     });
     b.dataset.patch = key;
@@ -115,22 +133,28 @@ function decisionView(item, detail) {
     el("h3", d.proposal.reduction, title);
     const status = el("strong", d.status, title);
     status.dataset.decision = d.status;
-    const previous = diet.decisions.slice(0, item.attempt - 1).map(row => row.status).lastIndexOf("accepted") + 1;
-    const outcome = d.status === "accepted" ?
+    const late = confirmation(diet, d);
+    const previous = diet.decisions.findIndex(row => row.snapshot === d.parent_snapshot && selectedByReview(diet, row)) + 1;
+    const outcome = late ? "Initially unverified. Selected after independent review at revision " +
+      (late.journal_revision + 1) + " without rerunning checks." : d.status === "accepted" ?
       (item.attempt === keptAttempt(diet) ? "This attempt produced the final patch." : "This attempt was accepted.") :
       previous ? "The patch from attempt " + previous + " stayed in place." : "The original patch stayed in place.";
     const failed = (d.checks || []).filter(check => check.status === "failed").length;
     el("p", (failed ? failed + " of " + d.checks.length + " checks failed. " : "") + outcome, detail);
-    if (!failed && d.reason && d.reason !== d.proposal.reduction) el("p", d.reason, detail).className = "note";
+    if (!late && !failed && d.reason && d.reason !== d.proposal.reduction) el("p", d.reason, detail).className = "note";
     checks(detail, d.checks);
     if (!d.checks?.length) el("p", "No checks recorded for this attempt.", detail);
-    if (d.status === "accepted") reviewerNotes(detail, (diet.flags || []).filter(f => f.snapshot === d.snapshot));
-    if (d.resolution && d.status === "accepted") {
-      for (const [id, evidence] of Object.entries(d.resolution.evidence)) {
+    if (selectedByReview(diet, d)) reviewerNotes(detail, (diet.flags || []).filter(f => f.snapshot === d.snapshot));
+    for (const reason of d.proposal.limitations || []) el("p", "Declared gap · " + reason, detail);
+    const resolution = late || d.resolution;
+    if (resolution && selectedByReview(diet, d)) {
+      for (const [id, evidence] of Object.entries(resolution.evidence)) {
+        const gaps = diet.review_gaps || diet.flags || [];
+        const index = diet.review_gaps ? gaps.findIndex(gap => gap.id === id) : Number(id) - 1;
         const review = el("div", undefined, detail);
         review.className = "reviewer-flag resolved-flag";
-        el("strong", "Replacement reviewed · Flag " + id, review);
-        el("small", diet.flags[Number(id)-1].reason, review);
+        el("strong", "Replacement reviewed · Gap " + (index + 1), review);
+        el("small", gaps[index]?.reason || "See the original journal", review);
         el("p", evidence, review);
       }
     }

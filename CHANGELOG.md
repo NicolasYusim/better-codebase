@@ -2,6 +2,15 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.2.8] - 2026-12-13
+
+- Review **Changes to apply** from the original checkout to the selected tree. Pass its `approval_sha256` as `--expect-approval` alongside the snapshot and revision. Preview older sessions again before applying.
+- Track declared gaps and reviewer flags across different trees. Bind evidence to stable gap IDs, the capture, the decision history and the proposed patch. New journals use format 4.
+- Confirm a passing replacement with `diet resolve` when only independent review remains. Keep the original verdict, checks and attempt count intact.
+- Detect symlink changes without opening the destination, distinguish runtime updates from source drift and refuse report output alongside a stale graph cache.
+- Reserve space for distinct consumer paths, show likely changed declarations and direct consumers before traversal limits, and separate baseline, attempt and review counts in the shareable ZIP.
+- Replay the [checkout reliability study](evals/results/0.2.8-diet-history/README.md) across six runtimes. The study exercises specific regressions on one public fixture.
+
 ## [0.2.7] - 2026-12-13
 
 - Apply the exact reviewed selection. Supply both `--expect-snapshot` and `--expect-revision` from the approved preview, including when opening an older session.

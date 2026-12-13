@@ -147,7 +147,7 @@ def publish_example(out, repo, review_args, observations, diet):
     (review_dir / "report.html").write_text(render_html(report), encoding="utf-8", newline="\n")
     (review_dir / "report.md").write_text(render_markdown(report), encoding="utf-8", newline="\n")
     write_json(diet_dir / "decisions.json", diet["decisions"])
-    for variant in ("original", "reduced"):
+    for variant in ("original", "reduced", "application"):
         (diet_dir / (variant + ".patch")).write_bytes(diet[variant + "_patch"].encode())
 
 
@@ -197,7 +197,8 @@ def replay(out, with_report=False):
         "parent_snapshot": challenged["selected_snapshot"],
         "journal_revision": challenged["journal_revision"],
         "patch_sha256": hashlib.sha256(delta.read_bytes()).hexdigest(),
-        "evidence": {"1": "The original quantity < 1 guard covers −2 and every negative integer."},
+        "review_context_sha256": challenged["review_context_sha256"],
+        "evidence": {flagged["flags"][0]["id"]: "The original quantity < 1 guard covers −2 and every negative integer."},
     })
     result = diet("propose", "--proposal", proposal, "--patch", delta, "--resolution", resolution)
     if [d["status"] for d in result["decisions"]] != ["accepted", "rejected", "accepted"]:

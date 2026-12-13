@@ -752,7 +752,7 @@
       "properties": {
         "schema_version": {
           "type": "integer",
-          "enum": [1, 2, 3]
+          "enum": [1, 2, 3, 4]
         },
         "journal_revision": {
           "type": "integer",
@@ -765,6 +765,12 @@
           "type": "array",
           "items": {"type": "string", "minLength": 1}
         },
+        "review_context_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "approval_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "application_patch_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "application_patch": {"type": "string"},
+        "review_gaps": {"type": "array", "items": {"type": "object", "required": ["id", "reason", "requirements", "snapshot"]}},
+        "resolutions": {"type": "array", "items": {"type": "object", "required": ["candidate", "resolution"]}},
         "flags": {
           "type": "array",
           "items": {

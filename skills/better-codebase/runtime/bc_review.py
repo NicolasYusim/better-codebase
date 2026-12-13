@@ -7,7 +7,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from bc_core import VERSION, digest, git, identity, relative, safe_path, snapshot
+from bc_core import VERSION, digest, git, identity, relative, safe_path, snapshot, uncertain_inventory
 
 SCHEMA = json.loads(Path(__file__).with_name("report.schema.json").read_text(encoding="utf-8"))
 OWNERS = tuple(SCHEMA["properties"]["coverage"]["properties"])
@@ -202,7 +202,7 @@ def validate_report(report):
             raise ValueError("graph evidence differs from the reviewed bytes")
     diet = report["diet"]
     if diet is not None:
-        from bc_diet import validate_journal
+        from bc_diet_journal import validate_journal
         validate_journal(diet)
         if diet["schema_version"] >= 2 and "journal_revision" not in diet:
             raise ValueError("flagged Diff Diet report is missing its journal revision")
@@ -275,7 +275,14 @@ def recheck(report, repo):
         if item["status"] in {"resolved","withdrawn"}:
             state = "closed"
         decisions.append(dict(id=item["id"], state=state, changed=changed, verification=item["verification"]))
-    return dict(previous=old["id"], current=current["id"], freshness=(
-        "same_snapshot" if old["id"] == current["id"] else "changed_snapshot"), findings=decisions,
+    runtime_changed = old["runtime_version"] != current["runtime_version"]
+    comparable = dict(current, runtime_version=old["runtime_version"], id=old["id"])
+    incomplete = uncertain_inventory(old) or uncertain_inventory(current)
+    source = "unknown" if incomplete else "unchanged" if comparable == old else "changed"
+    freshness = ("incomplete_snapshot" if incomplete else "changed_snapshot" if source == "changed"
+                 else "runtime_changed" if runtime_changed else "same_snapshot")
+    return dict(previous=old["id"], current=current["id"], freshness=freshness, findings=decisions,
+                runtime_changed=runtime_changed, source_freshness=source, requires_reinspection=source != "unchanged",
+                limitations=["Some omitted entries cannot be compared. Inspect them directly."] if incomplete else [],
         instructions="Read current evidence and consumers. Reproduce the mechanism before editing. "
                      "Close resolved findings or revise evidence and verification under the current snapshot.")

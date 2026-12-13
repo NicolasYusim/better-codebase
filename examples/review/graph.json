@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+  "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
   "status": "ready",
   "nodes": [
     {
@@ -75,9 +75,9 @@
         "snippet": "def charge(quantity):"
       },
       "schema_version": 1,
-      "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+      "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
       "producer": "Better Codebase Python",
-      "extractor_version": "0.2.7"
+      "extractor_version": "0.2.8"
     },
     {
       "source": "pricing",
@@ -93,9 +93,9 @@
         "snippet": "def total(quantity):"
       },
       "schema_version": 1,
-      "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+      "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
       "producer": "Better Codebase Python",
-      "extractor_version": "0.2.7"
+      "extractor_version": "0.2.8"
     },
     {
       "source": "pricing",
@@ -111,9 +111,9 @@
         "snippet": "def _validated_total(quantity):"
       },
       "schema_version": 1,
-      "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+      "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
       "producer": "Better Codebase Python",
-      "extractor_version": "0.2.7"
+      "extractor_version": "0.2.8"
     },
     {
       "source": "tests_test_pricing",
@@ -129,9 +129,9 @@
         "snippet": "def test_price():"
       },
       "schema_version": 1,
-      "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+      "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
       "producer": "Better Codebase Python",
-      "extractor_version": "0.2.7"
+      "extractor_version": "0.2.8"
     },
     {
       "source": "checkout",
@@ -148,9 +148,9 @@
         "snippet": "from pricing import total"
       },
       "schema_version": 1,
-      "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+      "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
       "producer": "Better Codebase Python",
-      "extractor_version": "0.2.7"
+      "extractor_version": "0.2.8"
     },
     {
       "source": "checkout",
@@ -167,9 +167,9 @@
         "snippet": "from pricing import total"
       },
       "schema_version": 1,
-      "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+      "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
       "producer": "Better Codebase Python",
-      "extractor_version": "0.2.7"
+      "extractor_version": "0.2.8"
     },
     {
       "source": "checkout_charge",
@@ -186,9 +186,9 @@
         "snippet": "    return total(quantity)"
       },
       "schema_version": 1,
-      "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+      "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
       "producer": "Better Codebase Python",
-      "extractor_version": "0.2.7"
+      "extractor_version": "0.2.8"
     },
     {
       "source": "pricing_total",
@@ -205,9 +205,9 @@
         "snippet": "    return _validated_total(quantity)"
       },
       "schema_version": 1,
-      "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+      "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
       "producer": "Better Codebase Python",
-      "extractor_version": "0.2.7"
+      "extractor_version": "0.2.8"
     },
     {
       "source": "pricing_validated_total",
@@ -224,9 +224,9 @@
         "snippet": "        raise ValueError(\"quantity must be positive\")"
       },
       "schema_version": 1,
-      "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+      "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
       "producer": "Better Codebase Python",
-      "extractor_version": "0.2.7"
+      "extractor_version": "0.2.8"
     },
     {
       "source": "tests_test_pricing",
@@ -243,9 +243,9 @@
         "snippet": "from pricing import total"
       },
       "schema_version": 1,
-      "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+      "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
       "producer": "Better Codebase Python",
-      "extractor_version": "0.2.7"
+      "extractor_version": "0.2.8"
     },
     {
       "source": "tests_test_pricing",
@@ -262,9 +262,9 @@
         "snippet": "from pricing import total"
       },
       "schema_version": 1,
-      "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+      "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
       "producer": "Better Codebase Python",
-      "extractor_version": "0.2.7"
+      "extractor_version": "0.2.8"
     },
     {
       "source": "tests_test_pricing_test_price",
@@ -281,9 +281,9 @@
         "snippet": "    assert total(3) == 6"
       },
       "schema_version": 1,
-      "snapshot": "5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a",
+      "snapshot": "79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e",
       "producer": "Better Codebase Python",
-      "extractor_version": "0.2.7"
+      "extractor_version": "0.2.8"
     }
   ],
   "changed": [
@@ -296,16 +296,16 @@
   ],
   "metrics": {
     "mode": "full rebuild",
-    "seconds": 0.05068908300017938
+    "seconds": 0.262803666992113
   },
   "producer": "Better Codebase",
-  "extractor_version": "0.2.7",
-  "graph_id": "ce4790538276d86a62e2ccb7813e68a0681b2b781adfdebab4a21af65b5c9ba3",
-  "engine_revision": "4a23cf38c4a138388c566c1f7623d5ea3cb52a939791a0a10bae9821f5d81516",
+  "extractor_version": "0.2.8",
+  "graph_id": "b4333e1a9b460cd305a5cee6199a25562b2e9a3bbfae767e7dfb225a6957d4ee",
+  "engine_revision": "a31d6d76c376c48edf4566db01cbcfdbbf85ab9929852773a47cb8d63755ba1f",
   "versions": {
     "Python": {
       "python": "withheld",
-      "extractor": "0.2.7",
+      "extractor": "0.2.8",
       "available": true
     }
   },
@@ -319,6 +319,9 @@
     "inventory_only": [],
     "unparsed": []
   },
-  "changed_symbols": [],
+  "changed_symbols": [
+    "pricing_total",
+    "pricing_validated_total"
+  ],
   "cacheable": true
 }

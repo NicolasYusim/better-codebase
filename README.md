@@ -1,7 +1,7 @@
 # Better Codebase
 
 [![Validate](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml/badge.svg)](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml)
-[![Version](https://img.shields.io/badge/version-0.2.7-006553)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.8-006553)](CHANGELOG.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-335867)](LICENSE)
 [![Clients](https://img.shields.io/badge/clients-Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Mistral%20Vibe%20%C2%B7%20Antigravity-364751)](#install)
 
@@ -31,7 +31,7 @@ An agent adds a private helper to reject nonpositive quantities. You can inline 
 
 The second patch passes both initial checks. Yet `charge(-1)` returns `-2` instead of raising `ValueError`. **Accepted means the patch passed the agreed checks.** Select **Replay the discovery** in the demo. Flag the missing negative case for patch B. Both checks still pass, but the patch becomes **Unverified**. Running the missing check in a fresh capture reveals the regression and B becomes **Rejected**.
 
-Within a capture, the gap follows the resulting Git tree, even when a reviewer rejects the patch before checks run. Resubmitting the same code without the warning leaves it **Unverified**. A gap recorded after acceptance blocks application and report validation for that selection. You can still inspect the history and restore the original. Replacing a flagged candidate requires a separate review of the exact replacement patch. To verify the missing case, start a new capture and run the stronger checks on both the original and the candidate.
+Within a capture, the gap follows the resulting Git tree, even when a reviewer rejects the patch before checks run. Resubmitting the same code without the warning leaves it **Unverified**. A gap recorded after acceptance blocks application and report validation for that selection. You can still inspect the history and restore the original. A comment or formatting change still requires a separate review of the exact replacement against the recorded gaps. To verify the missing case, start a new capture and run the stronger checks on both the original and the candidate.
 
 [Explore the original call graph](https://nicolasyusim.github.io/better-codebase/report.html) · [Inspect all seven runs](examples/diff-diet/results.json) · [Reproduce locally](#replay-the-demo)
 
@@ -190,7 +190,7 @@ The first command captures the diff and builds the graph together. Keep this dir
 
 [![The checkout dependency map in presentation mode, with possible calls highlighted and an unresolved reference to ValueError.](assets/dependency-map.png)](https://nicolasyusim.github.io/better-codebase/report.html)
 
-Choose **Export ZIP** to preview the archive. **Download summary** shares six counts as HTML and JSON. **Download full report** includes the interactive HTML and its entire snapshot JSON. Keep it private. Paths, branches, patches, source, check output and reviewer notes can identify your project. Markdown stays beside the local report. Omit `--out` for stdout and no persistent cache. [Runtime and input format](skills/better-codebase/references/workflow.md) · [Interactive report](https://nicolasyusim.github.io/better-codebase/report.html)
+Choose **Export ZIP** to preview the archive. **Download summary** shares only counts as HTML and JSON. It separates review checks, baselines, independent checks, budget used, initial verdicts and later confirmations. **Download full report** includes the interactive HTML and its entire snapshot JSON. Keep it private. Paths, branches, patches, source, check output and reviewer notes can identify your project. Markdown stays beside the local report. Omit `--out` for stdout and no persistent cache. [Runtime and input format](skills/better-codebase/references/workflow.md) · [Interactive report](https://nicolasyusim.github.io/better-codebase/report.html)
 
 Better Codebase builds its own directed graph from the captured source. The Python analyzer uses the standard library. Language adapters can use a local syntax parser to resolve imports, definitions and potential calls. Auto reuses a matching cache and map forces a rebuild. The report records which files the analyzers handled, along with unresolved targets and parser failures. [Supported languages, setup and queries](skills/better-codebase/references/graph.md)
 
@@ -205,11 +205,13 @@ python3 "$BC" diet flag --session "$SESSION" --snapshot "$SNAPSHOT" \
 
 The attempt stays **Accepted** in the history. The selection becomes **Unverified** and application is blocked. A flag costs no attempts or checks. Add `--requirement negative` if your contract defines that ID. A replacement needs [independent review evidence](skills/better-codebase/references/diff-diet.md#review-a-replacement). Cosmetic edits alone leave the gap open.
 
-**Apply only the preview you approved.** Save its full `selected_snapshot` and `journal_revision` as `SNAPSHOT` and `REVISION`. Both are required in 0.2.7. If either changes, review again.
+If a replacement passed every check and awaits only independent review, [confirm it with `diet resolve`](skills/better-codebase/references/diff-diet.md#confirm-a-checked-replacement) even after both budgets run out.
+
+**Apply only the preview you approved.** In **Variants → Changes to apply**, inspect the exact edit from the captured checkout to the final tree. Save `selected_snapshot`, `journal_revision` and `approval_sha256` from that preview as `SNAPSHOT`, `REVISION` and `APPROVAL`. Version 0.2.8 requires all three. Run `diet show` on older sessions and review the new preview before applying.
 
 ```sh
 python3 "$BC" diet apply --session "$SESSION" \
-  --expect-snapshot "$SNAPSHOT" --expect-revision "$REVISION"
+  --expect-snapshot "$SNAPSHOT" --expect-revision "$REVISION" --expect-approval "$APPROVAL"
 ```
 
 Export a review with `--exclude` separately from a full Diff Diet comparison. On the matching checkout, use `review --diet-session "$SESSION"` to check the journal at export time. Add `--diet-result "$EXPORT"` to reject a stale comparison. On its own, a saved export only describes the past. [Candidate lifecycle and commands](skills/better-codebase/references/diff-diet.md) · [Replay the checkout example](examples/diff-diet/replay.py)
@@ -224,7 +226,7 @@ python3 examples/diff-diet/replay.py --report /tmp/bc-checkout-example
 python3 scripts/build_pages.py /tmp/bc-demo
 ```
 
-In [Variants](https://nicolasyusim.github.io/better-codebase/report.html#view=variants), a guard that lists only −1 and zero passes three checks. A reviewer flags the missing −2 case. Removing the guard fails, then the third attempt restores the original range check inline. The output directory contains the local review in `report/` and a copy for sharing in `publish/` that uses paths relative to the fixture. [Source graph](examples/review/graph.json) · [Review](examples/review/report.md) · [Original patch](examples/diff-diet/original.patch) · [Reduced patch](examples/diff-diet/reduced.patch) · [Decisions](examples/diff-diet/decisions.json)
+In [Variants](https://nicolasyusim.github.io/better-codebase/report.html#view=variants), a guard that lists only −1 and zero passes three checks. A reviewer flags the missing −2 case. Removing the guard fails, then the third attempt restores the original range check inline. The output directory contains the local review in `report/` and a copy for sharing in `publish/` that uses paths relative to the fixture. [Source graph](examples/review/graph.json) · [Review](examples/review/report.md) · [Original patch](examples/diff-diet/original.patch) · [Reduced patch](examples/diff-diet/reduced.patch) · [Changes to apply](examples/diff-diet/application.patch) · [Decisions](examples/diff-diet/decisions.json)
 
 ## Reproducible evals
 
@@ -238,6 +240,10 @@ The evaluation scenarios include the four original quick cases with expected fin
 To compare the skill with an ordinary review, give each fresh session only the case’s `repo/` directory. Use the same model version and prompt, with the same tools, permissions and runtime budget. Keep the answer key in `oracle.json` out of both sessions until scoring. The rubric counts false positives as well as correct findings, including suggestions presented as optional cleanup.
 
 Run `python3 evals/harness.py fixtures` for the four quick fixture baselines. The harness records raw host responses or startup failures and supports independent scoring. The repository also includes targeted regression cases. [Evaluation protocol](evals/README.md) · [Verified tools and platforms](evals/results/0.2.0-compatibility.md)
+
+### What exactly did you approve?
+
+Two sessions ended at the same code, but one checkout had a new six-item offer. Reusing the first approval in the second session silently changed the total from 10 to 12 in 0.2.7. Version 0.2.8 refused the stale approval. Across 11 shared scenarios on this checkout, 0.2.7 lost expected behavior in five. Version 0.2.8 preserved it in all 11. [Reproduce the targeted cases across six releases](evals/results/0.2.8-diet-history/README.md).
 
 ### Quick Review on six small repositories
 

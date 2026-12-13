@@ -88,20 +88,21 @@ python3 "$BC" diet show --session "$SESSION"
 
 Check `selection_status`, `selection_gaps` and `flags`. The accepted attempt stays in `decisions`. Its selection becomes `unverified`. Use `--requirement ID` to identify an affected criterion or public contract. Each distinct reason and requirement for that tree increments `journal_revision` once. No patch, extra attempt or check is required. A flag and an apply use the same session lock. If the session is busy, inspect the outcome before retrying. A flag never undoes an earlier apply.
 
-Keep the reason specific and free of personal or confidential details. Reports can include it. Use 0.2.7 or later for format 3, used by new captures and when adding a flag to an older session. Open earlier sessions directly. If an earlier runtime silently replaced a flagged selection, inspect the history and recapture with stronger checks. Use `restore` to recover retained files even when the check history is incomplete.
+Keep the reason specific and free of personal or confidential details. Reports can include it. Use 0.2.8 or later for format 4. New captures and the first new proposal or flag on an older journal use this format. Open earlier sessions directly. If a format 3 approval relied on numbered flags, recover the files and recapture with a new independent review. If an earlier runtime silently replaced a flagged selection, inspect the history and recapture with stronger checks. Use `restore` to recover retained files even when the check history is incomplete.
 
 ## Review a replacement
 
-Keep the original flag on its tree. Review each replacement independently before proposing it. Verify the actual delta against every earlier flag, including previously addressed cases. A comment, formatting edit or unrelated change cannot establish that a behavior was fixed. If a new test is needed, start a fresh capture with stronger checks on both variants.
+Keep the original gap on its tree. Review the actual replacement against each entry in `review_gaps`, including previously addressed cases. A materialized proposal records its declared limitations against the affected requirements, even on an immediate rejection. A flag without a requirement applies to the whole contract. Explain why an unrelated requirement remains safe. Dropping it from the next proposal cannot remove the gap. A comment, formatting edit or unrelated change cannot establish that a behavior was fixed. If a new test is needed, start a fresh capture with stronger checks on both variants.
 
-Keep a separate JSON file under reviewer control. Fill in the selected parent and revision from the reviewed `diet show` result. Use the SHA-256 of the exact delta bytes. Number the entries of `flags` from 1 in journal order and record specific evidence for each.
+Keep a separate JSON file under reviewer control. Fill in the selected parent, revision and `review_context_sha256` from the reviewed `diet show` result. Use the SHA-256 of the exact delta bytes. Key each explanation by the full `id` in `review_gaps`. The ID binds the reason, affected requirements, tree and capture. Replace all placeholders below.
 
 ```json
 {
   "parent_snapshot": "<full selected_snapshot>",
   "journal_revision": 3,
   "patch_sha256": "<SHA-256 of the reviewed delta>",
-  "evidence": {"1": "The restored quantity < 1 guard rejects −2 before multiplication."}
+  "review_context_sha256": "<review context digest>",
+  "evidence": {"<gap id>": "The restored quantity < 1 guard rejects −2 before multiplication."}
 }
 ```
 
@@ -110,7 +111,17 @@ python3 "$BC" diet propose --session "$SESSION" --proposal "$PROPOSAL" \
   --patch "$DELTA" --resolution "$REVIEW"
 ```
 
-Omitting the review keeps a passing replacement unverified. A failed check still rejects it. Even a reviewed patch cannot select the exact flagged tree. The runtime binds evidence to the patch, parent and revision and checks all agreed commands. The host must enforce reviewer independence and assess the explanation. Keep the session and reviewer file outside the proposing agent's write access.
+Omitting the review keeps a passing replacement unverified. A failed check still rejects it. Even a reviewed patch cannot select the exact flagged tree. The runtime binds the review to the patch, parent, revision, original tree, base, index, frozen contract, acceptance assets and ordered journal. The digest excludes local paths, timing and optional structure analysis. The host must enforce reviewer independence and assess the explanation. Keep the session and reviewer file outside the proposing agent's write access.
+
+## Confirm a checked replacement
+
+When `awaiting_review` is true, inspect the retained candidate patch and its complete passing checks. Prepare the same independent review JSON using the **current** preview context, revision and selected parent, plus the candidate proposal's `patch_sha256`. Use the candidate ID from that preview.
+
+```sh
+python3 "$BC" diet resolve --session "$SESSION" --candidate "$CANDIDATE" --expect-revision "$REVISION" --resolution "$REVIEW"
+```
+
+Read the new preview before approving it. Confirmation adds a `resolutions` event and increments the revision. It keeps the initial verdict and spends no attempts or checks. A different parent, an exact flagged tree, incomplete coverage, a timeout, a failed or blocked check, or a contract limitation prevents confirmation. Capture again to test stronger checks.
 
 ## Check the journal when reporting
 
@@ -135,15 +146,17 @@ python3 "$BC" diet restore --session "$SESSION" --variant original --out "$RESTO
 python3 "$BC" diet restore --session "$SESSION" --variant reduced --out "$RESTORED_REDUCED"
 python3 "$BC" diet restore --session "$SESSION" --variant index --out "$RESTORED_STAGED"
 python3 "$BC" diet apply --session "$SESSION" \
-  --expect-snapshot "$SNAPSHOT" --expect-revision "$REVISION"
+  --expect-snapshot "$SNAPSHOT" --expect-revision "$REVISION" --expect-approval "$APPROVAL"
 ```
 
-Pin `SNAPSHOT` and `REVISION` to the full `selected_snapshot` and `journal_revision` from the preview the user approved. Both arguments are required even with a legacy capture. Never refresh them automatically on failure. Review the new comparison and obtain approval again. The session lock covers both comparisons and the write.
+Distinguish the base-to-original and base-to-final comparisons from the **Changes to apply** view. Review `application.patch`, the actual original-to-selected edit. Inspect its bytes separately if `application_lossy` is true. An empty application patch means no edits.
+
+Pin `SNAPSHOT`, `REVISION` and `APPROVAL` to the full `selected_snapshot`, `journal_revision` and `approval_sha256` from the preview the user approved. The approval also covers the exact application bytes. Digests check consistency. They cannot authenticate the reviewer or authorize a write by themselves. Run `diet show` and obtain approval for a fresh preview of a legacy capture. Never refresh them automatically on failure. Review the new comparison and obtain approval again. The session lock covers verification and the write.
 
 Restore requires a new directory outside both the source and session. Each restore materializes the complete corresponding file tree, including tracked file modes that the filesystem can represent. The `index` variant recovers separately staged file contents. `apply` is the explicit write operation on the original checkout. Use it within an authorized implementation scope. It checks branch, HEAD, Git index and working bytes, preflights the delta and applies only the original-to-selected change to the working tree. It leaves the index intact. Reapplying the same selected bytes is idempotent. If the checkout drifts, capture a new session.
 
 Apply checks every path in the original and selected trees, including files hidden by new ignore rules. It also checks current Git-visible paths for external edits. When a candidate changes an ignore file, Git evaluates previously ignored names against the proposed rules before apply. If those rules expose an existing file outside the retained trees, inspect that path and capture a new session with the intended inputs. Sessions captured with 0.2.0 use the same retained Git trees and require no conversion.
 
-The external directory contains `state.json` (authoritative session), `objects.git/` (self-contained local Git objects), `acceptance/` (frozen assets), `candidate-N.patch`, `original.patch`, `reduced.patch`, `decisions.json`, and `comparison.json`. `show` regenerates the last four exports. Read `decisions.json` for attempts and `comparison.json` for the full history including flags.
+The external directory contains `state.json` (authoritative session), `objects.git/` (self-contained local Git objects), `acceptance/` (frozen assets), `candidate-N.patch`, `original.patch`, `reduced.patch`, `application.patch`, `decisions.json` and `comparison.json`. `show` regenerates the last five exports. Read `decisions.json` for attempts and `comparison.json` for the full history including flags.
 
 The runner materializes Git-visible files. Ignored dependencies, service state and external environments require explicit provisioning by the check owner. Sparse checkouts, unmerged entries, submodules and external symlinks need direct inspection. A clone of repository files and a separate cwd provide working-tree isolation. For untrusted executable code, supply an OS sandbox or separate account with no write access to the source checkout, canonical checks or session. The runtime runs trusted check commands with the permissions of its process. If execution requires unavailable isolation or dependencies, keep that scenario unverified.

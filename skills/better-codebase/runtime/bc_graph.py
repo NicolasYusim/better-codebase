@@ -168,7 +168,9 @@ def build(repo, snap, output_dir=None, mode="auto", timeout=120):
                 break
         else:
             unsupported.append(path)
-    source_root = Path(snap["root"]).resolve()
+    # A portable worktree snapshot can name its root relative to the replay.
+    # Only a materialized commit needs a different Git root for the comparison.
+    source_root = Path(snap["root"]).resolve() if snap.get("overlay") == "commit" else repo
     versions = {}
     parsers = {}
     diagnostics = []
@@ -296,7 +298,7 @@ def _changed_symbols(root, snap, graph):
         revisions.append(snap["head"])
     # Read only changed indexed paths in bounded batches. An unusual quoted
     # path can lose its ranking hint without losing any nodes or relationships.
-    names = [p for p in by_path if len(by_path[p]) >= 2]
+    names = list(by_path)
     for offset in range(0, len(names), 32):
         literals = [":(literal)" + p for p in names[offset:offset + 32]]
         patch = git(root, "-c", "core.quotePath=false", "diff", "--no-color", "--no-ext-diff",
@@ -323,30 +325,52 @@ def _changed_symbols(root, snap, graph):
 def _impact_seeds(graph, nodes, seeds, limit):
     """Share the budget across paths and leave room for indexed consumers."""
     paths = {nodes[k]["path"] for k in seeds}
-    incoming = defaultdict(set)
+    incoming = defaultdict(dict)
     starts = set(seeds)
-    for edge in graph["edges"]:
-        if edge["target"] in starts and nodes[edge["source"]]["path"] not in paths:
-            incoming[edge["target"]].add(edge["source"])
+    for index, edge in enumerate(graph["edges"]):
+        path = nodes[edge["source"]]["path"]
+        if edge["target"] in starts and path and path not in paths:
+            group = incoming[edge["target"]]
+            if path not in group or (edge["relation"] == "calls" and graph["edges"][group[path]]["relation"] != "calls"):
+                group[path] = index
     touched = set(graph.get("changed_symbols", []))
+    called = {k for k, group in incoming.items() if any(graph["edges"][i]["relation"] == "calls"
+                                                       for i in group.values())}
     groups = defaultdict(deque)
-    for key in sorted(seeds, key=lambda k: (k not in incoming, k not in touched)):
+    for key in sorted(seeds, key=lambda k: (k not in touched, k not in called, k not in incoming)):
         groups[nodes[key]["path"]].append(key)
+    # A large addition may leave every existing public entry point untouched.
+    # Keep the first edited declaration, then make room for a caller's endpoint.
+    for group in groups.values():
+        if group[0] not in incoming:
+            endpoint = next((k for k in group if k in incoming), None)
+            if endpoint:
+                group.remove(endpoint)
+                group.insert(1, endpoint)
     pending = deque(groups.values())
     ordered = []
     consumers = set()
-    while pending and len(ordered) < limit:
+    while pending and len(ordered) + min(limit // 2, len(consumers)) < limit:
         group = pending.popleft()
         key = group.popleft()
         ordered.append(key)
         consumers.update(incoming.get(key, ()))
         if group:
             pending.append(group)
-        # Retain at least one start per represented path whenever possible.
-        reserve = min(max(1, limit // 3), len(consumers), max(0, limit - len(groups)))
-        if len(ordered) + reserve >= limit:
-            break
-    return ordered
+
+    # Reserve one real edge per distinct consumer file before repeated call sites.
+    # Rotate across starts so one widely used API cannot monopolize those slots.
+    queues = deque(deque(incoming[k].items()) for k in ordered if k in incoming)
+    first = {}
+    while queues and len(first) + len(ordered) < limit:
+        queue = queues.popleft()
+        path, index = queue.popleft()
+        first.setdefault(path, index)
+        if queue:
+            queues.append(queue)
+    inventory = dict(changed_symbols=len(touched & starts),
+                     direct_consumer_paths=len({p for group in incoming.values() for p in group}))
+    return ordered, list(first.values()), inventory
 
 
 def query(graph, operation, term="", target=None, limit=40):
@@ -394,14 +418,19 @@ def query(graph, operation, term="", target=None, limit=40):
         if not all(nodes[k]["path"] == term for k in seeds):
             issues.append("Ambiguous source. Select a node ID before traversal.")
             seeds = []
-    initial = _impact_seeds(graph, nodes, seeds, limit) if operation == "impact" else seeds[:limit]
+    initial, priority = seeds[:limit], []
+    if operation == "impact":
+        initial, priority, answer["indexed_candidates"] = _impact_seeds(graph, nodes, seeds, limit)
     if len(seeds) > len(initial):
         bounds_hit.add("seeds")
     picked.update((k, None) for k in initial)
     if operation != "find" and picked:
         reverse = operation in ("callers", "references", "impact")
         adjacency = defaultdict(list)
+        reserved = set(priority)
         for index, edge in enumerate(graph["edges"]):
+            if index in reserved:
+                continue
             if operation == "callers" and edge["relation"] not in ("calls", "indirect_call", "indirect_calls"):
                 continue
             src, dst = edge["source"], edge["target"]
@@ -418,6 +447,11 @@ def query(graph, operation, term="", target=None, limit=40):
             targets = set()
             issues.append("Ambiguous destination. Select a node ID.")
         queue = deque((k, 0) for k in picked)
+        for edge_id in priority:
+            edge = graph["edges"][edge_id]
+            picked[edge["source"]] = (edge["target"], edge_id)
+            queue.append((edge["source"], 1))
+            links.append(edge_id)
         found = None
         while queue:
             key, distance = queue.popleft()

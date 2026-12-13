@@ -151,6 +151,37 @@ class ReviewWorkflow(unittest.TestCase):
         self.review("--observations",obs,"--out",self.out)
         self.assertEqual("closed",self.cli("recheck","--repo",self.repo,"--report",report_path)["findings"][0]["state"])
 
+    def test_runtime_change_is_distinct_from_source_drift(self):
+        core = self.script.with_name("bc_core.py")
+        current = core.read_bytes()
+        release = next(line for line in current.splitlines() if line.startswith(b"VERSION = "))
+        for version in ("0.2.6", "0.2.7"):
+            core.write_bytes(current.replace(release, f'VERSION = "{version}"'.encode()))
+            saved = self.review("--out", self.out)
+            core.write_bytes(current)
+            result = self.cli("recheck", "--repo", self.repo, "--report", saved["report"])
+            self.assertTrue(result["runtime_changed"])
+            self.assertEqual(result["freshness"], "runtime_changed")
+            self.assertEqual(result["source_freshness"], "unchanged")
+            self.assertFalse(result["requires_reinspection"])
+        self.file.write_bytes(b"# drift\n")
+        changed = self.cli("recheck", "--repo", self.repo, "--report", saved["report"])
+        self.assertTrue(changed["runtime_changed"])
+        self.assertEqual(changed["source_freshness"], "changed")
+        self.assertTrue(changed["requires_reinspection"])
+
+    def test_graph_off_does_not_leave_a_stale_cache_beside_filtered_reports(self):
+        self.cli("review", "--repo", self.repo, "--graph", "build", "--out", self.out)
+        prior = {p: p.read_bytes() for p in self.out.iterdir()}
+        self.assertIn(b"billing.py", prior[self.out / "graph-cache.json"])
+        self.assertIn("fresh --out", self.review("--exclude", "billing.py", "--out", self.out, ok=False))
+        self.assertEqual({p: p.read_bytes() for p in self.out.iterdir()}, prior)
+        clean = self.work / "filtered"
+        self.review("--exclude", "billing.py", "--out", clean)
+        self.assertFalse(any(b"raise ValueError(amount)" in p.read_bytes() for p in clean.iterdir()))
+        self.assertNotIn("billing.py", json.loads((clean / "report.json").read_bytes())["snapshot"]["files"])
+        self.assertFalse((clean / "graph-cache.json").exists())
+
     def test_graph_modes_preserve_direct_evidence_and_recheck(self):
         index = (self.repo / ".git/index").read_bytes()
         head = self.git("rev-parse", "HEAD")

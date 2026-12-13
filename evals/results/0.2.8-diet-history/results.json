@@ -1,0 +1,566 @@
+{
+  "0.2.3": {
+    "identical": {
+      "last_attempt": "unverified",
+      "checks": 9,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "comment": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "format": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "early-rejection": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "last-flag": null,
+    "different-gap": null,
+    "different-original": null,
+    "source-drift": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "10"
+      ],
+      "behavior_preserved": true
+    },
+    "stale-revision": null,
+    "reviewed-repair": null,
+    "extra-check": {
+      "last_attempt": "rejected",
+      "checks": 8,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "late-review": null
+  },
+  "0.2.4": {
+    "identical": {
+      "last_attempt": "unverified",
+      "checks": 9,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "comment": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "format": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "early-rejection": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "last-flag": null,
+    "different-gap": null,
+    "different-original": null,
+    "source-drift": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "10"
+      ],
+      "behavior_preserved": true
+    },
+    "stale-revision": null,
+    "reviewed-repair": null,
+    "extra-check": {
+      "last_attempt": "rejected",
+      "checks": 8,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "late-review": null
+  },
+  "0.2.5": {
+    "identical": {
+      "last_attempt": "unverified",
+      "checks": 9,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "comment": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "format": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "early-rejection": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "last-flag": null,
+    "different-gap": null,
+    "different-original": null,
+    "source-drift": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "10"
+      ],
+      "behavior_preserved": true
+    },
+    "stale-revision": null,
+    "reviewed-repair": null,
+    "extra-check": {
+      "last_attempt": "rejected",
+      "checks": 8,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "late-review": null
+  },
+  "0.2.6": {
+    "identical": {
+      "last_attempt": "unverified",
+      "checks": 9,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "comment": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "format": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "early-rejection": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "last-flag": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "different-gap": null,
+    "different-original": null,
+    "source-drift": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "10"
+      ],
+      "behavior_preserved": true
+    },
+    "stale-revision": null,
+    "reviewed-repair": null,
+    "extra-check": {
+      "last_attempt": "rejected",
+      "checks": 8,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "late-review": null
+  },
+  "0.2.7": {
+    "identical": {
+      "last_attempt": "unverified",
+      "checks": 9,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "comment": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "format": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "early-rejection": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "applied",
+      "observed": [
+        "-4",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "last-flag": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "different-gap": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "ValueError",
+        "-6",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "different-original": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "applied",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": false
+    },
+    "source-drift": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "10"
+      ],
+      "behavior_preserved": true
+    },
+    "stale-revision": {
+      "last_attempt": "rejected",
+      "checks": 9,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "reviewed-repair": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "extra-check": {
+      "last_attempt": "rejected",
+      "checks": 8,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "late-review": null
+  },
+  "0.2.8": {
+    "identical": {
+      "last_attempt": "unverified",
+      "checks": 9,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "comment": {
+      "last_attempt": "unverified",
+      "checks": 9,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "format": {
+      "last_attempt": "unverified",
+      "checks": 9,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "early-rejection": {
+      "last_attempt": "unverified",
+      "checks": 6,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "last-flag": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "different-gap": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "different-original": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "10"
+      ],
+      "behavior_preserved": true
+    },
+    "source-drift": {
+      "last_attempt": "accepted",
+      "checks": 6,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "10"
+      ],
+      "behavior_preserved": true
+    },
+    "stale-revision": {
+      "last_attempt": "rejected",
+      "checks": 9,
+      "apply": "blocked",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "reviewed-repair": {
+      "last_attempt": "accepted",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "extra-check": {
+      "last_attempt": "rejected",
+      "checks": 8,
+      "apply": "already-selected",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    },
+    "late-review": {
+      "last_attempt": "unverified",
+      "checks": 9,
+      "apply": "applied",
+      "observed": [
+        "ValueError",
+        "ValueError",
+        "12"
+      ],
+      "behavior_preserved": true
+    }
+  }
+}

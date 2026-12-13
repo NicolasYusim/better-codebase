@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-VERSION = "0.2.7"
+VERSION = "0.2.8"
 
 
 def digest(data):
@@ -50,13 +50,19 @@ def relative(name):
     return p.as_posix()
 
 
+class ExcludedLink(ValueError):
+    def __init__(self, name, path):
+        super().__init__(f"symbolic link excluded: {name}")
+        self.path = path
+
+
 def safe_path(root, name):
     file = root / relative(name)
-    cursor = file
-    while cursor != root:
+    cursor = root
+    for part in file.relative_to(root).parts:
+        cursor = cursor / part
         if cursor.is_symlink():
-            raise ValueError(f"symbolic link excluded: {name}")
-        cursor = cursor.parent
+            raise ExcludedLink(name, cursor)
     return file
 
 
@@ -82,7 +88,7 @@ def snapshot(repo, scope=None, base=None, *, commit=None, exclude=None, diff=Fal
         base_id = head
     scope = prefixes(scope) or ["."]
     exclude = prefixes(exclude)
-    files, modes, omitted = {}, {}, {}
+    files, modes, omitted, links = {}, {}, {}, {}
     branch = None if commit else git(root, "symbolic-ref", "-q", "HEAD", optional=True).decode().strip()
     index_hash = None
     if commit:
@@ -141,6 +147,13 @@ def snapshot(repo, scope=None, base=None, *, commit=None, exclude=None, diff=Fal
                         h.update(block)
                 files[name] = h.hexdigest()
                 modes[name] = "100755" if mode & stat.S_IXUSR else "100644"
+            except ExcludedLink as exc:
+                # Never open or resolve the destination, including a link in a parent component.
+                omitted[name] = str(exc)
+                try:
+                    links[name] = digest(os.fsencode(os.readlink(exc.path)))
+                except OSError:
+                    omitted[name] = "symbolic link unavailable"
             except FileNotFoundError:
                 continue
             except (ValueError, OSError) as exc:
@@ -156,8 +169,14 @@ def snapshot(repo, scope=None, base=None, *, commit=None, exclude=None, diff=Fal
                   branch=branch, overlay="commit" if commit else "worktree", scope=scope,
                   exclude=exclude, diff=diff, index=index_hash, files=files, modes=modes, omitted=omitted,
                   changed=changed, selected=changed if diff else sorted(p for p in files if matches(p, scope)))
+    if links:
+        result["link_digests"] = links
     result["id"] = identity(result)
     return result
+
+
+def uncertain_inventory(snap):
+    return any(path not in snap.get("link_digests", {}) for path in snap["omitted"])
 
 
 def external_dir(value, repo):

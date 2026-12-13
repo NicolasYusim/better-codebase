@@ -19,6 +19,9 @@ def impact_notes(report):
     if coverage := impact.get("path_coverage"):
         notes.insert(0, f"Saved impact includes {coverage['represented']} of {coverage['indexed']} indexed changed paths "
                         f"and {coverage['consumers']} other potential consumer paths.")
+    if inventory := impact.get("indexed_candidates"):
+        notes.append(f"Before traversal limits · Likely changed declarations {inventory['changed_symbols']} · "
+                     f"Direct consumer paths {inventory['direct_consumer_paths']}")
     if impact["truncated"] and not impact.get("bounds_hit"):
         notes.insert(0, "Traversal truncated; additional consumers may be outside the result.")
     if impact.get("traversal") == "exhausted_index":
@@ -93,10 +96,20 @@ def render_markdown(report):
             when = f"after attempt {flag['after_attempt']}" if flag["after_attempt"] else "before the first attempt"
             lines += ["", f"- Reviewer flag {when} · `{esc(flag['snapshot'])}` · Apply blocked for this snapshot. "
                       + esc(flag["reason"])]
+        confirmations = {event["candidate"]: event["resolution"] for event in diet.get("resolutions", [])}
         for index, decision in enumerate(diet["decisions"], 1):
-            if decision["status"] == "accepted" and "resolution" in decision:
-                for key, reason in decision["resolution"]["evidence"].items():
-                    lines.append(f"- Attempt {index} · Replacement reviewed for flag {esc(key)} · {esc(reason)}")
+            for reason in decision["proposal"].get("limitations", []):
+                lines.append(f"- Attempt {index} · Declared gap · {esc(reason)}")
+            late = confirmations.get(decision["id"])
+            if late:
+                lines.append(f"- Attempt {index} · Selected after review at revision {late['journal_revision'] + 1}.")
+            if late or (decision["status"] == "accepted" and "resolution" in decision):
+                for key, reason in (late or decision["resolution"])["evidence"].items():
+                    lines.append(f"- Attempt {index} · Replacement reviewed for gap {esc(key)} · {esc(reason)}")
+        if diet.get("approval_sha256"):
+            lines += ["", "Inspect **Changes to apply** in the HTML report before approval.",
+                      "", f"Application patch SHA-256 `{diet['application_patch_sha256']}`.",
+                      "", f"Approval SHA-256 `{diet['approval_sha256']}`."]
     lines += ["", "## Findings", ""]
     if not report["findings"]:
         lines.append("No findings recorded." if report["recommendation"] == "Review pending"

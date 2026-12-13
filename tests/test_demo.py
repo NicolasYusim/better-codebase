@@ -53,6 +53,9 @@ class DemoTest(unittest.TestCase):
         report = json.loads((review / "report.json").read_bytes())
         self.assertEqual(report["graph"], json.loads((review / "graph.json").read_bytes()))
         self.assertEqual(report["impact"]["traversal"], "exhausted_index")
+        self.assertEqual(report["impact"]["indexed_candidates"], dict(changed_symbols=2, direct_consumer_paths=2))
+        self.assertEqual(report["diet"]["application_patch"].encode(),
+                         (ROOT / "examples/diff-diet/application.patch").read_bytes())
         self.assertEqual(report["diet"]["decisions"], json.loads((ROOT / "examples/diff-diet/decisions.json").read_bytes()))
         self.assertEqual({r["id"] for r in report["diet"]["baseline"]}, {"public", "invalid", "negative"})
         diet = report["diet"]
@@ -63,4 +66,4 @@ class DemoTest(unittest.TestCase):
         resolution = diet["decisions"][2]["resolution"]
         self.assertEqual(resolution["journal_revision"], 3)
         self.assertEqual(resolution["patch_sha256"], diet["decisions"][2]["proposal"]["patch_sha256"])
-        self.assertIn("−2", resolution["evidence"]["1"])
+        self.assertIn("−2", resolution["evidence"][diet["flags"][0]["id"]])

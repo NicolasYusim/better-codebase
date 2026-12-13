@@ -65,7 +65,8 @@ async function checkImpactWarning(page) {
     assert.ok(await coverage.isVisible());
     const text = await coverage.innerText();
     assert.match(text, /truncated at 3[0-9] of 50 starting nodes/);
-    assert.match(text, /1 of 1 indexed changed paths/);
+    assert.match(text, /1 of 1 indexed changed paths and 1 other potential consumer/);
+    assert.match(text, /Direct consumer paths 1/);
     await page.locator("#expandImpact").click();
     assert.match(await page.locator("#caption").innerText(), /Expanded/);
     await page.locator("#expandImpact").click();
@@ -357,10 +358,15 @@ async function main() {
   assert.equal(await attempt.evaluate(b => b === document.activeElement), true);
   assert.ok(await raw.locator("pre").isVisible());
   assert.equal(await patch.innerText(), "Original patch");
-  for (const [label, key] of [["Original patch", "original_patch"], ["Final patch", "reduced_patch"]]) {
+  for (const [label, key] of [["Original patch", "original_patch"], ["Changes to apply", "application_patch"],
+                             ["Final patch", "reduced_patch"]]) {
     await page.getByRole("button", { name: label, exact: true }).press("Enter");
     assert.equal(await patch.evaluate(b => b === document.activeElement), true);
     assert.equal(await page.locator("#canvas pre").textContent(), sample.diet[key]);
+    if (key === "application_patch") {
+      assert.ok((await raw.textContent()).includes(sample.diet.approval_sha256));
+      assert.match(await preview.innerText(), /-.*_validated_total/);
+    }
   }
   await page.locator("#historyFilters").press("Enter");
   for (const record of sample.diet.decisions) {
@@ -375,6 +381,17 @@ async function main() {
   await search.fill("nothing-matches-this");
   assert.match(await page.locator("#detail").innerText(), /No attempts match/);
   assert.equal(await preview.innerText(), retained);
+  const confirmed = structuredClone(sample);
+  const last = confirmed.diet.decisions[2];
+  last.status = "unverified";
+  confirmed.diet.resolutions = [{ candidate:last.id, resolution:{...last.resolution, journal_revision:4} }];
+  confirmed.diet.journal_revision = 5;
+  delete last.resolution;
+  await page.goto(render("late-review", confirmed) + "#view=variants&attempt=3");
+  assert.match(await page.locator(".patch-bar").innerText(), /Kept from attempt 3/);
+  assert.match(await page.locator("#detail").innerText(), /Selected after independent review at revision 5/);
+  assert.match(await page.locator(".resolved-flag").innerText(), /charge\(−2\)/);
+  assert.equal(await page.locator("[data-decision]").getAttribute("data-decision"), "unverified");
   const unchanged = structuredClone(sample);
   unchanged.diet.selected_snapshot = unchanged.diet.original_snapshot;
   unchanged.diet.reduced_patch = unchanged.diet.original_patch;

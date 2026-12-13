@@ -140,6 +140,47 @@ class StructuralGraph(unittest.TestCase):
         self.assertTrue({"large_f55", "other_f55"} <= {n["id"] for n in result["nodes"]})
         self.assertIn("seeds", result["bounds_hit"])
 
+    def test_single_declaration_is_in_pre_limit_inventory(self):
+        self.write("pkg/value.py", "def value():\n    return 3\n")
+        result = graph.query(self.build(), "impact", limit=1)
+        self.assertEqual(result["indexed_candidates"]["changed_symbols"], 1)
+        self.assertEqual(result["nodes"][0]["id"], "pkg_value_value")
+        self.assertGreater(result["indexed_candidates"]["direct_consumer_paths"], 0)
+        self.assertEqual(result["path_coverage"]["consumers"], 0)
+
+    def test_large_impact_reserves_distinct_consumer_paths(self):
+        source = "def total(): return 1\n" + "".join(f"def f{i}(): pass\n" for i in range(40))
+        for i in range(41):
+            self.write(f"m{i}.py", source)
+            self.write(f"c{i}.py", f"from m{i} import total\ndef use(): total()\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "many files")
+        for i in range(41):
+            self.write(f"m{i}.py", source.replace("return 1", "return 2"))
+        data = graph.build(self.repo, snapshot(self.repo, diff=True))
+        for count, shown in ((16, 16), (41, 20)):
+            result = graph.query(data, "impact", [f"m{i}.py" for i in range(count)])
+            self.assertEqual(result["indexed_candidates"], dict(changed_symbols=count, direct_consumer_paths=count))
+            self.assertEqual(result["path_coverage"], dict(indexed=count, represented=shown, consumers=shown))
+            self.assertEqual(len(result["nodes"]), 40)
+            self.assertIn("seeds", result["bounds_hit"])
+            self.assertEqual(sum(n["id"].endswith("_total") for n in result["nodes"]), shown)
+        self.assertEqual(graph.query(data, "impact", limit=500)["path_coverage"]["consumers"], 41)
+
+    def test_impact_retains_touched_symbol_and_later_consumer_before_duplicate_calls(self):
+        body = "def unused(): return 1\n" + "".join(f"def f{i}(): pass\n" for i in range(50))
+        self.write("many.py", body)
+        self.write("a.py", "from many import f0\ndef run():\n" + "    f0()\n"*80)
+        self.write("z.py", "from many import f0\ndef run(): f0()\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "calls")
+        self.write("many.py", body.replace("return 1", "return 2"))
+        result = graph.query(graph.build(self.repo, snapshot(self.repo, diff=True)), "impact", limit=6)
+        self.assertIn("many_unused", {n["id"] for n in result["nodes"]})
+        self.assertEqual(result["path_coverage"]["consumers"], 2)
+        self.assertIn("edges", result["bounds_hit"])
+        self.assertEqual(len(result["edges"]), 24)
+
     def test_incomplete_cache_rebuilds_instead_of_losing_consumers(self):
         first = self.build()
         cache = self.output / "graph-cache.json"

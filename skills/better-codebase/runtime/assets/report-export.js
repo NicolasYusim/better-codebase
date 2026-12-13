@@ -2,15 +2,29 @@
 
 // Only fixed labels and counts can cross into the shared summary.
 function shareableReport(data) {
+  const diet = data.diet;
+  const attempts = diet?.decisions || [];
+  const verdicts = status => attempts.filter(row => row.status === status).length;
   const counts = {
     "Changed paths": data.snapshot.changed.length,
     "Indexed nodes": data.graph.nodes.length,
     "Recorded findings": data.findings.length,
-    "Checks recorded": data.checks.length,
-    "Patch attempts": data.diet?.decisions.length ?? 0,
-    "Reviewer flags": data.diet?.flags?.length ?? 0
+    "Review checks": data.checks.length,
+    "Review baseline": data.baseline.length,
+    "Independent checks": diet?.contract.checks.length ?? 0,
+    "Diet baseline": diet?.baseline.length ?? 0,
+    "Diet checks used": diet?.checks_used ?? 0,
+    "Patch attempts": attempts.length,
+    "Accepted attempts": verdicts("accepted"),
+    "Rejected attempts": verdicts("rejected"),
+    "Unverified attempts": verdicts("unverified"),
+    "Reviewer flags": diet?.flags?.length ?? 0,
+    "Declared gaps": attempts.reduce((n, row) => n + (row.proposal.limitations?.length ?? 0), 0),
+    "Reviewed replacements": attempts.filter(row => row.status === "accepted" && row.resolution).length +
+      (diet?.resolutions?.length ?? 0),
+    "Late confirmations": diet?.resolutions?.length ?? 0
   };
-  if (!Object.values(counts).every(Number.isSafeInteger)) throw new Error("Invalid report counts");
+  if (!Object.values(counts).every(n => Number.isSafeInteger(n) && n >= 0)) throw new Error("Invalid report counts");
   const summary = {kind:"shareable-summary", counts};
   const cards = Object.entries(counts).map(([key,n]) => "<div><dt>"+key+"</dt><dd>"+n+"</dd></div>").join("");
   const page = `<!doctype html><html lang="en"><meta charset="utf-8">

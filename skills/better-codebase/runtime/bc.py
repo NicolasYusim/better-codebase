@@ -13,7 +13,7 @@ sys.dont_write_bytecode = True
 # In isolated Python mode the installed entry point's directory is omitted.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from bc_core import VERSION, atomic_text, external_dir, identity, snapshot
+from bc_core import VERSION, atomic_text, external_dir, identity, snapshot, uncertain_inventory
 from bc_review import ROUTING_SAMPLE, make_report, recheck, routes, validate_report
 
 
@@ -36,6 +36,8 @@ def brief(snap, root, args):
 
 def matches_capture(root, diet):
     current = snapshot(root, base=diet["base"])
+    if uncertain_inventory(current):
+        return False
     captured = diet["review_snapshot_id"]
     if current.pop("id") == captured:
         return True
@@ -68,6 +70,11 @@ def review(args):
         from bc_graph import build, query
         output = external_dir(args.out, snap["root"]) if args.out else None
         graph = build(root, snap, output, mode=args.graph or "auto", timeout=args.timeout)
+        if output:
+            cache = output / "graph-cache.json"
+            if cache.is_symlink() or (cache.exists() and (graph["status"] == "disabled" or
+                                                        graph["metrics"].get("mode") == "fallback")):
+                raise ValueError("graph-cache.json may contain earlier source. Use a fresh --out directory.")
         if graph["status"] == "disabled":
             impact = dict(nodes=[], edges=[], truncated=False, traversal="not_run", limitations=[
                 "Impact traversal skipped; inspect changed paths and consumers directly."])
@@ -120,7 +127,7 @@ def recheck_saved(args):
                           diet_source_freshness="unchanged" if same else "changed",
                           structure_freshness=("unchanged" if current.get("structural_comparison") ==
                                                report["diet"].get("structural_comparison") else "changed"),
-                          requires_reinspection=not same or result["freshness"] != "same_snapshot")
+                          requires_reinspection=not same or result["requires_reinspection"])
             if not same:
                 result.update(freshness="changed_snapshot",
                               instructions="Diff Diet source changed. Recapture and review before applying.")

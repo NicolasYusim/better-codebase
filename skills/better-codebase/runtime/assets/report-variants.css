@@ -105,7 +105,8 @@ body:not([data-view="variants"]) #historyFilters,
 @media (max-width:480px) {
   /* Narrow cards wrap the requirement and the replacement evidence onto extra lines. */
   [data-view="variants"] #workspace:has(.flag-label) #detail { min-block-size: 33rem; }
-  .patch-switch { width: 100%; }
+  .patch-switch { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .patch-switch button:nth-child(3) { grid-column: 1 / -1; }
   .patch-switch button { min-height: 44px; font-size: .82rem; padding-inline: .35rem; }
   .patch-lines div { padding-inline: .6rem; }
   .patch-lines { font-size: .77rem; }

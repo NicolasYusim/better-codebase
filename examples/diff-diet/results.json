@@ -1,5 +1,5 @@
 {
-  "version": "0.2.7",
+  "version": "0.2.8",
   "variants": {
     "inline": {
       "patch": "--- a/pricing.py\n+++ b/pricing.py\n@@ -1,8 +1,4 @@\n def total(quantity):\n-    return _validated_total(quantity)\n-\n-\n-def _validated_total(quantity):\n     if quantity < 1:\n         raise ValueError(\"quantity must be positive\")\n     return quantity * 2\n",
