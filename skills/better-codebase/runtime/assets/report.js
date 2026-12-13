@@ -553,6 +553,8 @@ function renderEntries() {
     if (view === 3) {
       b.setAttribute("aria-controls","detail");
       el("small",n.id + " · " + n.kind,b);
+      if (n.kind === "accepted" && report.diet.flags?.some(f => f.snapshot === n.value.snapshot))
+        el("small", "Reviewer flag", b).className = "flag-label";
     } else el("small",n.kind+(n.path && n.path !== n.label ? " · "+n.path : ""),b);
   }
   if (rows.length > listLimit) button(list, "Show more results", () => {

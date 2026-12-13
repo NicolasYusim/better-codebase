@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "examples" / "diff-diet"))
@@ -51,6 +52,134 @@ class DietTest(unittest.TestCase):
         result = self.run_diet("propose", "--proposal", self.path / "proposal.json", "--patch", patch)
         self.assertEqual(result, self.run_diet("show"))
         return result
+
+    def flag(self, snapshot, reason="Negative quantities remain untested"):
+        return self.run_diet("flag", "--snapshot", snapshot, "--reason", reason)
+
+    def test_flag_after_last_attempt_and_check_preserves_choices_and_budgets(self):
+        self.capture("--max-checks", 8)
+        self.propose(new=replay.BASE)
+        self.propose(new=replay.REDUCED.replace("* 2", "* 3"))
+        accepted = self.propose(new=replay.REDUCED.replace("< 1", "== 0"))
+        self.assertEqual([d["status"] for d in accepted["decisions"]], ["rejected", "rejected", "accepted"])
+        selected = accepted["selected_snapshot"]
+        self.assertEqual(accepted["checks_used"], 8)
+        with patch.object(bc_diet, "_run_checks", side_effect=AssertionError("flag ran checks")):
+            flagged = self.flag(selected)
+            self.assertEqual(self.flag(selected, "  Negative quantities remain untested  "), flagged)
+            more = self.flag(selected, "Fractional amounts untested")
+        self.assertEqual([f["after_attempt"] for f in more["flags"]], [3, 3])
+        self.assertEqual(more["selection_gaps"], [f["reason"] for f in more["flags"]])
+        self.assertEqual(more["selection_status"], "unverified")
+        self.assertEqual(more["journal_revision"], 5)
+        for key in ("checks_used", "selected_snapshot", "decisions", "original_patch", "reduced_patch"):
+            self.assertEqual(more[key], accepted[key])
+        self.assertEqual(len(list(self.session.glob("candidate-*.patch"))), 3)
+        self.assertEqual(json.loads((self.session / "comparison.json").read_bytes()), more)
+        self.assertEqual(self.run_diet("show"), more)
+        self.assert_selection_blocked(more)
+        with self.assertRaisesRegex(ValueError, "attempt budget"):
+            self.propose()
+        dest = self.path / "recovered"
+        self.run_diet("restore", "--variant", "original", "--out", dest)
+        self.assertEqual((dest / "pricing.py").read_text(), replay.ORIGINAL)
+
+    def test_flag_is_bound_to_the_reviewed_selection_and_follows_its_tree(self):
+        initial = self.capture()
+        weak = replay.REDUCED.replace("< 1", "== 0")
+        accepted = self.propose(new=weak)
+        selected = accepted["selected_snapshot"]
+        for tree, reason in ((initial["selected_snapshot"], "stale"), ("f"*40, "unknown"),
+                             (selected[:8], "short"), (selected, "   ")):
+            with self.assertRaises(ValueError):
+                self.flag(tree, reason)
+        self.assertEqual(self.run_diet("show"), accepted)
+        self.flag(selected)
+        fixed = self.propose(weak, replay.REDUCED)
+        self.assertEqual(fixed["selection_status"], "accepted")
+        self.assertEqual(fixed["selection_gaps"], [])
+        retry = self.propose(replay.REDUCED, weak)
+        self.assertEqual(retry["decisions"][-1]["status"], "unverified")
+        self.assertIn(retry["flags"][0]["reason"], retry["decisions"][-1]["reason"])
+        self.assertEqual(self.run_diet("apply")["snapshot"], fixed["selected_snapshot"])
+
+    def test_flag_and_apply_serialize_and_never_undo_applied_files(self):
+        self.capture("--max-attempts", 1)
+        selected = self.propose()["selected_snapshot"]
+        with bc_diet._locked(self.session):
+            for command in (lambda: self.flag(selected), lambda: self.run_diet("apply")):
+                with self.assertRaisesRegex(ValueError, "busy"):
+                    command()
+        index = bc_diet._index(self.repo)
+        self.assertEqual(self.run_diet("apply")["status"], "applied")
+        self.flag(selected)
+        with self.assertRaisesRegex(ValueError, "unresolved limitations"):
+            self.run_diet("apply")
+        self.assertEqual((self.repo / "pricing.py").read_text(), replay.REDUCED)
+        self.assertEqual(bc_diet._index(self.repo), index)
+
+    def test_flag_history_fails_closed_across_schema_versions(self):
+        self.capture()
+        selected = self.propose()["selected_snapshot"]
+        self.flag(selected)
+        path = self.session / "state.json"
+        saved = path.read_bytes()
+        # 0.2.5 reads these fields at the top level and ignores unknown flags.
+        self.assertNotIn("selected_snapshot", json.loads(saved))
+        for key, value in (("reason", ""), ("after_attempt", 0), ("after_attempt", 2),
+                           ("snapshot", "f"*40), ("unknown", True)):
+            state = json.loads(saved)
+            state["journal"]["flags"][0][key] = value
+            replay.write_json(path, state)
+            with self.assertRaisesRegex(ValueError, "flag"):
+                self.run_diet("apply")
+        for value in (None, 1, 3):
+            replay.write_json(path, dict(json.loads(saved), schema_version=value))
+            with self.assertRaises(ValueError):
+                self.run_diet("apply")
+        state = json.loads(saved)
+        state["journal"]["flags"].clear()
+        replay.write_json(path, state)
+        with self.assertRaises(ValueError):
+            self.run_diet("apply")
+        self.assertEqual((self.repo / "pricing.py").read_text(), replay.ORIGINAL)
+
+    def test_flag_export_freshness_and_historical_review(self):
+        def review(*args):
+            return replay.run_cli("review", "--repo", self.repo, "--graph", "off", *args)
+        self.capture()
+        weak = replay.REDUCED.replace("< 1", "== 0")
+        accepted = self.propose(new=weak)
+        old = self.path / "old.json"
+        replay.write_json(old, accepted)
+        live = ["--diet-session", self.session]
+        exported = ["--diet-result", old]
+        saved = self.path / "review.json"
+        replay.write_json(saved, review(*live, *exported))
+        recheck = ["recheck", "--repo", self.repo, "--report", saved]
+        self.assertEqual(replay.run_cli(*recheck, *live)["diet_source"], "session")
+        self.flag(accepted["selected_snapshot"])
+        historical = replay.run_cli(*recheck)
+        self.assertEqual((historical["freshness"], historical["diet_source"]), ("same_snapshot", "export"))
+        self.assertEqual(review(*exported)["conditions"]["diet_source"], "export")
+        parser = replay.runtime_parser()
+        stale = parser.parse_args(list(map(str, recheck + live)))
+        with self.assertRaisesRegex(ValueError, "stale"):
+            stale.func(stale)
+        for inputs, message in ((live + exported, "stale"), (live, "unresolved limitations"),
+                                (["--diet-result", str(self.session / "comparison.json")], "unresolved limitations")):
+            args = parser.parse_args(["review", "--repo", str(self.repo), "--graph", "off", *map(str, inputs)])
+            with self.assertRaisesRegex(ValueError, message):
+                args.func(args)
+        fixed = self.propose(weak, replay.REDUCED)
+        report = review(*live)
+        self.assertEqual(report["diet"]["journal_revision"], 3)
+        self.assertEqual(report["diet"]["flags"], fixed["flags"])
+        self.assertEqual(report["conditions"]["diet_source"], "session")
+        replay.write_json(old, dict(fixed, reduced_patch="different bytes"))
+        with self.assertRaisesRegex(ValueError, "stale"):
+            with bc_diet.checked_comparison(self.session, json.loads(old.read_bytes())):
+                self.fail("same revision accepted an unrelated export")
 
     def test_new_gap_blocks_only_the_candidate_and_failure_still_rejects(self):
         self.capture()
@@ -98,7 +227,9 @@ class DietTest(unittest.TestCase):
         self.assertEqual(bc_diet._index(self.repo), index)
         self.assertEqual((self.repo / "pricing.py").read_text(), replay.ORIGINAL)
         report = json.loads((ROOT / "examples/review/report.json").read_bytes())
-        report["diet"].update({k: state[k] for k in ("decisions", "original_snapshot", "baseline", "selected_snapshot")})
+        report["diet"] = self.run_diet("show")
+        self.assertEqual(report["diet"]["selection_status"], "unverified")
+        self.assertEqual(report["diet"]["decisions"], state["decisions"])
         from bc_review import validate_report
         with self.assertRaisesRegex(ValueError, "unresolved limitations"):
             validate_report(report)

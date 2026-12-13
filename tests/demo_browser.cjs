@@ -234,7 +234,8 @@ async function main() {
     await page.locator(".trace-note a").click();
     await page.locator('body[data-view="variants"]').waitFor();
     assert.equal(await page.locator("html").getAttribute("data-theme"), selection.theme);
-    assert.match(await page.locator(".patch-bar").innerText(), /Kept from attempt 1/);
+    assert.match(await page.locator(".patch-bar").innerText(), /Kept from attempt 3/);
+    assert.match(await page.locator(".reviewer-flag").innerText(), /Apply blocked/);
     await page.goBack();
     await page.waitForFunction(state => document.querySelector("[name=variant]:checked").value === state.selected, selection);
     assert.deepEqual(await readDemo(), selection);

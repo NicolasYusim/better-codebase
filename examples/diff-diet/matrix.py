@@ -1,4 +1,4 @@
-"""Replay three patches, two suites and a retry after a reviewer flags a gap."""
+"""Replay three patches, an early rejection and a flag after the final attempt."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -12,7 +12,10 @@ def compare(folder, candidate, negative, gap=False):
     repo = replay.setup(folder, negative=negative)
     session = folder / "session"
     args = ["--session", session]
-    baseline = replay.run_cli("diet", "capture", "--repo", repo, "--contract", folder / "contract.json", *args)
+    late = not gap and not negative and "quantity == 0" in candidate
+    limits = ["--max-attempts", "1", "--max-checks", "4"] if late else []
+    baseline = replay.run_cli("diet", "capture", "--repo", repo, "--contract", folder / "contract.json",
+                              *limits, *args)
     if baseline["baseline_unverified"] or any(c["status"] != "passed" for c in baseline["baseline"]):
         raise ValueError("checkout baseline failed")
     patch = replay.patch(folder, "delta.patch", replay.ORIGINAL, candidate)
@@ -38,6 +41,17 @@ def compare(folder, candidate, negative, gap=False):
     row = dict(status=decision["status"], reason=decision["reason"], patch=patch.read_text(encoding="utf8"),
                checks={c["id"]: dict(status=c["status"], output=c["output"].strip())
                        for c in decision["checks"]})
+    if late:
+        flagged = replay.run_cli("diet", "flag", *args, "--snapshot", result["selected_snapshot"],
+                                 "--reason", "No check covers negative quantities.")
+        if (decision["status"] != "accepted" or flagged["selection_status"] != "unverified"
+                or flagged["decisions"] != result["decisions"] or flagged["checks_used"] != result["checks_used"]
+                or flagged["checks_used"] != flagged["max_checks"] or len(flagged["decisions"]) != flagged["max_attempts"]):
+            raise ValueError("expected a late flag after both budgets were exhausted")
+        row["late_flag"] = dict(status=flagged["selection_status"], reason=flagged["flags"][0]["reason"],
+                                attempts=len(flagged["decisions"]), max_attempts=flagged["max_attempts"],
+                                checks_used=flagged["checks_used"], max_checks=flagged["max_checks"],
+                                journal_revision=flagged["journal_revision"])
     if gap:
         first, retry = result["decisions"]
         if (first["snapshot"] != retry["snapshot"] or first["status"] != "rejected" or first["checks"]

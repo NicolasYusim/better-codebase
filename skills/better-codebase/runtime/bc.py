@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 import tempfile
@@ -12,7 +13,7 @@ sys.dont_write_bytecode = True
 # In isolated Python mode the installed entry point's directory is omitted.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from bc_core import VERSION, atomic_text, external_dir, snapshot
+from bc_core import VERSION, atomic_text, external_dir, identity, snapshot
 from bc_review import ROUTING_SAMPLE, make_report, recheck, routes, validate_report
 
 
@@ -33,12 +34,22 @@ def brief(snap, root, args):
                 traversal="not_run", limitations=limitations)
 
 
+def matches_capture(root, diet):
+    current = snapshot(root, base=diet["base"])
+    captured = diet["review_snapshot_id"]
+    if current.pop("id") == captured:
+        return True
+    # The runtime version is part of the digest. Keep every other byte and
+    # checkout attribute bound when reviewing an earlier 0.2.x capture.
+    return any(identity(dict(current, runtime_version=f"0.2.{patch}")) == captured for patch in range(6))
+
+
 def review(args):
     if args.brief and (args.depth != "quick" or args.action != "review" or args.graph not in (None, "off")
-                       or args.out or args.observations or args.diet_result or args.tool or args.check):
+                       or args.out or args.observations or args.diet_result or args.diet_session or args.tool or args.check):
         raise ValueError("--brief is for quick review only, without graph, reports or evidence inputs")
 
-    with tempfile.TemporaryDirectory(prefix="bc-source-") as temp:
+    with tempfile.TemporaryDirectory(prefix="bc-source-") as temp, contextlib.ExitStack() as stack:
         snap = snapshot(args.repo, args.scope, args.base, commit=args.commit, exclude=args.exclude,
                         diff=args.diff, materialize=temp if args.commit else None)
         root = Path(temp if args.commit else snap["root"])
@@ -60,15 +71,19 @@ def review(args):
         else:
             impact = query(graph, "impact", "", limit=40)
         diet = load(args.diet_result) if args.diet_result else None
+        if args.diet_result and not isinstance(diet, dict):
+            raise ValueError("expected a Diff Diet show result")
+        if args.diet_session:
+            from bc_diet import checked_comparison
+            diet = stack.enter_context(checked_comparison(args.diet_session, diet))
         if diet is not None:
-            if not isinstance(diet, dict) or not all(key in diet for key in (
+            if not all(key in diet for key in (
                 "original_patch", "reduced_patch", "original_snapshot", "selected_snapshot", "decisions")):
                 raise ValueError("expected a Diff Diet show result")
             source = diet.get("source")
             if not isinstance(source, dict) or Path(source.get("root", "")).resolve() != Path(snap["root"]):
                 raise ValueError("Diff Diet result belongs to another worktree")
-            if (args.commit or diet.get("base") != snap["base"] or diet.get("review_snapshot_id") !=
-                    snapshot(args.repo, base=diet.get("base"))["id"]):
+            if args.commit or diet.get("base") != snap["base"] or not matches_capture(args.repo, diet):
                 raise ValueError("Diff Diet capture differs from the reviewed bytes; use its original report or recapture")
         report = make_report(snap, root, args, load(args.observations) if args.observations else None,
                              graph, impact, diet)
@@ -78,12 +93,29 @@ def review(args):
             atomic_text(output / "report.md", render_markdown(report))
             atomic_text(output / "report.html", render_html(report))
             atomic_text(output / "report.json", json.dumps(report, indent=2, ensure_ascii=True) + "\n")
-            return dict(snapshot=snap["id"], graph=graph["status"], findings=len(report["findings"]),
+            provenance = {} if diet is None else dict(diet_source=report["conditions"]["diet_source"],
+                                                      journal_revision=diet.get("journal_revision"))
+            return dict(**provenance, snapshot=snap["id"], graph=graph["status"], findings=len(report["findings"]),
                         routing=report["routing"], selected=len(snap["selected"]), changed=len(snap["changed"]),
                         traversal=impact["traversal"], bounds_hit=impact.get("bounds_hit", []),
                         limitations=len(report["limitations"]) + len(report["impact"]["limitations"]),
                         report=str(output / "report.json"), html=str(output / "report.html"))
         return report
+
+
+def recheck_saved(args):
+    report = load(args.report)
+    if args.diet_session:
+        from bc_diet import checked_comparison
+        if not report.get("diet"):
+            raise ValueError("report contains no Diff Diet comparison")
+        with checked_comparison(args.diet_session, report["diet"]) as current:
+            return dict(recheck(report, args.repo), diet_source="session", journal_revision=current["journal_revision"])
+    result = recheck(report, args.repo)
+    if report["diet"] is not None:
+        result.update(diet_source="export", journal_revision=report["diet"].get("journal_revision"))
+        result["instructions"] += " Source freshness does not check the Diff Diet journal. Recheck with --diet-session."
+    return result
 
 
 def saved_query(args):
@@ -112,7 +144,8 @@ def parser():
         p.add_argument("--tool", action="append", default=[], help="tool available to the host")
         p.add_argument("--check", action="append", default=[], help="available check, without claiming execution")
         p.add_argument("--observations", help="snapshot-bound JSON from the reviewing host")
-        p.add_argument("--diet-result", help="JSON returned by diet show")
+        p.add_argument("--diet-result", help="historical comparison JSON exported by diet show")
+        p.add_argument("--diet-session", help="read the current Diff Diet session and reject a stale --diet-result")
         p.add_argument("--timeout", type=int, default=90, help="graph backend timeout in seconds")
         if name == "review":
             p.add_argument("--action", choices=["review", "plan"], default="review")
@@ -131,7 +164,8 @@ def parser():
     p = commands.add_parser("recheck", help="compare earlier evidence with the current working tree before editing")
     p.add_argument("--repo", required=True)
     p.add_argument("--report", required=True)
-    p.set_defaults(func=lambda args: recheck(load(args.report), args.repo))
+    p.add_argument("--diet-session", help="also verify the report against the current Diff Diet journal")
+    p.set_defaults(func=recheck_saved)
     from bc_diet import add_parser
     add_parser(commands)
     return cli

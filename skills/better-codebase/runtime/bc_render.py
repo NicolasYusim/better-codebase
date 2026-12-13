@@ -79,6 +79,17 @@ def render_markdown(report):
     lines += ["", "## Diff impact", "",
               f"{len(snap['changed'])} changed paths · {len(report['impact']['nodes'])} potentially affected nodes.", ""]
     lines.extend("- " + esc(note) for note in impact_notes(report))
+    if report.get("diet"):
+        diet = report["diet"]
+        source = ("Session checked at export" if report["conditions"].get("diet_source") == "session"
+                  else "Export only · Session not checked")
+        revision = f"Revision {diet['journal_revision']} · " if "journal_revision" in diet else ""
+        lines += ["", "## Diff Diet", "", f"{revision}{source}. Recheck the session before applying.",
+                  "", f"Selected snapshot at export `{esc(diet['selected_snapshot'])}`."]
+        for flag in diet.get("flags", []):
+            when = f"after attempt {flag['after_attempt']}" if flag["after_attempt"] else "before the first attempt"
+            lines += ["", f"- Reviewer flag {when} · `{esc(flag['snapshot'])}` · Apply blocked for this snapshot. "
+                      + esc(flag["reason"])]
     lines += ["", "## Findings", ""]
     if not report["findings"]:
         lines.append("No findings recorded." if report["recommendation"] == "Review pending"

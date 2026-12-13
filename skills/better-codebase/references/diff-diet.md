@@ -76,6 +76,34 @@ Record missing checks in `limitations` even with `verdict: reject`. Once the pat
 
 Check the entire history before applying a selection or using it in a review report. A gap declared for the selected tree after acceptance blocks both operations. Use `show` to inspect the history and `restore` to recover files. A recorded acceptance describes that attempt only. You can still propose a different tree after a late warning. If a legacy journal already accepted a retry despite a known gap, retain the original and start a fresh capture with stronger checks.
 
+## Flag a gap after selection
+
+Save the full `selected_snapshot` from the preview you actually reviewed. If you discover a missing check later, use that exact ID. A mismatch means the selection has changed. Inspect the new selection before retrying.
+
+```sh
+python3 "$BC" diet flag --session "$SESSION" --snapshot "$SNAPSHOT" \
+  --reason "Negative quantities remain untested"
+python3 "$BC" diet show --session "$SESSION"
+```
+
+Check `selection_status`, `selection_gaps` and `flags`. The accepted attempt stays in `decisions`. Its selection becomes `unverified`. Each distinct reason for that tree increments `journal_revision` once. No patch, extra attempt or check is required. A flag and an apply use the same session lock. If the session is busy, inspect the outcome before retrying. A flag never undoes an earlier apply.
+
+Keep the reason specific and free of personal or confidential details. Reports can include it. On the first flag, the session moves to journal format 2. Use 0.2.6 or later for that session, including recovery. Earlier sessions need no manual conversion. Keep the flag with the tree for the whole capture. If attempts remain, propose a different tree. To verify the same code with stronger checks, start a fresh capture.
+
+## Check the journal when reporting
+
+On the matching original checkout, attach the session directly. Optionally compare a previously saved export against it.
+
+```sh
+python3 "$BC" review --repo "$REPO" --base HEAD --diff --diet-session "$SESSION" --out "$RUN"
+python3 "$BC" review --repo "$REPO" --base HEAD --diff --diet-session "$SESSION" --diet-result "$EXPORT"
+python3 "$BC" recheck --repo "$REPO" --report "$RUN/report.json" --diet-session "$SESSION"
+```
+
+Use the captured base if it differs from HEAD. An outdated or unrelated comparison fails the second command. Inspect `diet show` and review changes before re-exporting. A flagged selection blocks both application and report validation. Once a different tree is selected, the Variants view shows the earlier flag alongside its accepted attempt.
+
+Treat `--diet-result` alone as historical evidence. An offline copy cannot see later flags. A plain `recheck` can return `same_snapshot` when source bytes match but a new flag exists. Include `--diet-session` to check the journal too. Use `diet apply` against the live session for the final check.
+
 ## Recover or apply
 
 Use `show --compare-structure` to extract both immutable variants locally and record added or removed symbols and directed relations. The report includes counts and up to 40 examples per group. Read the capture limitations before interpreting missing relationships. If another candidate is accepted, refresh the comparison for the new selected snapshot.
@@ -91,6 +119,6 @@ Restore requires a new directory outside both the source and session. Each resto
 
 Apply checks every path in the original and selected trees, including files hidden by new ignore rules. It also checks current Git-visible paths for external edits. When a candidate changes an ignore file, Git evaluates previously ignored names against the proposed rules before apply. If those rules expose an existing file outside the retained trees, inspect that path and capture a new session with the intended inputs. Sessions captured with 0.2.0 use the same retained Git trees and require no conversion.
 
-The external directory contains `state.json` (authoritative session), `objects.git/` (self-contained local Git objects), `acceptance/` (frozen assets), `candidate-N.patch`, `original.patch`, `reduced.patch`, `decisions.json`, and `comparison.json`. `show` regenerates the last four exports. Use `review --diet-result "$SESSION/comparison.json"` on the matching checkout to include the comparison in the interactive report.
+The external directory contains `state.json` (authoritative session), `objects.git/` (self-contained local Git objects), `acceptance/` (frozen assets), `candidate-N.patch`, `original.patch`, `reduced.patch`, `decisions.json`, and `comparison.json`. `show` regenerates the last four exports. Read `decisions.json` for attempts and `comparison.json` for the full history including flags.
 
 The runner materializes Git-visible files. Ignored dependencies, service state and external environments require explicit provisioning by the check owner. Sparse checkouts, unmerged entries, submodules and external symlinks need direct inspection. A clone of repository files and a separate cwd provide working-tree isolation. For untrusted executable code, supply an OS sandbox or separate account with no write access to the source checkout, canonical checks or session. The runtime runs trusted check commands with the permissions of its process. If execution requires unavailable isolation or dependencies, keep that scenario unverified.

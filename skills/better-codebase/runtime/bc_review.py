@@ -154,6 +154,8 @@ def make_report(snap, root, args, observations, graph, impact, diet):
                   graph=graph, impact=impact, diet=diet, findings=[], checks=[], baseline=[],
                   needs_verification=[], rejected=[], limitations=limitations, sequence=[],
                   recommendation="Review pending")
+    if diet is not None:
+        report["conditions"]["diet_source"] = "session" if args.diet_session else "export"
     if observations is not None:
         if not isinstance(observations, dict) or observations.get("snapshot") != snap["id"]:
             raise ValueError("observations require the current snapshot id; review changed evidence")
@@ -202,6 +204,8 @@ def validate_report(report):
     if diet is not None:
         from bc_diet import validate_journal
         validate_journal(diet)
+        if diet["schema_version"] == 2 and "journal_revision" not in diet:
+            raise ValueError("flagged Diff Diet report is missing its journal revision")
     seen = set()
     selected = set(snap["selected"])
     for record in report["checks"] + report["baseline"]:

@@ -167,26 +167,39 @@ def replay(out, with_report=False):
         graph_args = ["--graph", map_dir / "graph-cache.json"]
     diet("capture", "--repo", repo, "--contract", out / "contract.json", *graph_args)
     proposal = out / "proposal.json"
-    delta = patch(out, "inline.patch", ORIGINAL, REDUCED)
+    # All three checks pass for this narrower guard, which misses -2.
+    narrow = REDUCED.replace("< 1", "in (-1, 0)")
+    delta = patch(out, "inline.patch", ORIGINAL, narrow)
     write_json(proposal, {"verdict": "try", "patch_sha256": hashlib.sha256(delta.read_bytes()).hexdigest(),
                           "purpose": "Give the validation branch its own private entry point.",
-                          "reduction": "Inline the only call to the private helper.",
+                          "reduction": "Check only −1 and zero.",
                           "challenger": "checkout.py calls total; its signature, calculation and error must survive.",
                           "requirements": ["invalid", "negative", "public"]})
-    diet("propose", "--proposal", proposal, "--patch", delta)
-    delta = patch(out, "remove-guard.patch", REDUCED, BASE)
+    selected = diet("propose", "--proposal", proposal, "--patch", delta)
+    flagged = diet("flag", "--snapshot", selected["selected_snapshot"],
+                   "--reason", "The guard lists −1 and zero. No check covers charge(−2).")
+    if flagged["selection_status"] != "unverified":
+        raise RuntimeError("expected a blocked selection")
+    delta = patch(out, "remove-guard.patch", narrow, BASE)
     write_json(proposal, {"verdict": "try", "patch_sha256": hashlib.sha256(delta.read_bytes()).hexdigest(),
                           "purpose": "Reject nonpositive quantities.", "reduction": "Remove the guard.",
                           "challenger": "Exercise the documented ValueError through the public caller.",
                           "requirements": ["invalid", "negative"]})
+    diet("propose", "--proposal", proposal, "--patch", delta)
+    delta = patch(out, "preserve-guard.patch", narrow, REDUCED)
+    write_json(proposal, {"verdict": "try", "patch_sha256": hashlib.sha256(delta.read_bytes()).hexdigest(),
+                          "purpose": "Reject every nonpositive quantity.",
+                          "reduction": "Restore the original range check inline.",
+                          "challenger": "Keep the original condition and error message.",
+                          "requirements": ["invalid", "negative", "public"]})
     result = diet("propose", "--proposal", proposal, "--patch", delta)
-    if [d["status"] for d in result["decisions"]] != ["accepted", "rejected"]:
+    if [d["status"] for d in result["decisions"]] != ["accepted", "rejected", "accepted"]:
         raise RuntimeError("unexpected decisions; inspect " + str(session / "comparison.json"))
     if with_report:
         result = diet("show", "--compare-structure")
         report_dir = out / "report"
         review = ["review", "--repo", repo, "--diff", "--out", report_dir,
-                  "--diet-result", session / "comparison.json"]
+                  "--diet-result", session / "comparison.json", "--diet-session", session]
         captured = run_cli(*review)
         observations = json.loads((ROOT / "examples/review/observation.json").read_bytes())
         observations["snapshot"] = captured["snapshot"]

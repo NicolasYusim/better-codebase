@@ -54,6 +54,7 @@ async function checkVariantHistory(page, url, render, sample) {
   const data = structuredClone(sample);
   data.diet.decisions[0].changed = ["cart/lines.py", "pricing/totals.py", "pricing/tax.py"];
   data.diet.decisions[1].changed = ["cart/lines.py"];
+  data.diet.decisions[2].changed = ["stock/items.py"];
   data.diet.reduced_patch += "+    # example rule\n".repeat(120);
   await page.goto(render("history", data) + variants);
   await page.locator("#historyFilters").click();

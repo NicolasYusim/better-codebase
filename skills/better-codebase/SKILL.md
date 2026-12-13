@@ -47,7 +47,7 @@ Trace representative paths. For [graph and impact analysis](references/graph.md)
 
 Use the [evidence model](references/evidence-model.md). Bind each finding to a stable contract/mechanism key, one owner, a snapshot and exact source spans. Explain the mechanism, consequence, impact, reach, confidence, change risk, smallest safe change and observable verification. Consolidate cases with one root cause. Challenge each proposal against its requirement, added concepts and a smaller alternative. Revisit the code independently for high-risk decisions. Record genuine rejected candidates and unresolved questions with reasons. Allow an empty list.
 
-For [Diff Diet](references/diff-diet.md), route acceptance checks to `better-testing` before capture and when a proposal exposes a new risk. Record unresolved scenarios in the contract or proposal. Inspect consumers and run each reduction through the candidate manager. Preserve both patches and the decision journal. Retain the original when no candidate earns acceptance.
+For [Diff Diet](references/diff-diet.md), route acceptance checks to `better-testing` before capture and when a proposal exposes a new risk. Record unresolved scenarios in the contract or proposal. For a gap discovered after selection, run `diet flag` with the reviewed snapshot and reason even if no attempts remain. Inspect consumers and run each reduction through the candidate manager. Check the current session before applying. Preserve both patches and the decision journal. Retain the original when no candidate earns acceptance.
 
 ## Return or act on results
 

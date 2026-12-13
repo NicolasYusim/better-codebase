@@ -42,6 +42,11 @@ class DemoTest(unittest.TestCase):
             self.assertEqual(prior["checks"], [])
             self.assertIn(prior["limitations"][0], rows["zero"]["gap"]["reason"])
             self.assertEqual(rows["zero"]["gap"]["checks"], rows["zero"]["basic"]["checks"])
+            late = rows["zero"]["basic"]["late_flag"]
+            self.assertEqual(late["status"], "unverified")
+            self.assertEqual(late["attempts"], late["max_attempts"])
+            self.assertEqual(late["checks_used"], late["max_checks"])
+            self.assertEqual(late["journal_revision"], 2)
 
     def test_public_graph_and_report_agree(self):
         review = ROOT / "examples/review"
@@ -50,3 +55,7 @@ class DemoTest(unittest.TestCase):
         self.assertEqual(report["impact"]["traversal"], "exhausted_index")
         self.assertEqual(report["diet"]["decisions"], json.loads((ROOT / "examples/diff-diet/decisions.json").read_bytes()))
         self.assertEqual({r["id"] for r in report["diet"]["baseline"]}, {"public", "invalid", "negative"})
+        diet = report["diet"]
+        self.assertEqual(diet["flags"][0]["snapshot"], diet["decisions"][0]["snapshot"])
+        self.assertNotEqual(diet["selected_snapshot"], diet["flags"][0]["snapshot"])
+        self.assertEqual(diet["journal_revision"], 4)

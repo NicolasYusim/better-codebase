@@ -2,6 +2,13 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.2.6] - 2026-12-13
+
+- Record missing evidence with `diet flag` even after the last attempt and check. A flag blocks application of the reviewed snapshot and preserves the original decision, both budgets and the checkout.
+- Use `review --diet-session` to check the current journal. Pair it with `--diet-result` to detect stale exports. Offline reports show the revision, source and reviewer flags.
+- Open older sessions directly. The first flag upgrades that session to a journal that requires 0.2.6 or later.
+- Replay a late flag in the [demo](https://nicolasyusim.github.io/better-codebase/) and inspect the [three attempts](https://nicolasyusim.github.io/better-codebase/report.html#view=variants) that led to a corrected guard.
+
 ## [0.2.5] - 2026-12-13
 
 - Load shared contributor instructions through `.claude/CLAUDE.md`. The plugin now passes strict Claude Code validation and still provides the same eight skills.

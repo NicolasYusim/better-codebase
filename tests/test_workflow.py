@@ -68,7 +68,7 @@ class ReviewWorkflow(unittest.TestCase):
         self.assertTrue(any("12 of 15" in s for s in many["limitations"]))
         for flags in (["--graph", "build"], ["--graph", "auto"], ["--depth", "full"],
                       ["--action", "plan"], ["--out", self.out], ["--observations", "missing"],
-                      ["--diet-result", "missing"]):
+                      ["--diet-result", "missing"], ["--diet-session", "missing"]):
             self.assertIn("--brief", self.cli("review", "--repo", self.repo, "--brief", *flags, ok=False))
         self.assertFalse(self.out.exists())
 

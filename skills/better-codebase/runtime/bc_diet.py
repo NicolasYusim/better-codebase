@@ -283,6 +283,31 @@ def _patch(store, base, tree, scope):
     return _diff(store, base, tree, scope, "--binary", "--full-index")
 
 
+def _revision(state):
+    return len(state["decisions"]) + len(state.get("flags", []))
+
+
+class _UnverifiedAcceptance(ValueError):
+    """An older session selected a tree despite a known gap."""
+
+
+def _load_state(session):
+    state = _read(session / "state.json")
+    if not isinstance(state, dict) or type(state.get("schema_version")) is not int:
+        raise ValueError("invalid Diff Diet state")
+    if state["schema_version"] == 1 and "journal" not in state and "flags" not in state:
+        return state
+    journal = state.pop("journal", None)
+    keys = {"decisions", "selected_snapshot", "flags", "journal_revision"}
+    if (state["schema_version"] != 2 or not isinstance(journal, dict) or set(journal) != keys
+            or keys.intersection(state) or not isinstance(journal["decisions"], list)
+            or not isinstance(journal["flags"], list) or not journal["flags"]
+            or type(journal["journal_revision"]) is not int or journal["journal_revision"] != _revision(journal)):
+        raise ValueError("invalid or unsupported Diff Diet journal")
+    journal.pop("journal_revision")
+    return {**state, **journal}
+
+
 def _summary(session, state):
     store = session / "objects.git"
     base, orig, chosen = state["base"], state["original_snapshot"], state["selected_snapshot"]
@@ -290,7 +315,14 @@ def _summary(session, state):
     orig_patch, reduced_patch = (_patch(store, base, tree, scope) for tree in (orig, chosen))
     struct = {key: _names(_diff(store, base, tree, scope, "--name-only", "-z"))
               for key, tree in (("original_files", orig), ("reduced_files", chosen))}
-    return {**state, "structure": struct, "original_patch": orig_patch.decode(errors="replace"),
+    try:
+        reasons = list(_replay_journal(state).get(chosen, ()))
+    except _UnverifiedAcceptance as exc:
+        # Keep old journals inspectable. Apply, propose and review still reject them.
+        reasons = [str(exc)]
+    status = "unverified" if reasons else "original" if orig == chosen else "accepted"
+    return {**state, "journal_revision": _revision(state), "selection_status": status,
+            "selection_gaps": reasons, "structure": struct, "original_patch": orig_patch.decode(errors="replace"),
             "reduced_patch": reduced_patch.decode(errors="replace")}, orig_patch, reduced_patch
 
 
@@ -298,7 +330,13 @@ def _save(session, state):
     # state.json is authoritative. All other outputs are reproducible from it
     # and the independently stored tree objects.
     result, orig_patch, reduced_patch = _summary(session, state)
-    _json(session / "state.json", state)
+    stored = state.copy()
+    if state["schema_version"] == 2:
+        # Older runtimes ignore unknown fields. Move both required fields into
+        # the journal so they cannot apply a selection without reading its flags.
+        journal = {key: stored.pop(key) for key in ("decisions", "selected_snapshot", "flags")}
+        stored["journal"] = dict(journal, journal_revision=_revision(state))
+    _json(session / "state.json", stored)
     _put(session / "original.patch", orig_patch)
     _put(session / "reduced.patch", reduced_patch)
     _json(session / "decisions.json", state["decisions"])
@@ -468,16 +506,53 @@ def _proposal(file, contract, delta):
                                  "patch_sha256", "limitations") if k in value}
 
 
+def _review_flags(state):
+    flags = state.get("flags", [])
+    version = state.get("schema_version")
+    if (type(version) is not int or version not in (1, 2) or not isinstance(flags, list)
+            or (version == 1 and "flags" in state) or (version == 2 and not flags)):
+        raise ValueError("invalid Diff Diet flag history")
+    by_attempt, seen = {}, set()
+    previous = 0
+    for flag in flags:
+        if not isinstance(flag, dict) or set(flag) != {"snapshot", "after_attempt", "reason"}:
+            raise ValueError("invalid reviewer flag")
+        index, tree, reason = flag["after_attempt"], flag["snapshot"], flag["reason"]
+        if (type(index) is not int or not previous <= index <= len(state["decisions"])
+                or not _text(tree) or not _text(reason) or reason != reason.strip() or (tree, reason) in seen):
+            raise ValueError("invalid reviewer flag")
+        by_attempt.setdefault(index, []).append(flag)
+        seen.add((tree, reason))
+        previous = index
+    return by_attempt
+
+
 def _replay_journal(state):
     """Replay choices and collect declared gaps by resulting Git tree within this frozen contract."""
     chosen = state["original_snapshot"]
-    if any(check["snapshot"] != chosen for check in state["baseline"]):
+    if (not _text(chosen) or not isinstance(state.get("decisions"), list)
+            or not isinstance(state.get("baseline"), list)):
+        raise ValueError("invalid Diff Diet journal")
+    if any(not isinstance(check, dict) or check.get("snapshot") != chosen for check in state["baseline"]):
         raise ValueError("Diff Diet baseline belongs to another original")
     gaps = {}
-    for decision in state["decisions"]:
+    flags = _review_flags(state)
+    # A flag takes effect after the recorded attempt, never retroactively.
+    for index in range(len(state["decisions"]) + 1):
+        for flag in flags.get(index, ()):
+            if flag["snapshot"] != chosen:
+                raise ValueError("reviewer flag refers to a different selection")
+            gaps.setdefault(chosen, {})[flag["reason"]] = None
+        if index == len(state["decisions"]):
+            break
+        decision = state["decisions"][index]
+        if not isinstance(decision, dict) or decision.get("status") not in ("accepted", "unverified", "rejected"):
+            raise ValueError("unknown Diff Diet decision")
         tree = decision["snapshot"]
         checks = decision["checks"]
-        if (decision["parent_snapshot"] != chosen or any(c["snapshot"] != tree for c in checks)):
+        if (not isinstance(checks, list) or not isinstance(decision.get("proposal"), dict)
+                or decision["parent_snapshot"] != chosen or (tree is not None and not _text(tree))
+                or any(not isinstance(c, dict) or c.get("snapshot") != tree for c in checks)):
             raise ValueError("Diff Diet decision or check refers to a different candidate")
         declared = decision["proposal"].get("limitations", [])
         if not _strings(declared):
@@ -487,8 +562,8 @@ def _replay_journal(state):
             gaps.setdefault(tree, {}).update(dict.fromkeys(declared))
         if decision["status"] == "accepted":
             if state.get("limitations") or tree in gaps or decision.get("unverified"):
-                raise ValueError("accepted candidate has unresolved limitations; capture again with stronger checks")
-            if not checks or any(c["status"] != "passed" for c in checks):
+                raise _UnverifiedAcceptance("accepted candidate has unresolved limitations; capture again with stronger checks")
+            if not tree or not checks or any(c.get("status") != "passed" for c in checks):
                 raise ValueError("accepted candidate has no complete passing checks")
             chosen = tree
     if chosen != state["selected_snapshot"]:
@@ -502,14 +577,56 @@ def validate_journal(state):
     if state["selected_snapshot"] in gaps:
         raise ValueError("selected candidate has unresolved limitations; propose a different tree "
                          "or capture again with stronger checks")
+    if "journal_revision" in state:
+        if type(state["journal_revision"]) is not int or state["journal_revision"] != _revision(state):
+            raise ValueError("Diff Diet journal revision mismatch")
+        expected = "original" if state["selected_snapshot"] == state["original_snapshot"] else "accepted"
+        if state.get("selection_status") != expected or state.get("selection_gaps") != []:
+            raise ValueError("Diff Diet export differs from its decision journal")
     return gaps
+
+
+@contextlib.contextmanager
+def checked_comparison(session, exported):
+    """Bind the report to the locked state, never to a path from the export."""
+    session = Path(session).resolve()
+    with _locked(session):
+        current, _, _ = _summary(session, _load_state(session))
+        if exported is not None:
+            # Exports before 0.2.6 omit the derived selection and revision.
+            expected = current.copy()
+            if current["schema_version"] == 1 and "journal_revision" not in exported:
+                for key in ("journal_revision", "selection_status", "selection_gaps"):
+                    expected.pop(key)
+            if exported != expected:
+                raise ValueError(f"stale or unrelated Diff Diet export (session revision "
+                                 f"{current['journal_revision']}); run diet show again")
+        validate_journal(current)
+        yield current
+
+
+def flag(args):
+    session = Path(args.session).resolve()
+    reason = args.reason.strip()
+    if not reason:
+        raise ValueError("a reviewer flag requires a reason")
+    with _locked(session):
+        state = _load_state(session)
+        gaps = _replay_journal(state)
+        if args.snapshot != state["selected_snapshot"]:
+            raise ValueError("snapshot is not the current selection; inspect diet show before flagging")
+        if reason not in gaps.get(args.snapshot, ()):
+            state["schema_version"] = 2
+            state.setdefault("flags", []).append(dict(snapshot=args.snapshot, reason=reason,
+                                                     after_attempt=len(state["decisions"])))
+        return _save(session, state)
 
 
 def propose(args):
     session = Path(args.session).resolve()
     store = session / "objects.git"
     with _locked(session):
-        state = _read(session / "state.json")
+        state = _load_state(session)
         # A later challenge can block the selection while a replacement is still possible.
         gaps = _replay_journal(state)
         index = len(state["decisions"]) + 1
@@ -563,7 +680,7 @@ def propose(args):
 
 def restore(args):
     session = Path(args.session).resolve()
-    state = _read(session / "state.json")
+    state = _load_state(session)
     dest = Path(args.out).resolve()
     if dest.is_relative_to(Path(state["source"]["root"])) or dest.is_relative_to(session) or dest.exists():
         raise ValueError("restore into a new directory outside the source and session")
@@ -616,7 +733,7 @@ def apply(args):
     session = Path(args.session).resolve()
     store = session / "objects.git"
     with _locked(session):
-        state = _read(session / "state.json")
+        state = _load_state(session)
         validate_journal(state)
         expected = state["source"]
         root = Path(expected["root"]).resolve(strict=True)
@@ -717,7 +834,7 @@ def _compare_structure(session, state):
 def show(args):
     session = Path(args.session).resolve()
     with _locked(session):
-        state = _read(session / "state.json")
+        state = _load_state(session)
         if args.compare_structure:
             state["structural_comparison"] = _compare_structure(session, state)
         return _save(session, state)
@@ -737,13 +854,16 @@ def add_parser(subparsers):
     proposal = ops.add_parser("propose", help="preview and evaluate a delta from the currently selected variant")
     proposal.add_argument("--proposal", required=True)
     proposal.add_argument("--patch", required=True)
+    warning = ops.add_parser("flag", help="record a missing check without spending an attempt")
+    warning.add_argument("--snapshot", required=True, help="full selected_snapshot from diet show")
+    warning.add_argument("--reason", required=True, help="behavior that remains unverified")
     output = ops.add_parser("restore", help="materialize either variant in a new directory")
     output.add_argument("--variant", choices=["original", "reduced", "index"], required=True)
     output.add_argument("--out", required=True)
     summary = ops.add_parser("show", help="export comparison and decision evidence")
     summary.add_argument("--compare-structure", action="store_true",
                          help="also extract both retained trees and compare their symbols and directed relations")
-    for command, func in [(cap, capture), (proposal, propose), (output, restore),
+    for command, func in [(cap, capture), (proposal, propose), (warning, flag), (output, restore),
                           (ops.add_parser("apply", help="apply the selected preview to the captured source"), apply),
                           (summary, show)]:
         command.add_argument("--session", required=True)

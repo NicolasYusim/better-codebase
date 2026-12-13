@@ -64,7 +64,9 @@ function diff(patch) {
 // Render the two recorded reductions side by side. The lines are a comparison,
 // not an execution trace or a claim that the candidate still calls the helper.
 function currentRun(variant) {
-  return toggle.checked ? variant.extended : gap && variant.gap ? variant.gap : variant.basic;
+  if (toggle.checked) return variant.extended;
+  const late = variant.basic.late_flag;
+  return gap && late ? {...variant.basic, ...late} : variant.basic;
 }
 
 function verdictFor(node, status) {
@@ -128,7 +130,7 @@ function refreshSuite() {
   element("suite").setAttribute("aria-pressed", String(extended));
   element("observation").textContent = extended
     ? "Checkout must raise ValueError for negative quantities. Only A still does."
-    : gap ? "B passed both checks on retry. The reviewer’s warning about negative quantities still applies."
+    : gap ? "B passed on the last attempt. A reviewer flagged the missing check. Apply is blocked."
     : "Both pass the original checks. What happens with a negative quantity?";
   update();
 }

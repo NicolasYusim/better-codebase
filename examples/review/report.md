@@ -2,7 +2,7 @@
 
 quick · review · .
 
-Snapshot f589d06689adf5eb2eeebc1fc5b48c8511e161a52eb94685c25d7a3c571d59fa (worktree). Base 9fbcd3eeca742ece311becaaa0cfc42d6a5cd497.
+Snapshot 71a252dc5d345058ba4146adddc61045e4860d972a442a02e4e07fa560ca7472 (worktree). Base 9fbcd3eeca742ece311becaaa0cfc42d6a5cd497.
 
 ## Coverage
 
@@ -19,6 +19,14 @@ Snapshot f589d06689adf5eb2eeebc1fc5b48c8511e161a52eb94685c25d7a3c571d59fa (workt
 1 changed paths · 7 potentially affected nodes.
 
 - All reachable nodes in the extracted graph were visited. Check dynamic and external consumers separately.
+
+## Diff Diet
+
+Revision 4 · Session checked at export. Recheck the session before applying.
+
+Selected snapshot at export `56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6`.
+
+- Reviewer flag after attempt 1 · `1e2d6eb223e2eed8146d824058bcc1179643a229` · Apply blocked for this snapshot. The guard lists −1 and zero. No check covers charge(−2).
 
 ## Findings
 

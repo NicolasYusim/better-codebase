@@ -89,6 +89,17 @@ function patchView(canvas, diet) {
   show(variant);
 }
 
+function reviewerNotes(parent, flags) {
+  for (const flag of flags) {
+    const note = el("div", undefined, parent);
+    note.className = "reviewer-flag";
+    el("strong", "Reviewer flag", note);
+    el("small", flag.after_attempt ? "After attempt " + flag.after_attempt : "Before the first attempt", note);
+    el("p", flag.reason, note);
+    el("span", "Unverified · Apply blocked for this snapshot", note);
+  }
+}
+
 function decisionView(item, detail) {
   const diet = report.diet;
   // Reading layout for the scroll reset while the panel is empty can clamp
@@ -103,16 +114,16 @@ function decisionView(item, detail) {
     el("h3", d.proposal.reduction, title);
     const status = el("strong", d.status, title);
     status.dataset.decision = d.status;
-    const kept = keptAttempt(diet);
+    const previous = diet.decisions.slice(0, item.attempt - 1).map(row => row.status).lastIndexOf("accepted") + 1;
     const outcome = d.status === "accepted" ?
-      (item.attempt === kept ? "This attempt produced the final patch." : "This attempt was accepted.") :
-      kept && d.parent_snapshot === diet.selected_snapshot ?
-        "The patch from attempt " + kept + " stayed in place." : "The previous patch stayed in place.";
+      (item.attempt === keptAttempt(diet) ? "This attempt produced the final patch." : "This attempt was accepted.") :
+      previous ? "The patch from attempt " + previous + " stayed in place." : "The original patch stayed in place.";
     const failed = (d.checks || []).filter(check => check.status === "failed").length;
     el("p", (failed ? failed + " of " + d.checks.length + " checks failed. " : "") + outcome, detail);
     if (!failed && d.reason && d.reason !== d.proposal.reduction) el("p", d.reason, detail).className = "note";
     checks(detail, d.checks);
     if (!d.checks?.length) el("p", "No checks recorded for this attempt.", detail);
+    if (d.status === "accepted") reviewerNotes(detail, (diet.flags || []).filter(f => f.snapshot === d.snapshot));
     const record = el("details", undefined, detail);
     el("summary", "Attempt details", record);
     facts(record, [["Candidate",d.id],["Changed files", d.changed?.join(", ") || "None recorded"],
@@ -123,6 +134,7 @@ function decisionView(item, detail) {
   const baseline = el("details", undefined, detail);
   el("summary", "Original checks", baseline);
   checks(baseline, diet.baseline);
+  reviewerNotes(baseline, (diet.flags || []).filter(f => f.snapshot === diet.original_snapshot));
   for (const limit of diet.limitations || []) el("p", limit, detail);
 }
 
@@ -130,6 +142,9 @@ function variantsView(item, canvas, detail) {
   const diet = report.diet;
   if (!diet) { el("p", "No Diff Diet session attached.", canvas); return; }
   section(canvas, diet.contract.task, diet.contract.intended_behavior);
+  const source = report.conditions.diet_source === "session" ? "Session checked at export" : "Export only · Session not checked";
+  const revision = diet.journal_revision == null ? "" : "Revision " + diet.journal_revision + " · ";
+  el("p", revision + source + ". Recheck the session before applying.", canvas).className = "meta journal-source";
   patchView(canvas, diet);
   decisionView(item, detail);
   const structural = diet.structural_comparison;

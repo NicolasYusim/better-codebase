@@ -1,7 +1,7 @@
 # Better Codebase
 
 [![Validate](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml/badge.svg)](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml)
-[![Version](https://img.shields.io/badge/version-0.2.5-006553)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.6-006553)](CHANGELOG.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-335867)](LICENSE)
 [![Clients](https://img.shields.io/badge/clients-Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Mistral%20Vibe%20%C2%B7%20Antigravity-364751)](#install)
 
@@ -194,11 +194,22 @@ Use **Export ZIP** in the header to download the interactive HTML and its snapsh
 
 Better Codebase builds its own directed graph from the captured source. The Python analyzer uses the standard library. Language adapters can use a local syntax parser to resolve imports, definitions and potential calls. Auto reuses a matching cache and map forces a rebuild. The report records which files the analyzers handled, along with unresolved targets and parser failures. [Supported languages, setup and queries](skills/better-codebase/references/graph.md)
 
-Diff Diet reads an external contract and independent check assets, captures the original overlay, and tests proposed patches in disposable trees. Only explicit `diet apply` changes source files. Capture, restore and show work with the saved session. Use `--diet-result "$SESSION/comparison.json"` on the original checkout to include both variants in a review. [Candidate lifecycle and commands](skills/better-codebase/references/diff-diet.md) · [Replay the checkout example](examples/diff-diet/replay.py)
+Diff Diet freezes the original code and independent checks, then tests patches in disposable trees. Only explicit `diet apply` changes source files.
+
+**Spotted a missing test after the final attempt?** Use the full `selected_snapshot` from the preview you reviewed.
+
+```sh
+python3 "$BC" diet flag --session "$SESSION" --snapshot "$SNAPSHOT" \
+  --reason "Negative quantities remain untested"
+```
+
+The attempt stays **Accepted** in the history. The selection becomes **Unverified** and application is blocked. A flag costs no attempts or checks. Use 0.2.6 or later to continue a flagged session.
+
+On the matching checkout, use `review --diet-session "$SESSION"` to check the journal at export time. Add `--diet-result "$EXPORT"` to reject a stale comparison. On its own, a saved export only describes the past. [Candidate lifecycle and commands](skills/better-codebase/references/diff-diet.md) · [Replay the checkout example](examples/diff-diet/replay.py)
 
 ### Replay the demo
 
-From a clone, choose new output paths and run the following with Python 3.10+ and Git. The first command reproduces the table above. The second runs a separate two-step reduction with all three checks. The last builds a local copy of the demo from the published results. Open the resulting `index.html` in a browser.
+From a clone, choose new output paths and run the following with Python 3.10+ and Git. The first command reproduces the table above and flags B after both budgets run out. The second runs a separate three-attempt reduction with all three checks. The last builds a local copy of the demo from the published results. Open the resulting `index.html` in a browser.
 
 ```sh
 python3 examples/diff-diet/matrix.py /tmp/bc-results.json
@@ -206,7 +217,7 @@ python3 examples/diff-diet/replay.py --report /tmp/bc-checkout-example
 python3 scripts/build_pages.py /tmp/bc-demo
 ```
 
-The two-step replay builds the graph, runs the original and candidate acceptance checks, and compares the retained trees. The output directory contains the local review in `report/` and a copy for sharing in `publish/` that uses paths relative to the fixture. [Source graph](examples/review/graph.json) · [Review](examples/review/report.md) · [Original patch](examples/diff-diet/original.patch) · [Reduced patch](examples/diff-diet/reduced.patch) · [Decisions](examples/diff-diet/decisions.json)
+In [Variants](https://nicolasyusim.github.io/better-codebase/report.html#view=variants), a guard that lists only −1 and zero passes three checks. A reviewer flags the missing −2 case. Removing the guard fails, then the third attempt restores the original range check inline. The output directory contains the local review in `report/` and a copy for sharing in `publish/` that uses paths relative to the fixture. [Source graph](examples/review/graph.json) · [Review](examples/review/report.md) · [Original patch](examples/diff-diet/original.patch) · [Reduced patch](examples/diff-diet/reduced.patch) · [Decisions](examples/diff-diet/decisions.json)
 
 ## Reproducible evals
 

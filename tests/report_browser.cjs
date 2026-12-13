@@ -326,7 +326,12 @@ async function main() {
   const attempt = page.locator("#items .item[aria-pressed=true]");
   const preview = page.locator(".patch-lines");
   const raw = page.locator("#canvas details").first();
-  assert.match(await page.locator(".patch-bar").innerText(), /Kept from attempt 1/);
+  assert.match(await page.locator(".patch-bar").innerText(), /Kept from attempt 3/);
+  assert.match(await page.locator(".journal-source").innerText(), /Revision 4 · Session checked at export/);
+  assert.equal(await page.locator(".flag-label").count(), 1);
+  assert.match(await page.locator(".reviewer-flag").innerText(), /charge\(−2\)/);
+  assert.match(await page.locator(".reviewer-flag").innerText(), /Apply blocked/);
+  await checkAccessibility(page);
   assert.match(await preview.locator(".patch-add").first().innerText(), /quantity < 1/);
   assert.ok(!(await page.locator("#canvas").innerText()).includes(sample.diet.selected_snapshot));
   const retained = await preview.innerText();
@@ -356,6 +361,7 @@ async function main() {
   await page.locator("#historyFilters").press("Enter");
   for (const record of sample.diet.decisions) {
     await pickFilter(page, "Decision", record.status);
+    await page.locator("#items .item").filter({hasText: record.id}).click();
     await page.locator("#detail details summary").first().click();
     assert.ok((await page.locator("#detail").innerText()).includes(record.reason));
     assert.equal(await page.locator("[data-decision]").getAttribute("data-decision"), record.status);

@@ -1,5 +1,5 @@
 {
-  "version": "0.2.5",
+  "version": "0.2.6",
   "variants": {
     "inline": {
       "patch": "--- a/pricing.py\n+++ b/pricing.py\n@@ -1,8 +1,4 @@\n def total(quantity):\n-    return _validated_total(quantity)\n-\n-\n-def _validated_total(quantity):\n     if quantity < 1:\n         raise ValueError(\"quantity must be positive\")\n     return quantity * 2\n",
@@ -50,6 +50,15 @@
             "status": "passed",
             "output": ""
           }
+        },
+        "late_flag": {
+          "status": "unverified",
+          "reason": "No check covers negative quantities.",
+          "attempts": 1,
+          "max_attempts": 1,
+          "checks_used": 4,
+          "max_checks": 4,
+          "journal_revision": 2
         }
       },
       "gap": {
