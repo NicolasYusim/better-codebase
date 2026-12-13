@@ -7,7 +7,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from bc_core import VERSION, digest, git, identity, relative, safe_path, snapshot, uncertain_inventory
+from bc_core import VERSION, digest, git, identity, relative, safe_path, snapshot, source_id, uncertain_inventory
 
 SCHEMA = json.loads(Path(__file__).with_name("report.schema.json").read_text(encoding="utf-8"))
 OWNERS = tuple(SCHEMA["properties"]["coverage"]["properties"])
@@ -159,8 +159,14 @@ def make_report(snap, root, args, observations, graph, impact, diet):
     if observations is not None:
         if not isinstance(observations, dict) or observations.get("snapshot") != snap["id"]:
             raise ValueError("observations require the current snapshot id; review changed evidence")
+        if graph.get("python_roots") and "graph_id" not in observations:
+            raise ValueError("supply the current graph id or explicit null for source-only observations")
+        if observations.get("graph_id") is not None:
+            if not graph.get("graph_id") or observations["graph_id"] != graph["graph_id"]:
+                raise ValueError("observations require the current graph id; reinspect dependencies")
+            report["conditions"]["evidence_graph_id"] = graph["graph_id"]
         for key in observations:
-            if key not in {"snapshot","coverage","findings","baseline","checks","needs_verification",
+            if key not in {"snapshot","graph_id","coverage","findings","baseline","checks","needs_verification",
                            "rejected","limitations","sequence","recommendation"}:
                 raise ValueError(f"unknown observation field {key}")
         overrides = observations.get("coverage", {})
@@ -192,10 +198,14 @@ def validate_report(report):
     validate(report)
     validate_graph(report["graph"])
     snap = report["snapshot"]
-    if identity({k:v for k,v in snap.items() if k != "id"}) != snap["id"]:
+    if (source_id(snap) != snap["id"] and
+            identity({k:v for k,v in snap.items() if k != "id"}) != snap["id"]):
         raise ValueError("snapshot content does not match its id")
     if report["graph"]["snapshot"] != snap["id"] or report["scope"] != snap["scope"]:
         raise ValueError("report components refer to different snapshots or scopes")
+    bound = report["conditions"].get("evidence_graph_id")
+    if bound is not None and bound != report["graph"].get("graph_id"):
+        raise ValueError("observations refer to another graph")
     for edge in report["graph"]["edges"]:
         anchor = edge["evidence"]
         if snap["files"].get(anchor["path"]) != anchor["fingerprint"]:
@@ -234,6 +244,8 @@ def validate_report(report):
                 anchored = ev["fingerprint"] == snap["files"].get(ev["path"])
             if not anchored or not ev["line"] <= ev["end_line"] < ev["line"] + 100:
                 raise ValueError(f"{fid}: evidence does not belong to the snapshot")
+        if finding["strength"] == "INFERRED" and finding["confidence"] == "HIGH":
+            raise ValueError("inferred risks require lower confidence and verification")
         if report["depth"] == "quick" and (finding["strength"] == "INFERRED" or finding["impact"] == "LOW"):
             raise ValueError("quick review accepts medium/high supported or proven findings")
     if len(seen) > (7 if report["depth"] == "quick" else 20):
@@ -245,11 +257,14 @@ def validate_report(report):
         raise ValueError("No change requires inspection and zero actionable findings")
     if (report["recommendation"] == "Implement now"
             and not any(f["status"] in ("open", "revised") and f["confidence"] == "HIGH"
-                        for f in report["findings"])):
+                        and f["strength"] in ("SUPPORTED", "PROVEN") for f in report["findings"])):
         raise ValueError("Implement now requires an open high-confidence finding")
+    if (report["recommendation"] == "Implement now" and report["needs_verification"]
+            and report["checks"] and not any(c["status"] == "passed" for c in report["checks"])):
+        raise ValueError("Implement now needs a verified path; plan the remaining checks first")
 
 
-def recheck(report, repo):
+def recheck(report, repo, python_roots=None):
     validate_report(report)
     old = report["snapshot"]
     current = snapshot(repo, old["scope"], old["base"] or None, exclude=old["exclude"], diff=old["diff"])
@@ -281,8 +296,23 @@ def recheck(report, repo):
     source = "unknown" if incomplete else "unchanged" if comparable == old else "changed"
     freshness = ("incomplete_snapshot" if incomplete else "changed_snapshot" if source == "changed"
                  else "runtime_changed" if runtime_changed else "same_snapshot")
-    return dict(previous=old["id"], current=current["id"], freshness=freshness, findings=decisions,
-                runtime_changed=runtime_changed, source_freshness=source, requires_reinspection=source != "unchanged",
+    graph = report["graph"]
+    graph_state = "not_run"
+    bound = "evidence_graph_id" in report["conditions"]
+    if graph.get("graph_id"):
+        if source != "unchanged":
+            graph_state = source
+        elif bound or python_roots is not None:
+            from bc_graph import build
+            roots = graph.get("python_roots", ()) if python_roots is None else python_roots
+            rebuilt = build(repo, current, mode="build", write_cache=False, python_roots=roots)
+            graph_state = ("unknown" if not rebuilt.get("graph_id") or rebuilt["status"] == "unavailable"
+                           else "unchanged" if rebuilt["graph_id"] == graph["graph_id"] else "changed")
+    stale = bound and graph_state != "unchanged"
+    if stale and freshness == "same_snapshot":
+        freshness = "graph_changed" if graph_state == "changed" else "graph_unknown"
+    return dict(graph_freshness=graph_state, previous=old["id"], current=current["id"], freshness=freshness, findings=decisions,
+                runtime_changed=runtime_changed, source_freshness=source, requires_reinspection=source != "unchanged" or stale,
                 limitations=["Some omitted entries cannot be compared. Inspect them directly."] if incomplete else [],
         instructions="Read current evidence and consumers. Reproduce the mechanism before editing. "
                      "Close resolved findings or revise evidence and verification under the current snapshot.")

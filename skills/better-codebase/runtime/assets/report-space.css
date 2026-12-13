@@ -1,0 +1,46 @@
+.space-switch[hidden] {display:none}
+.space-switch,.space-bar,.space-nav { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem }
+.space-switch { margin-top:.65rem }
+.space-switch button,#space button { font-size:.82rem; padding:.46rem .78rem; border-radius:9px; min-height:38px }
+.space-switch button[aria-pressed=true],#space button[aria-pressed=true],#spaceInspect { color:var(--accent); background:var(--selection); border-color:var(--accent) }
+#space { width:min(94vw,1100px); max-height:94dvh; border-radius:22px; padding:0; color:var(--ink); background:var(--panel); border:1px solid var(--rule); box-shadow:0 36px 92px var(--shadow) }
+#space::backdrop { background:color-mix(in srgb,var(--page) 82%,transparent); backdrop-filter:blur(12px) }
+.space-bar,.space-nav { padding:.85rem 1.1rem }
+.space-bar h2 { margin-right:auto; font-size:1.08rem; letter-spacing:-.04em }
+#spaceStatus { margin-right:auto; color:var(--secondary); font-size:.846rem }
+#sky { position:relative; height:clamp(320px,50vh,560px); overflow:hidden; isolation:isolate; touch-action:pan-y; background:var(--dots) center/22px 22px,radial-gradient(ellipse at center,var(--selection),transparent 66%),var(--graph-bg) }
+#sky[data-mode=orbit] { cursor:grab }
+#sky[data-mode=orbit]::before { content:""; position:absolute; inset:16% 14%; border-radius:50%; transform:rotate(-7deg); border:1px solid var(--strong-border); box-shadow:0 0 0 22px color-mix(in srgb,var(--accent) 3%,transparent),0 0 0 60px color-mix(in srgb,var(--accent) 2%,transparent) }
+#sky svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:var(--accent);stroke-width:1.5}
+#sky .possible {stroke-dasharray:6 5}
+#sky .unresolved {stroke:var(--warning);stroke-dasharray:2 5}
+#sky .space-node { position:absolute; top:0; left:0; display:grid; gap:.26em; width:max-content; max-width:32%; text-align:left; background:var(--graph-card); border:1px solid var(--strong-border); box-shadow:0 12px 26px var(--shadow); padding:.72rem 1rem; font:500 clamp(.85rem,1.3vw,1.05rem)/1.4 var(--mono); transform-origin:center; }
+#sky .space-node[hidden] {display:none}
+#sky .space-node:is(:hover,:focus-visible,.primary) {border-color:var(--accent); box-shadow:0 0 0 4px var(--selection),0 12px 35px var(--shadow)}
+#sky .space-node:focus-visible {z-index:50!important}
+#sky .primary {color:var(--accent);max-width:36%;background:var(--panel)}
+#sky .space-node small {font:.78rem var(--sans);color:var(--secondary)}
+#sky .space-node span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#spaceEvidence { padding:.85rem 1.2rem; background:var(--input); border-block:1px solid var(--rule); display:flex;align-items:center;gap:.45rem 1rem;flex-wrap:wrap;overflow-wrap:anywhere;font-size:.87rem }
+#spaceEvidence span { color:var(--secondary) }
+#spaceEvidence code { width:100%;font:500 .83rem/1.5 var(--mono);color:var(--positive);white-space:pre-wrap }
+@media(max-width:640px) {
+  .space-bar,.space-nav {padding:.7rem}
+  #spaceStatus,.space-bar h2 {width:100%}
+  #sky .space-node {padding:.52rem;max-width:34%}
+  #sky[data-mode=trace] .space-node {max-width:90%}
+  #sky .primary {max-width:40%}
+}
+
+@container (width >= 34rem) {
+  .view-intro:has(.space-switch:not([hidden])) {display:grid; grid-template-columns:minmax(0,max-content) auto; align-items:center; column-gap:.85rem}
+  .space-switch {grid-area:1/2;margin:0;gap:.2rem}
+  .space-switch button {min-height:28px;padding:.18rem .55rem;font-size:.78rem}
+  .view-intro #caption,.view-intro #impactNotes {grid-column:1/-1}
+}
+#sky .space-node {border-radius:.88rem;box-shadow:inset 0 1px color-mix(in srgb,var(--ink) 12%,transparent),0 5px 0 -2px var(--rule),0 16px 28px var(--shadow)}
+#sky .space-node.primary {background:linear-gradient(135deg,var(--selection),var(--panel));box-shadow:0 0 0 4px var(--selection),0 0 56px color-mix(in srgb,var(--accent) 22%,transparent);font-size:clamp(1rem,1.65vw,1.4rem)}
+@media(min-width:721px) {
+  #sky .space-node {min-width:8rem;padding:.85rem 1.15rem}
+  #sky .space-node.primary {padding:1rem 1.6rem}
+}

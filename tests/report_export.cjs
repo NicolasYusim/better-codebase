@@ -66,6 +66,8 @@ async function checkReportExport(browser,directory,url,report) {
     assert.deepEqual(summary.json, {kind:"shareable-summary",counts:{
       "Changed paths":report.snapshot.changed.length, "Indexed nodes":report.graph.nodes.length,
       "Recorded findings":report.findings.length, "Review checks":report.checks.length, "Review baseline":3,
+      "Domains reviewed":2, "Domains blocked":0, "Review checks failed":0, "Review checks incomplete":0,
+      "Snapshots with conflicting results":0, "Counterexamples replayed":0,
       "Independent checks":3, "Diet baseline":3, "Diet checks used":12,
       "Patch attempts":3, "Accepted attempts":2, "Rejected attempts":1, "Unverified attempts":0,
       "Reviewer flags":1, "Declared gaps":0, "Reviewed replacements":1, "Late confirmations":0

@@ -27,3 +27,7 @@ article strong { font:500 42px/1.35 var(--mono); letter-spacing:-.045em; color:v
   text-align:left; background:var(--panel); border:1px solid var(--rule); border-radius:14px; font-size:29px; line-height:1.8 }
 .original pre::before { content:""; position:absolute; top:-55px; right:20%; height:54px; border-left:2px solid var(--accent) }
 .original mark { --tone:var(--positive); margin-left:-.22em }
+.try, .landscape + .intro p { display:none }
+.experiment h1 {font-size:62px}
+.experiment .circuit {margin-top:32px;max-width:1060px}
+.experiment article code {font-size:35px}

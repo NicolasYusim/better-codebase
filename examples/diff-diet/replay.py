@@ -17,7 +17,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(RUNTIME))
 import bc_diet
 from bc import parser as runtime_parser
-from bc_core import git_env, identity, snapshot
+from bc_core import git_env, source_id, snapshot
 from bc_graph import build, query
 from bc_render import render_html, render_markdown
 from bc_review import make_report
@@ -117,7 +117,7 @@ def portable_snapshot(repo, expected_id, *, diff=False):
     if snap.pop("id") != expected_id:
         raise ValueError("fixture changed after the recorded checks")
     snap["root"] = "repo"
-    snap["id"] = identity(snap)
+    snap["id"] = source_id(snap)
     return snap
 
 

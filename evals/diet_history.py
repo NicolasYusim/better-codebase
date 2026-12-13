@@ -234,12 +234,12 @@ def run(through=9):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             cli = replay.RUNTIME / "bc.py"
-            if patch < 9:
-                archive = subprocess.check_output(["git", "archive", "--format=zip", "v" + version,
-                                                   str(replay.RUNTIME.relative_to(ROOT).as_posix())], cwd=ROOT)
-                with zipfile.ZipFile(io.BytesIO(archive)) as files:
-                    files.extractall(root)
-                cli = root / cli.relative_to(ROOT)
+            # Published history is immutable even when HEAD moves to another minor.
+            archive = subprocess.check_output(["git", "archive", "--format=zip", "v" + version,
+                                               str(replay.RUNTIME.relative_to(ROOT).as_posix())], cwd=ROOT)
+            with zipfile.ZipFile(io.BytesIO(archive)) as files:
+                files.extractall(root)
+            cli = root / cli.relative_to(ROOT)
             if f'VERSION = "{version}"' not in cli.with_name("bc_core.py").read_text(encoding="utf-8"):
                 raise ValueError("unexpected runtime version")
             results[version] = {case: experiment(cli, patch, case, root / case) if patch >= intro else None

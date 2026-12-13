@@ -87,7 +87,8 @@ function checks(parent, entries) {
   for (const check of entries || []) {
     const heading = el("h3", undefined, parent);
     heading.className = "check-row";
-    el("span", check.id || check.command, heading);
+    const label = check.id || check.command;
+    el("span",check.replay_of ? label+" · Replay "+check.replay_of.slice(0,10) : label,heading);
     const status = el("span", check.status, heading);
     status.className = "check-status";
     status.dataset.status = check.status;
@@ -590,6 +591,16 @@ function render(previousNeighbors) {
   const canvas=byId("canvas"), detail=byId("detail");
   [canvas,detail,byId("graphTools"),byId("graphNavigation"),byId("graphLegend")].forEach(node=>node.replaceChildren());
   const {item, rows, edges} = renderEntries();
+  byId("spaceSwitch").hidden = view >= 2 || !graph.nodes.length || !rows.length;
+  byId("spaceMap").onclick = () => openGraph("overview");
+  const openSpace = mode => {
+    const filtered = graphPage !== "neighborhood" && (byId("search").value || byId("group").value || view === 1);
+    const ids = filtered ? new Set(rows.map(n=>n.id)) : null;
+    exploreSpace(mode, item?.id || (ids ? rows[0]?.id : ""),
+      ids ? edges.filter(e=>ids.has(e.source) && ids.has(e.target)) : edges);
+  };
+  byId("spaceOrbit").onclick = () => openSpace("orbit");
+  byId("spaceTrace").onclick = () => openSpace("trace");
   byId("viewTitle").textContent=titles[view];
   byId("caption").textContent=["", impactCaption(), report.recommendation,
     report.diet ? "One run · Each attempt starts from the last retained patch." : "No candidate comparison"][view];
@@ -742,6 +753,9 @@ for (const id of ["search","group","filter"]) byId(id).addEventListener("input",
   if (leavingPoint) saveLocation();
 });
 restoreView(fragment, true);
+if (view < 2 && graph.nodes.length && ["orbit","trace"].includes(fragment.get("mode"))) {
+  byId(fragment.get("mode")==="orbit"?"spaceOrbit":"spaceTrace").click();
+}
 const initialPanel = linkedPanel(fragment);
 // WebKit can restore the document scroll after load. Follow an explicit
 // panel link once that restoration and initial layout have finished.
@@ -754,6 +768,9 @@ window.addEventListener("hashchange", () => {
   if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
   syncTheme();
   restoreView(params);
+  if (!byId("space").open && view < 2 && graph.nodes.length && ["orbit","trace"].includes(params.get("mode"))) {
+    byId(params.get("mode")==="orbit"?"spaceOrbit":"spaceTrace").click();
+  }
   const panel = linkedPanel(params);
   if (panel) visitPanel(panel);
 });

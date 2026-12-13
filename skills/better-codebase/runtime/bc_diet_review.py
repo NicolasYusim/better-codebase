@@ -4,7 +4,9 @@ from bc_core import digest, identity
 
 
 def _outcomes(checks):
-    return [{key: row.get(key) for key in ("id", "snapshot", "status", "exit_code")} for row in checks]
+    return [{key: row.get(key) for key in ("id", "snapshot", "status", "exit_code")} |
+            {key: row[key] for key in ("case_sha256", "replay_of", "input_digest") if key in row}
+            for row in checks]
 
 
 def capture_identity(state):

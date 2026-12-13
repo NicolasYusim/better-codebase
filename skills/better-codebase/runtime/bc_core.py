@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-VERSION = "0.2.9"
+VERSION = "0.3.0"
 
 
 def digest(data):
@@ -18,6 +18,11 @@ def digest(data):
 
 def identity(value):
     return digest(json.dumps(value, sort_keys=True, ensure_ascii=True).encode())
+
+
+def source_id(snap):
+    """Version the source schema independently of the program that read it."""
+    return identity({k: v for k, v in snap.items() if k not in ("id", "runtime_version")})
 
 
 def git_env():
@@ -171,7 +176,7 @@ def snapshot(repo, scope=None, base=None, *, commit=None, exclude=None, diff=Fal
                   changed=changed, selected=changed if diff else sorted(p for p in files if matches(p, scope)))
     if links:
         result["link_digests"] = links
-    result["id"] = identity(result)
+    result["id"] = source_id(result)
     return result
 
 

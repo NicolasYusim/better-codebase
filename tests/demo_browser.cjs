@@ -115,6 +115,14 @@ async function main() {
     await checkInteractions(page);
     await page.goto(base + "index.html");
     await page.addScriptTag({ content: axe.source });
+    const incoming = await browser.newPage({reducedMotion:"reduce"});
+    await incoming.goto(base+"index.html#patch=B&step=gap");
+    assert.equal(await incoming.locator("#decision").innerText(),"Unverified");
+    const url = await incoming.locator("#inline a").getAttribute("href");
+    assert.match(url,/patch=A&step=gap&inspect=1/);
+    await incoming.goto(base+"index.html"+url);
+    await incoming.waitForSelector('input[value="inline"]:checked',{state:"attached"});
+    await incoming.close();
     const toggle = page.getByRole("switch");
     await page.setViewportSize({width:390,height:844});
     assert.deepEqual(await page.locator("article mark").allTextContents(), ["< 1","== 0"]);

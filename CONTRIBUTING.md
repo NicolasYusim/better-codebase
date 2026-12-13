@@ -122,6 +122,8 @@ To refresh the screenshots, run `node scripts/capture_demo.cjs /tmp/bc-pages /tm
 
 The same script uses `demo/social.css` to compose separate social images from the recorded example. Check both outcomes at a feed width of 400 pixels. Copy `linkedin.png` to `assets/preview.png` for the shared link preview. Use `original-code.png` as a second slide showing the call path before either reduction. Keep `github.png` for the repository social preview. Rebuild Pages to pick up the new image. The HTML files include the [font licenses](THIRD_PARTY_NOTICES.md#embedded-fonts) and work offline.
 
+Render both release clips with `node scripts/record_demo.cjs /tmp/bc-pages /tmp/bc-clips` in a new output directory with Playwright, Chromium and FFmpeg (libx264). Inspect the title, evidence, final URL and rotation in each aspect ratio. Use only the public fixture. Keep videos in the GitHub Release.
+
 ## Prepare a Codex directory package
 
 Run `python3 scripts/check_repo.py` on the release checkout, then `python3 -B scripts/build_plugin.py /tmp/better-codebase-codex.zip`. The ZIP includes the Codex manifest, light and dark icons, license and tracked skill paths with their runtime and notices. Review the contents and confirm the version before uploading. The demo replay ZIP serves a different purpose.

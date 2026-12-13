@@ -55,10 +55,10 @@ def identity():
 def render_html(report):
     script = "\n".join((ASSETS / asset).read_text(encoding="utf-8")
                        for asset in ("theme.js", "report-tabs.js", "report-dropdown.js", "report-export.js",
-                                     "evidence-list.js", "report-graph.js", "report-image.js",
+                                     "evidence-list.js", "report-graph.js", "report-space.js", "report-image.js",
                                      "report-variants.js", "report.js"))
     css = "\n".join((ASSETS / asset).read_text(encoding="utf-8")
-                    for asset in ("report.css", "report-map.css", "report-tabs.css", "evidence-list.css",
+                    for asset in ("report.css", "report-map.css", "report-space.css", "report-tabs.css", "evidence-list.css",
                                   "report-dropdown.css", "report-export.css", "report-variants.css"))
     allowed_script = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     # JSON escapes are decoded by JSON.parse only after the HTML parser finishes.

@@ -1,4 +1,4 @@
-// Keep the choice in this history entry only, including when opened from disk.
+// Only allow public fixture identifiers in shared fragments. Never copy a file URL.
 const syncTheme = initTheme();
 const element = id => document.getElementById(id);
 const data = JSON.parse(element("results").textContent);
@@ -9,15 +9,21 @@ const choices = [...document.querySelectorAll("[name=variant]")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 element("version").textContent = "v" + data.version;
 
-function rememberDemo() {
+const letters = {inline:"A", zero:"B", remove:"C"};
+const steps = ["basic","gap","extended"];
+const stage = () => toggle.checked ? "extended" : gap ? "gap" : "basic";
+function fragmentFor(variant, inspect=false) {
+  return "#patch="+letters[variant]+"&step="+stage()+(inspect?"&inspect=1":"");
+}
+function rememberDemo(inspect = new URLSearchParams(location.hash.slice(1)).has("inspect")) {
   history.replaceState({
     variant: choices.find(input=>input.checked).value,
     extended: toggle.checked,
     gap,
     theme: document.documentElement.dataset.theme
-  }, "");
+  }, "", fragmentFor(choices.find(input=>input.checked).value,inspect===true));
 }
-element("theme").addEventListener("click", rememberDemo);
+element("theme").addEventListener("click", () => rememberDemo());
 
 const reportLinks = document.querySelectorAll(".trace a, .trace-note a");
 function matchTheme() {
@@ -31,7 +37,7 @@ function matchTheme() {
   }
 }
 element("theme").addEventListener("click", matchTheme);
-for (const link of reportLinks) link.addEventListener("click", rememberDemo);
+for (const link of reportLinks) link.addEventListener("click", () => rememberDemo());
 
 function cell(tag, content) {
   const node = document.createElement(tag);
@@ -99,14 +105,16 @@ function compare(name, letter) {
   response.append(cell("span", label), cell("strong", output));
   result.append(response, cell("b", verdict));
   const link = cell("a", "Inspect diff ↓");
-  link.href = "#inspect";
+  link.href = fragmentFor(name,true);
   link.setAttribute("aria-label", "Inspect diff for patch " + letter);
-  link.addEventListener("click", () => {
+  link.addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
     const radio = choices.find(input=>input.value === name);
     radio.checked = true;
     update();
-    rememberDemo();
-    // Let fragment navigation finish before handing the arrow keys to the radios.
+    rememberDemo(true);
+    element("inspect").scrollIntoView({block:"start"});
     requestAnimationFrame(() => {
       if (radio.checked) radio.focus({preventScroll:true});
     });
@@ -123,8 +131,12 @@ function refreshSuite() {
   const extended = toggle.checked;
   compare("inline", "A");
   compare("zero", "B");
-  discovery.querySelector("span").textContent = extended ? "Replay the discovery"
-    : gap ? "Test charge(−1)" : "Flag the gap in B";
+  document.querySelector(".experiment").dataset.step = stage();
+  for (const control of document.querySelectorAll(".progress button")) {
+    control.setAttribute("aria-pressed", String(control.dataset.step===stage()));
+  }
+  discovery.querySelector("span").textContent = extended ? "Replay in 3 steps"
+    : gap ? "Test charge(−1)" : "Flag the missing check";
   discovery.querySelector("path").setAttribute("d", extended
     ? "M3 9a7 7 0 1 1 1 5M3 4v5h5" : "M3 10h14m-6-6 6 6-6 6");
   element("suite").setAttribute("aria-pressed", String(extended));
@@ -165,7 +177,7 @@ function update() {
 
 function changeSuite() {
   refreshSuite();
-  rememberDemo();
+  rememberDemo(false);
   if (!reducedMotion.matches) {
     for (const condition of document.querySelectorAll("article mark")) {
       condition.animate([{outline:"1px solid currentColor"}, {outline:"1px solid transparent"}],
@@ -231,7 +243,12 @@ reducedMotion.addEventListener("change", () => {
 
 // Browsers may restore form controls after the initial script, without change events.
 function restoreDemo() {
-  const state = history.state;
+  const params = new URLSearchParams(location.hash.slice(1));
+  const step = params.get("step");
+  const variant = Object.keys(letters).find(name=>letters[name]===params.get("patch"));
+  const state = variant && steps.includes(step)
+    ? {variant, extended:step==="extended", gap:step==="gap", theme:history.state?.theme}
+    : history.state;
   const choice = choices.find(input=>input.value === state?.variant);
   if (choice && typeof state.extended === "boolean") {
     choice.checked = true;
@@ -242,9 +259,74 @@ function restoreDemo() {
   matchTheme();
   refreshSuite();
 }
+if (new URLSearchParams(location.hash.slice(1)).has("inspect")) {
+  window.addEventListener("load",()=>element("inspect").scrollIntoView({block:"start"}),{once:true});
+}
 window.addEventListener("pageshow", () => requestAnimationFrame(() => {
   restoreDemo();
   requestAnimationFrame(() => document.documentElement.classList.add("motion"));
 }));
 window.addEventListener("popstate", () => requestAnimationFrame(restoreDemo));
+for (const control of document.querySelectorAll(".progress button")) {
+  control.onclick = () => {
+    toggle.checked = control.dataset.step==="extended";
+    gap = control.dataset.step==="gap";
+    choices.find(input=>input.value==="zero").checked=true;
+    changeSuite();
+  };
+}
+function updateCommand() {
+  const prefix = ["$better-codebase","/better-codebase:better-codebase","/better-codebase","/better-codebase"][element("client").selectedIndex];
+  element("invoke").textContent = prefix+" diet preview my diff. Trace callers, preserve behavior and explain which edits I can drop.";
+}
+element("client").onchange=updateCommand;
+updateCommand();
+async function copyText(control,text) {
+  const label = control.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    control.textContent="Copied ✓";
+    element("copyStatus").textContent="Copied to clipboard.";
+    control.disabled=true;
+    setTimeout(()=>{control.disabled=false;control.textContent=label;},1500);
+  } catch {
+    window.prompt("Copy this text",text);
+  }
+}
+element("copy").onclick = () => copyText(element("copy"),element("invoke").textContent);
+element("share").onclick = () => {
+  const base = location.protocol==="file:" ? "https://nicolasyusim.github.io/better-codebase/" : location.origin+location.pathname;
+  copyText(element("share"),base+fragmentFor(choices.find(input=>input.checked).value));
+};
+
+// A sampled wire surface frames the two outcomes. Construct once. Only its
+// transform moves, and only while the visitor moves a fine pointer.
+const terrain=element("terrain");
+for (const side of [-1,1]) {
+  const group=document.createElementNS(terrain.namespaceURI,"g");
+  group.setAttribute("transform",side===1?"translate(1600 0) scale(-1 1)":"");
+  terrain.append(group);
+  for (let i=0;i<48;i++) {
+    const t=i/47;
+    const path=document.createElementNS(terrain.namespaceURI,"path");
+    const y = 110+420*t;
+    path.setAttribute("d","M-30 "+y+" C180 "+(y-210+320*t)+" 180 "+(490-95*t)+" 405 "+(338+160*t)+" S670 "+(310+310*t)+" 875 440");
+    path.setAttribute("opacity",String(.05+.46*Math.sin(t*Math.PI)));
+    group.append(path);
+  }
+}
+const scene=document.querySelector(".experiment");
+const pointer = matchMedia("(hover: hover) and (pointer: fine)");
+function resetDepth() {
+  scene.style.removeProperty("--dx");
+  scene.style.removeProperty("--dy");
+}
+scene.addEventListener("pointermove", e=>{
+  if (reducedMotion.matches || !pointer.matches) return;
+  const box=scene.getBoundingClientRect();
+  scene.style.setProperty("--dx", String((e.clientX-box.left)/box.width-.5));
+  scene.style.setProperty("--dy", String((e.clientY-box.top)/box.height-.5));
+});
+scene.addEventListener("pointerleave", resetDepth);
+reducedMotion.addEventListener("change",resetDepth);
 restoreDemo();

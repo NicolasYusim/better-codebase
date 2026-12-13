@@ -173,6 +173,68 @@ class DietTest(unittest.TestCase):
         self.assertEqual(self.apply_preview(fixed)["status"], "applied")
         self.assertEqual(fixed["check_conflicts"], retry["check_conflicts"])
 
+    def test_new_tree_does_not_erase_a_changed_external_failure(self):
+        source, weak = self.changing_inputs()
+        source.write_text("-2")
+        self.propose(new=weak)
+        source.write_text("-1")
+        cosmetic = self.propose(new=weak + "# same rule\n")
+        self.assertEqual(cosmetic["decisions"][-1]["status"], "unverified")
+        self.assertEqual(self.apply_preview()["status"], "already-selected")
+        source.write_text("-2")
+        self.assertEqual(self.propose()["selection_status"], "accepted")
+
+    def test_late_confirmation_does_not_skip_new_failed_input(self):
+        source, weak = self.changing_inputs()
+        self.flag(self.run_diet("show")["selected_snapshot"])
+        self.propose(new=weak)
+        source.write_text("-2")
+        failed = self.propose(new=weak + "# another variant\n")
+        with self.assertRaisesRegex(ValueError, "later failing input"):
+            self.confirm(failed, 0)
+
+    def test_replay_counterexample_on_comment_and_repair(self):
+        source, weak = self.changing_inputs()
+        check = self.contract["checks"][-1]
+        check["case_file"] = str(source)
+        check["argv"][-1] = "{case}"
+        self.session = self.path / "replay"
+        self.capture()
+        source.write_text("-2")
+        first = self.propose(new=weak)
+        case = first["decisions"][0]["checks"][-1]["case_sha256"]
+        source.write_text("-1")
+        cosmetic = self.propose(new=weak + "# same rule\n")
+        self.assertEqual(cosmetic["decisions"][-1]["status"], "rejected")
+        checks = cosmetic["decisions"][-1]["checks"]
+        self.assertEqual((checks[-2]["status"], checks[-1]["status"]), ("passed", "failed"))
+        self.assertEqual(checks[-1]["replay_of"], case)
+        fixed = self.propose()
+        self.assertEqual(fixed["checks_used"], 14)
+        self.assertEqual(self.apply_preview()["status"], "applied")
+        fixed["decisions"][-1]["checks"].pop()
+        with self.assertRaisesRegex(ValueError, "previous failing input"):
+            bc_diet.validate_journal(fixed)
+
+    def test_replay_requires_a_budget_and_the_original_input(self):
+        source, weak = self.changing_inputs()
+        check = self.contract["checks"][-1]
+        check["case_file"] = str(source)
+        check["argv"][-1] = "{case}"
+        for name, budget in (("budget", 9), ("modified", 10)):
+            self.session = self.path / name
+            source.write_text("-2")
+            self.capture("--max-checks", budget)
+            first = self.propose(new=weak)
+            case = first["decisions"][0]["checks"][-1]["case_sha256"]
+            if name == "modified":
+                (self.session / "cases" / case).write_bytes(b"0")
+            source.write_text("-1")
+            result = self.propose()["decisions"][-1]
+            self.assertEqual(result["status"], "unverified")
+            self.assertEqual(result["checks"][-1]["status"], "blocked")
+            self.assertEqual(self.apply_preview()["status"], "already-selected")
+
     def test_latest_failure_blocks_earlier_success_and_legacy_confirmation(self):
         source, weak = self.changing_inputs()
         self.flag(self.run_diet("show")["selected_snapshot"])
@@ -506,7 +568,7 @@ class DietTest(unittest.TestCase):
             replay.write_json(path, state)
             with self.assertRaisesRegex(ValueError, "flag"):
                 self.apply_preview()
-        for value in (None, 1, 3, 6):
+        for value in (None, 1, 3, 7):
             replay.write_json(path, dict(json.loads(saved), schema_version=value))
             with self.assertRaises(ValueError):
                 self.apply_preview()
@@ -888,6 +950,47 @@ class DietTest(unittest.TestCase):
             self.apply_preview()
         self.assertEqual((self.repo / ".gitignore").read_bytes(), original.encode())
         self.assertEqual(note.read_bytes(), b"other user edit")
+
+    def test_capture_before_minor_upgrade_still_detects_real_drift(self):
+        import bc
+        from bc_core import identity, snapshot
+        state = self.capture()
+        snap = snapshot(self.repo, base=state["base"])
+        snap.pop("id")
+        for version in ("0.2.8", "0.2.9"):
+            state["review_snapshot_id"] = identity(dict(snap, runtime_version=version))
+            self.assertTrue(bc.matches_capture(self.repo, state))
+        (self.repo / "pricing.py").write_bytes(b"# drift\n")
+        self.assertFalse(bc.matches_capture(self.repo, state))
+
+    def test_git_conversion_refuses_before_checkout_write(self):
+        path = self.repo / "pricing.py"
+        (self.repo / ".gitattributes").write_bytes(b"pricing.py text eol=crlf\n")
+        before, index = path.read_bytes(), bc_diet._index(self.repo)
+        self.capture()
+        preview = self.propose()
+        self.assertEqual(preview["selection_status"], "accepted")
+        with self.assertRaisesRegex(ValueError, "conversion"):
+            self.apply_preview(preview)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(bc_diet._index(self.repo), index)
+
+    def test_write_error_rolls_back_only_our_writes(self):
+        self.capture()
+        preview = self.propose()
+        real = bc_diet._git
+        file = self.repo / "pricing.py"
+        for concurrent in (False, True):
+            def interrupt(cwd, *args, **kwargs):
+                value = real(cwd, *args, **kwargs)
+                if cwd == self.repo and args[:2] == ("apply", "--binary"):
+                    if concurrent:
+                        file.write_bytes(b"concurrent edit\n")
+                    raise OSError("write error")
+                return value
+            with patch.object(bc_diet, "_git", interrupt), self.assertRaisesRegex(ValueError, "write error"):
+                self.apply_preview(preview)
+            self.assertEqual(file.read_bytes(), b"concurrent edit\n" if concurrent else replay.ORIGINAL.encode())
 
     def test_retained_file_becomes_candidate_directory(self):
         note = self.repo / "note"

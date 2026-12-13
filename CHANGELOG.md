@@ -2,6 +2,15 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.3.0] - 2026-12-13
+
+- Preview Git conversions before applying a reduction. Preserve unrelated edits on recovery.
+- Keep source identity independent of runtime upgrades and replay 0.2.x studies from release tags.
+- Replay failed inputs on later reductions. Use format 6 for new captures.
+- Bind graph observations to import roots and trace ambiguous namespace calls. Require lower confidence for inferred findings.
+- [Compare 18 Codex reductions](evals/results/0.3.0-reductions/README.md) across three treatments. All passed held-out examples and tied on median patch size.
+- Share an exact demo step, rotate the dependency neighborhood in Orbit and walk the evidence in Trace. Export counts of incomplete checks and conflicts.
+
 ## [0.2.9] - 2026-12-13
 
 - Keep a failing check visible across retries of the same snapshot. Conflicting results block selection and late confirmation. Capture again with stable inputs or review a different repair.

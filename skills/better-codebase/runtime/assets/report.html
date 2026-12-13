@@ -99,6 +99,11 @@ SOFTWARE.
       <div class="view-intro">
         <h2 id="viewTitle"></h2>
         <p id="caption"></p>
+        <div class="space-switch" id="spaceSwitch" role="group" aria-label="Explore dependencies" hidden>
+          <button type="button" id="spaceMap" aria-pressed="true">Map</button>
+          <button type="button" id="spaceOrbit" aria-haspopup="dialog">Orbit</button>
+          <button type="button" id="spaceTrace" aria-haspopup="dialog">Trace</button>
+        </div>
         <ul id="impactNotes" aria-label="Diff impact coverage">@@IMPACT@@</ul>
       </div>
     </div>
@@ -139,6 +144,22 @@ SOFTWARE.
   </aside>
 </div>
 </main>
+<dialog id="space" aria-labelledby="spaceTitle">
+  <div class="space-bar">
+    <h2 id="spaceTitle">Orbit dependencies</h2>
+    <button id="orbitMode" aria-pressed="true">Orbit</button>
+    <button id="traceMode" aria-pressed="false">Trace</button>
+    <button id="spaceClose" aria-label="Close and return to map">Close ×</button>
+  </div>
+  <div id="sky"></div>
+  <div id="spaceEvidence" aria-live="polite" aria-atomic="true"></div>
+  <div class="space-nav">
+    <span id="spaceStatus" role="status"></span>
+    <button id="spacePrev"></button>
+    <button id="spaceNext"></button>
+    <button id="spaceInspect">Inspect on map ↗</button>
+  </div>
+</dialog>
 <dialog id="zipDialog" aria-labelledby="zipTitle" aria-describedby="zipIntro">
   <h2 id="zipTitle">Export review</h2>
   <p id="zipIntro">Both ZIPs contain report.html and report.json. Choose what to include.</p>

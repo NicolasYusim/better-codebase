@@ -42,9 +42,9 @@ def matches_capture(root, diet):
     captured = diet["review_snapshot_id"]
     if current.pop("id") == captured:
         return True
-    # The runtime version is part of the digest. Keep every other byte and
-    # checkout attribute bound when reviewing an earlier 0.2.x capture.
-    return any(identity(dict(current, runtime_version=f"0.2.{patch}")) == captured for patch in range(int(VERSION.split(".")[-1])))
+    # All ten shipped 0.2.x digests included the runtime field.
+    return any(identity(dict(current, runtime_version=f"0.2.{patch}")) == captured
+               for patch in range(10))
 
 
 def publish(output, report, check_unchanged):
@@ -148,7 +148,7 @@ def review(args):
             publish(output, report, check_unchanged)
             provenance = {} if diet is None else dict(diet_source=report["conditions"]["diet_source"],
                                                       journal_revision=diet.get("journal_revision"))
-            return dict(**provenance, snapshot=snap["id"], graph=graph["status"], findings=len(report["findings"]),
+            return dict(**provenance, snapshot=snap["id"], graph=graph["status"], graph_id=graph.get("graph_id"), findings=len(report["findings"]),
                         routing=report["routing"], selected=len(snap["selected"]), changed=len(snap["changed"]),
                         traversal=impact["traversal"], bounds_hit=impact.get("bounds_hit", []),
                         limitations=len(report["limitations"]) + len(report["impact"]["limitations"]),
@@ -164,7 +164,7 @@ def recheck_saved(args):
         if not report.get("diet"):
             raise ValueError("report contains no Diff Diet comparison")
         with checked_comparison(args.diet_session, report["diet"]) as current:
-            result = recheck(report, args.repo)
+            result = recheck(report, args.repo, args.python_root)
             same = matches_capture(args.repo, current)
             result.update(diet_source="session", journal_revision=current["journal_revision"],
                           review_snapshot=result["freshness"], diet_journal="unchanged",
@@ -176,7 +176,7 @@ def recheck_saved(args):
                 result.update(freshness="changed_snapshot",
                               instructions="Diff Diet source changed. Recapture and review before applying.")
             return result
-    result = recheck(report, args.repo)
+    result = recheck(report, args.repo, args.python_root)
     if report["diet"] is not None:
         result.update(diet_source="export", journal_revision=report["diet"].get("journal_revision"))
         result["instructions"] += " Source freshness does not check the Diff Diet journal. Recheck with --diet-session."
@@ -232,6 +232,7 @@ def parser():
     p.add_argument("--repo", required=True)
     p.add_argument("--report", required=True)
     p.add_argument("--diet-session", help="also verify the report against the current Diff Diet journal")
+    p.add_argument("--python-root", action="append", help="compare with these import roots instead of the saved roots")
     p.set_defaults(func=recheck_saved)
     from bc_diet import add_parser
     add_parser(commands)

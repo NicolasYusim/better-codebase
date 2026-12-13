@@ -1,7 +1,7 @@
 # Better Codebase
 
 [![Validate](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml/badge.svg)](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml)
-[![Version](https://img.shields.io/badge/version-0.2.9-006553)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.0-006553)](CHANGELOG.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-335867)](LICENSE)
 [![Clients](https://img.shields.io/badge/clients-Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Mistral%20Vibe%20%C2%B7%20Antigravity-364751)](#install)
 
@@ -9,9 +9,13 @@
 
 Better Codebase traces the callers affected by a change, compares smaller patches against the same independent checks and explains which changes are worth keeping. It works with Codex, Claude Code, Mistral Vibe and Google Antigravity.
 
-**[Try the live demo ↗](https://nicolasyusim.github.io/better-codebase/)** · [Install](#install) · [Run a review](#use) · [Read the experiments](#reproducible-evals)
+**[Replay the discovery ↗](https://nicolasyusim.github.io/better-codebase/#patch=B&step=basic)** · [Orbit](https://nicolasyusim.github.io/better-codebase/report.html#mode=orbit) · [Trace](https://nicolasyusim.github.io/better-codebase/report.html#mode=trace) · [Install](#install) · [Run a review](#use) · [Read the experiments](#reproducible-evals)
 
 [![Two four-line patches pass for 3 and 0 items. With −1, only the original condition still raises ValueError.](assets/diff-diet.png)](https://nicolasyusim.github.io/better-codebase/)
+
+**[1 · Compare](https://nicolasyusim.github.io/better-codebase/#patch=B&step=basic) → [2 · Flag the gap](https://nicolasyusim.github.io/better-codebase/#patch=B&step=gap) → [3 · Test −1](https://nicolasyusim.github.io/better-codebase/#patch=B&step=extended)**
+
+[Watch the 14-second walkthrough](https://github.com/NicolasYusim/better-codebase/releases/download/v0.3.0/better-codebase-0.3.0.mp4) · [Download the offline demo](https://github.com/NicolasYusim/better-codebase/releases/download/v0.3.0/better-codebase-demo-0.3.0.zip)
 
 ## Diff Diet in one checkout
 
@@ -29,7 +33,11 @@ An agent adds a private helper to reject nonpositive quantities. You can inline 
 | Reject only zero | Accepted | Rejected |
 | Remove the guard | Rejected | Rejected |
 
-The second patch passes both initial checks. Yet `charge(-1)` returns `-2` instead of raising `ValueError`. **Accepted means the patch passed the agreed checks.** Select **Replay the discovery** in the demo. Flag the missing negative case for patch B. Both checks still pass, but the patch becomes **Unverified**. Running the missing check in a fresh capture reveals the regression and B becomes **Rejected**.
+The second patch passes both initial checks. Yet `charge(-1)` returns `-2` instead of raising `ValueError`. **Accepted means the patch passed the agreed checks.** Select **Replay in 3 steps** in the demo. Flag the missing negative case for patch B. Both checks still pass, but the patch becomes **Unverified**. Running the missing check in a fresh capture reveals the regression and B becomes **Rejected**.
+
+### What happens if the next test gets a different input?
+
+A guard that rejects just −1 and zero passes the third check. Try −2 and the same function returns −4. With a [declared case file](skills/better-codebase/references/diff-diet.md#replay-failing-inputs), Diff Diet retains the failing input and retries it on later candidates. Adding a comment cannot make that case disappear. A real repair can pass both inputs.
 
 Within a capture, the gap follows the resulting Git tree, even when a reviewer rejects the patch before checks run. Resubmitting the same code without the warning leaves it **Unverified**. A gap recorded after acceptance blocks application and report validation for that selection. You can still inspect the history and restore the original. A comment or formatting change still requires a separate review of the exact replacement against the recorded gaps. To verify the missing case, start a new capture and run the stronger checks on both the original and the candidate.
 
@@ -188,6 +196,8 @@ python3 "$BC" recheck --repo "$PROJECT" --report "$RUN/report.json"
 
 The first command captures the diff and builds the graph together. Keep this directory for the same review. A standalone `map` writes its own reports, so give it a separate directory. Use the short command output to select owners and check traversal bounds. The host then reads the relevant code, records coverage and findings in a snapshot-bound observations file, and reruns review with `--observations`. Open `report.html` directly in a browser. In **Structure**, select a file to explore its module, then select a function to trace its incoming and outgoing relationships. Use the relation filter to isolate calls or imports, inspect the source lines on the right, and use **Back** to return to the previous map. The **Diff impact** view opens the same explorer around changed paths and affected consumers. Select **Present** to hide the panels and pin connections without moving nodes. Choose **Image** for a PNG or SVG preview. Names are hidden by default, but the structure and any caption you type remain visible. Check the preview before sharing.
 
+**Explore the original checkout** · [Orbit](https://nicolasyusim.github.io/better-codebase/report.html#mode=orbit) rotates the local neighborhood around a selected function. [Trace](https://nicolasyusim.github.io/better-codebase/report.html#mode=trace) follows one static path through the source evidence. Inspect possible calls before relying on them.
+
 [![The checkout dependency map in presentation mode, with possible calls highlighted and an unresolved reference to ValueError.](assets/dependency-map.png)](https://nicolasyusim.github.io/better-codebase/report.html)
 
 For a Python project with additional import directories, add `--python-root path/to/modules` to `review` or `map`. Repeat it for each repository-relative root. Inspect ambiguous imports against the actual entry point. [Graph coverage and limits](skills/better-codebase/references/graph.md)
@@ -211,6 +221,8 @@ If a replacement passed every check and awaits only independent review, [confirm
 
 If you spot a gap on a pending replacement, pass its ID with `diet flag --candidate candidate-2` and its full candidate snapshot. A check that both passes and fails on the same snapshot blocks that snapshot. Investigate the inputs and capture again before trusting a retry.
 
+**Upgrading to 0.3.0** · Open earlier 0.2.x captures directly. New captures use journal format 6. A preflight checks Git conversions against the approved bytes before writing. Keep the checkout idle while applying.
+
 **Apply only the preview you approved.** In **Variants → Changes to apply**, inspect the exact edit from the captured checkout to the final tree. Save `selected_snapshot`, `journal_revision` and `approval_sha256` from that preview as `SNAPSHOT`, `REVISION` and `APPROVAL`. Version 0.2.9 also requires the intended checkout root. Set `PROJECT` independently of the session. Run `diet show` on older sessions and review the new preview before applying.
 
 ```sh
@@ -233,6 +245,8 @@ python3 scripts/build_pages.py /tmp/bc-demo
 In [Variants](https://nicolasyusim.github.io/better-codebase/report.html#view=variants), a guard that lists only −1 and zero passes three checks. A reviewer flags the missing −2 case. Removing the guard fails, then the third attempt restores the original range check inline. The output directory contains the local review in `report/` and a copy for sharing in `publish/` that uses paths relative to the fixture. [Source graph](examples/review/graph.json) · [Review](examples/review/report.md) · [Original patch](examples/diff-diet/original.patch) · [Reduced patch](examples/diff-diet/reduced.patch) · [Changes to apply](examples/diff-diet/application.patch) · [Decisions](examples/diff-diet/decisions.json)
 
 ## Reproducible evals
+
+[Can agents remove unnecessary edits?](evals/results/0.3.0-reductions/README.md) All 18 proposals passed held-out examples on six small Python and TypeScript tasks. The median change was two lines in every group. Diff Diet added verification time. These tasks did not establish a size advantage.
 
 [Quick Review comparison](evals/results/0.2.3-quick-review/README.md) · [Earlier review costs](evals/results/0.2.2-review-cost.md) · [Adding a six-item offer](evals/results/0.2.2-six-for-amount/README.md) · [Blind refactoring comparison](#refactoring-experiment)
 

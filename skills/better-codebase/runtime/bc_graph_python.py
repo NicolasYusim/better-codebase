@@ -282,8 +282,18 @@ class Index(ast.NodeVisitor):
         for alias in node.names:
             local = alias.asname or alias.name.split(".")[0]
             self.record_module_load(alias.name)
-            self.bind(local, self.import_binding(alias.name if alias.asname else local))
-            self.pending(node, "imports", self.import_binding(alias.name))
+            imported = self.import_binding(alias.name)
+            bound = imported
+            if not alias.asname and "." in alias.name:
+                # A bare dotted import binds its first component, including when
+                # that component is a namespace package without an initializer.
+                bound = self.import_binding(local)
+                if imported[0] == "alternatives":
+                    suffix = alias.name[len(local):]
+                    bound = ("alternatives", tuple(("module", path.removesuffix(suffix))
+                                                   for _, path in imported[1]))
+            self.bind(local, bound)
+            self.pending(node, "imports", imported)
 
     def visit_ImportFrom(self, node):
         module = node.module or ""

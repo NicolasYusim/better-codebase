@@ -186,6 +186,16 @@ class StructuralGraph(unittest.TestCase):
             self.assertEqual(complete, min(41, limit // 3))
             self.assertEqual(result["direct_consumers_shown"], complete)
 
+    def test_dotted_namespace_import_preserves_both_call_targets(self):
+        self.write("apps/cli.py", "import unitcost.ops\nprint(unitcost.ops.total())\n")
+        self.write("apps/unitcost/ops.py", "def total(): return 11\n")
+        self.write("unitcost/ops.py", "def total(): return 88\n")
+        data = self.build()
+        edges = [e for e in data["edges"] if e["source"] == "apps_cli" and e["relation"] == "calls"
+                 and e["target"].endswith("_total")]
+        self.assertEqual({e["target"] for e in edges}, {"unitcost_ops_total", "apps_unitcost_ops_total"})
+        self.assertEqual({e["resolution"] for e in edges}, {"possible"})
+
     def test_entry_point_imports_preserve_both_possible_dependencies(self):
         self.write("apps/cli.py", "from pricing import total\nprint(total())\n")
         self.write("apps/pricing.py", "def total(): return 11\n")

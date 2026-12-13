@@ -37,6 +37,23 @@ Use a **new external directory** for `SESSION`. The default comparison is HEAD t
 
 To reuse a graph, first run `python3 "$BC" map --repo "$REPO" --base HEAD --out "$MAP"` on the same full working snapshot, then add `--graph "$MAP/graph-cache.json"` to capture. The decision record retains a bounded reverse impact result. With a missing, stale or unavailable graph, inspect consumers directly. Independently verify likely graph edges in source.
 
+## Replay failing inputs
+
+For checks with changing data, select one small, nonsensitive input file per check. Set `case_file` to its real absolute path outside the checkout and pass `{case}` as one whole argument in `argv`. For example, generate this entry in the external contract.
+
+```python
+check = {
+    "id": "range",
+    "covers": ["negative"],
+    "case_file": str((private / "quantity.txt").resolve()),
+    "argv": ["{python}", "-I", "{checks}/verify.py", "{case}"]
+}
+```
+
+Read the input from the final argument in the independent verifier. Capture with the original behavior checked. Diff Diet retains private copies up to one MiB per input and supplies an isolated copy on every run. After each failed candidate, replay every distinct failing input for that check against later candidates. Inspect `case_sha256` and `replay_of`. Replays spend the same check budget. Missing or changed retained bytes and exhausted budgets cannot verify a repair.
+
+Treat the entire session as private. Direct absolute regular files in other command arguments are fingerprinted, without copying their contents. A replacement cannot be accepted while a previous failing fingerprint is missing from the passing inputs. Restore the failing input or recapture with stable checks. Random seeds, files opened internally, network responses and implicit environment data are outside this guarantee. Freeze them as assets or record an explicit limitation.
+
 ## Preview a proposed reduction
 
 Restore a private copy of the currently selected candidate. Give the proposer access to **this copy only**. Keep the contract, original checkout, session, acceptance scripts and subsequent candidates outside its permissions.
@@ -90,7 +107,7 @@ python3 "$BC" diet show --session "$SESSION"
 
 Check `selection_status`, `selection_gaps` and `flags`. The accepted attempt stays in `decisions`. Its selection becomes `unverified`. Use `--requirement ID` to identify an affected criterion or public contract. Each distinct reason and requirement for that tree increments `journal_revision` once. No patch, extra attempt or check is required. A flag and an apply use the same session lock. If the session is busy, inspect the outcome before retrying. A flag never undoes an earlier apply.
 
-Keep the reason specific and free of personal or confidential details. Reports can include it. Use 0.2.9 or later for format 5. A new capture or the next proposal, flag or confirmation on an older journal uses this format. Open earlier sessions directly. If a format 3 approval relied on numbered flags, recover the files and recapture with a new independent review. If an earlier runtime silently replaced a flagged selection, inspect the history and recapture with stronger checks. Use `restore` to recover retained files even when the check history is incomplete.
+Keep the reason specific and free of personal or confidential details. Reports can include it. Use 0.3.0 or later for new format 6 captures. Older journal updates retain format 5 compatibility. Recapture to start tracking variable input files. Open earlier sessions directly. If a format 3 approval relied on numbered flags, recover the files and recapture with a new independent review. If an earlier runtime silently replaced a flagged selection, inspect the history and recapture with stronger checks. Use `restore` to recover retained files even when the check history is incomplete.
 
 ## Review a replacement
 
@@ -151,6 +168,8 @@ Use the captured base if it differs from HEAD. An outdated or unrelated comparis
 Treat `--diet-result` alone as historical evidence. An offline copy cannot see later flags. A plain `recheck` can return `same_snapshot` when source bytes match but a new flag exists. Include `--diet-session` to check the journal and the full capture too. Inspect `review_snapshot`, `diet_source_freshness`, `diet_journal` and `requires_reinspection`. A stale journal fails the command. Computing optional structure can change `structure_freshness` without invalidating the approved patch. Export an excluded scope separately because the entire comparison can contain arbitrary check output. Use `diet apply` against the live session for the final check.
 
 ## Recover or apply
+
+Use the same checkout and preview again after upgrading. New source IDs exclude the runtime release. Earlier 0.2.x capture digests are checked against their original format. Before writing, Diff Diet applies the patch in a temporary tree with the checkout's Git settings and compares the resulting bytes and modes. If conversion differs, reconcile the local attributes and recapture. On a write error, inspect the checkout and retained snapshots. Recovery attempts to undo only files that still match the expected writes. Avoid concurrent edits during application.
 
 Use `show --compare-structure` to extract both immutable variants locally and record added or removed symbols and directed relations. The report includes counts and up to 40 examples per group. Read the capture limitations before interpreting missing relationships. If another candidate is accepted, refresh the comparison for the new selected snapshot.
 

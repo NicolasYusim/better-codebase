@@ -6,7 +6,7 @@
 <meta name="description" content="Try three smaller checkout patches, flag a missing check and replay seven recorded Diff Diet decisions locally.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Better Codebase">
-<meta property="og:title" content="Both passed two checks. Which patch would you ship?">
+<meta property="og:title" content="Two green checks. One broken checkout.">
 <meta property="og:description" content="Compare two reductions and see what changes when you check a negative quantity.">
 <meta property="og:url" content="https://nicolasyusim.github.io/better-codebase/">
 <meta property="og:image" content="https://nicolasyusim.github.io/better-codebase/preview.png">
@@ -31,9 +31,12 @@
 </header>
 <main>
   <section class="experiment" aria-labelledby="question">
+    <div class="landscape" aria-hidden="true">
+      <svg id="terrain" viewBox="0 0 1600 700" preserveAspectRatio="none"></svg>
+    </div>
     <div class="intro">
-      <h1 id="question">Both passed two checks.<br><span>What did the third catch?</span></h1>
-      <p>Both patches cut pricing.py from 8 lines to 4. We tested 3 items and 0 items.</p>
+      <h1 id="question">How much of your AI-generated<br> <span>diff do you actually need?</span></h1>
+      <p>Two patches cut <code>pricing.py</code> from 8 lines to 4. Both passed two checks. Which would you ship?</p>
     </div>
     <div class="circuit">
       <label class="switch">
@@ -54,11 +57,18 @@
       </div>
     </div>
     <div class="note">
+      <div class="progress">
+        <span>Recorded run</span>
+        <button type="button" data-step="basic">1 · Compare</button>
+        <button type="button" data-step="gap">2 · Flag</button>
+        <button type="button" data-step="extended">3 · Test</button>
+      </div>
       <p id="observation"></p>
       <button id="discovery" type="button" aria-controls="zero observation">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9a7 7 0 1 1 1 5M3 4v5h5"/></svg>
-        <span>Replay the discovery</span>
+        <span>Replay in 3 steps</span>
       </button>
+      <button type="button" id="share">Copy link</button>
     </div>
     <div class="trace">
       <span>Original call path</span>
@@ -67,12 +77,14 @@
         <a href="report.html#node=pricing_total"><code>total()</code></a><i>→</i>
         <a href="report.html#node=pricing_validated_total"><code>_validated_total()</code></a>
       </div>
+      <a href="report.html#mode=orbit">Orbit ↗</a>
+      <a href="report.html#mode=trace">Trace ↗</a>
       <a href="report.html">Explore the graph ↗</a>
     </div>
-    <p class="trace-note">The graph follows the original code. <a href="report.html#view=variants">Variants ↗</a> shows a reviewer flag and a corrected patch.</p>
+    <p class="trace-note">The graph follows the original code. <a href="report.html#view=variants">Variants ↗</a> shows a separate experiment with a narrower guard and a reviewer flag for −2.</p>
   </section>
   <section class="inspection" id="inspect" aria-labelledby="inspectTitle">
-    <h2 id="inspectTitle">Inspect the patches</h2>
+    <h2 id="inspectTitle">What changed in each patch?</h2>
     <p>Compare all three reductions against the same independent checks. Checkout must reject zero and negative quantities.</p>
     <fieldset>
       <legend class="sr">Choose a proposed patch</legend>
@@ -97,6 +109,16 @@
     </section>
   </div>
   </section>
+  <section class="try" aria-labelledby="tryTitle">
+    <h2 id="tryTitle">Try it on your next diff.</h2>
+    <p>Trace your callers and compare smaller patches before applying a change.</p>
+    <div><label for="client">Client</label>
+      <select id="client"><option>Codex</option><option>Claude Code</option><option>Mistral Vibe</option><option>Antigravity</option></select>
+      <a href="https://github.com/NicolasYusim/better-codebase#install">Install Better Codebase ↗</a>
+    </div>
+    <div><code id="invoke"></code><button id="copy" type="button">Copy prompt</button></div>
+  </section>
+  <p id="copyStatus" class="sr" role="status"></p>
   <details id="reproduce">
     <summary>How to reproduce these results</summary>
     <div class="repro">

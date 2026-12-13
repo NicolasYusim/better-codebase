@@ -31,12 +31,19 @@ Use `runtime_changed` and `source_freshness` together. A runtime-only change giv
 
 Use **Export ZIP** to choose the audience. Preview the counts before downloading a shareable summary. Distinguish review and baseline records from the number of independent checks and the total Diff Diet budget consumed. Read original verdicts separately from later confirmations. It omits names, source, paths, identifiers, patches and free text. Treat it as a derived document. Use the local original for recheck and approval. Full JSON and HTML exports include sensitive evidence. Even a check command can print code from outside the selected scope. Keep `--exclude` reviews separate from `--diet-session` and `--diet-result` comparisons.
 
+## Explore dependencies
+
+Use Map for the working view. Select Orbit to rotate a bounded neighborhood by dragging its background or using the arrow keys. Select Trace to step through one directed path of up to eight edges. Open the focused symbol on the map to inspect its evidence. Check each relation and resolution. Possible calls are static candidates. Filters, omitted files and dynamic dispatch can hide other paths.
+
+Review blocked domains, incomplete checks, replayed counterexamples and conflicting snapshots in the shareable ZIP preview. Export only the summary when the recipient should see counts alone.
+
 ## Supply observations
 
 Capture first. Read the current source, run relevant checks and save host observations outside the tree. Run `review` again with the same snapshot options plus `--observations "$RUN/observations.json"`. Use `--action plan` for an ordered plan, `--owner 'testing=retry after acceptance'` to refine routing, and repeat `--tool` or `--check` to enumerate available capabilities. Only explicitly recorded results count as completed checks.
 
 Input is a JSON object. Required `snapshot` is the captured 64-character ID. Optional fields:
 
+- Set `graph_id` to the ID returned by the first review whenever observations rely on the graph. With explicit Python roots supply the ID or explicit JSON `null` for source-only evidence. Recheck with the saved roots by default or pass repeatable `--python-root` arguments to `recheck`. Inspect `graph_freshness` separately. A changed graph invalidates bound observations. A source-only review can leave the graph unchecked (`not_run`).
 - `coverage`: map domain names (e.g. `testing`) to objects with `status` and a source-specific `reason`; choose reviewed, not_applicable, not_reviewed or blocked.
 - `findings`: objects with `key`, `owner`, `strength`, `mechanism`, `consequence`, `impact`, `reach`, `confidence`, `change_risk`, `smallest_change`, `challenge`, `verification`, and `evidence`. Each evidence item is an object with `path`, 1-based `line` and optional inclusive `end_line`. For removed or replaced lines in a changed path, add `"side": "base"`, for example `{"side":"base","path":"src/legacy.py","line":7}`. This cites a regular blob from the exact comparison commit. Omit the side to cite the reviewed bytes. The runtime reads the bytes, supplies snippets/fingerprints and derives the ID. The owner must have reviewed coverage.
 - `key`: choose a persistent semantic name for the requirement and mechanism, e.g. `charge-order/retry-key-per-attempt`. The stable ID hashes owner and key. Keep them when lines move. Assign a new key to a distinct mechanism. For transfer to another owner, retire the former record and reference its ID in the new explanation. Finding status defaults to open; record revised, resolved or withdrawn after reinspection.

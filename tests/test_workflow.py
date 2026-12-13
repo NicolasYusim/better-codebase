@@ -171,6 +171,35 @@ class ReviewWorkflow(unittest.TestCase):
         self.assertEqual(changed["source_freshness"], "changed")
         self.assertTrue(changed["requires_reinspection"])
 
+    def test_bind_observations_to_import_roots_only_when_requested(self):
+        for folder in ("nested", "other"):
+            (self.repo / folder).mkdir()
+            (self.repo / folder / "price.py").write_text("def fee(): return 1\n")
+        (self.repo / "caller.py").write_text("from price import fee\nfee()\n")
+        args = ("review", "--repo", self.repo, "--graph", "build", "--python-root")
+        report = self.cli(*args, "nested")
+        obs = self.observations(report, graph_id=report["graph"]["graph_id"])
+        self.assertIn("graph id", self.cli(*args, "other", "--observations", obs, ok=False))
+        saved = self.cli(*args, "nested", "--observations", obs, "--out", self.out)
+        check = ("recheck", "--repo", self.repo, "--report", saved["report"])
+        self.assertEqual(self.cli(*check)["graph_freshness"], "unchanged")
+        new = self.cli(*check, "--python-root", "other")
+        self.assertEqual(new["graph_freshness"], "changed")
+        self.assertEqual(new["source_freshness"], "unchanged")
+        self.assertTrue(new["requires_reinspection"])
+        self.assertIn("graph id", self.cli(*args, "other", "--observations", self.observations(report), ok=False))
+        self.cli(*args, "other", "--observations", self.observations(report, graph_id=None))
+
+    def test_inference_cannot_authorize_immediate_change(self):
+        path = self.observations(self.review(), recommendation="Implement now")
+        obs = json.loads(path.read_bytes())
+        obs["findings"][0].update(strength="INFERRED", change_risk="HIGH")
+        path.write_text(json.dumps(obs))
+        self.assertIn("lower confidence", self.review("--depth", "full", "--observations", path, ok=False))
+        obs["findings"][0].update(confidence="MEDIUM")
+        path.write_text(json.dumps(obs))
+        self.assertIn("Implement now", self.review("--depth", "full", "--observations", path, ok=False))
+
     def test_report_install_failure_restores_all_output_files(self):
         sys.path.insert(0, str(self.script.parent))
         try:

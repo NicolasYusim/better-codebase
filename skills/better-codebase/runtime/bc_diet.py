@@ -14,7 +14,8 @@ import tempfile
 import time
 
 from bc_diet_journal import (_UnverifiedAcceptance, _coverage, _replay_journal, _requirements,
-                             _revision, _strings, _text, _resolve, _flag_target, validate_journal)
+                             _revision, _strings, _text, _resolve, _flag_target, validate_journal,
+                             check_plan, missing_inputs)
 from bc_diet_review import flag_gap
 from bc_process import run_managed
 
@@ -113,6 +114,13 @@ def _contract(file, repo, session):
                 or not _strings(check.get("covers")) or not check["covers"]
                 or not set(check["covers"]) <= criteria.keys() | contracts.keys()):
             raise ValueError("invalid check id, command or requirement coverage")
+        if "case_file" in check or "{case}" in check["argv"]:
+            if not _text(check.get("case_file")) or check["argv"].count("{case}") != 1:
+                raise ValueError("case_file requires a single {case} argument")
+            case = Path(check["case_file"])
+            if (not case.is_absolute() or case.resolve() != case or case.is_relative_to(repo)
+                    or not case.is_file()):
+                raise ValueError("case_file must be a real absolute file outside the checkout")
         ids.add(check["id"])
     assets = session / "acceptance"
     assets.mkdir()
@@ -298,7 +306,7 @@ def _load_state(session):
     keys = {"decisions", "selected_snapshot", "flags", "journal_revision"}
     if state["schema_version"] >= 4:
         keys.add("resolutions")
-    if (state["schema_version"] not in (2, 3, 4, 5) or not isinstance(journal, dict) or set(journal) != keys
+    if (state["schema_version"] not in (2, 3, 4, 5, 6) or not isinstance(journal, dict) or set(journal) != keys
             or keys.intersection(state) or not isinstance(journal["decisions"], list)
             or not isinstance(journal["flags"], list) or (state["schema_version"] == 2 and not journal["flags"])
             or type(journal["journal_revision"]) is not int or journal["journal_revision"] != _revision(journal)):
@@ -368,13 +376,54 @@ def _verify_assets(assets, digests):
             raise ValueError(f"independent acceptance asset changed: {name}")
 
 
+def _case_input(session, check, replay, row, argv, folder):
+    if "case_file" not in check:
+        return
+    cache = session / "cases"
+    cache.mkdir(exist_ok=True)
+    path = cache / replay if replay else Path(check["case_file"])
+    if path.resolve() != path or not path.is_file():
+        raise ValueError("case file missing or redirected")
+    with path.open("rb") as stream:
+        data = stream.read(1048577)
+    if len(data) > 1048576:
+        raise ValueError("case file exceeds one MiB")
+    digest = hashlib.sha256(data).hexdigest()
+    if replay and digest != replay:
+        raise ValueError("counterexample bytes changed")
+    row["case_sha256"] = digest
+    if not replay:
+        _put(cache / digest, data)
+    target = folder / "case"
+    target.write_bytes(data)
+    argv[check["argv"].index("{case}")] = str(target)
+
+
+def _external_inputs(check):
+    # Fingerprint direct file arguments, never persist their bytes. Do not
+    # interpret option strings, command text, executables or special files.
+    from bc_core import identity
+    hashes = {}
+    for index, arg in enumerate(check["argv"][1:], 1):
+        path = Path(arg)
+        if path.is_absolute() and path.is_file() and not path.is_symlink():
+            digest = hashlib.sha256()
+            with path.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(65536), b""):
+                    digest.update(chunk)
+            hashes[index] = digest.hexdigest()
+    return identity(hashes) if hashes else None
+
+
 def _run_checks(session, state, tree):
     records = []
     assets = session / "acceptance"
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    for check in state["contract"]["checks"]:
+    for check, replay in check_plan(state["contract"], state["decisions"]):
         row = {"id": check["id"], "covers": check["covers"], "argv": check["argv"], "snapshot": tree}
+        if replay:
+            row["replay_of"] = replay
         records.append(row)
         if state["checks_used"] >= state["max_checks"]:
             row.update(status="blocked", output="check budget exhausted")
@@ -391,6 +440,10 @@ def _run_checks(session, state, tree):
                 shutil.copytree(assets, check_copy)
                 argv = [arg.replace("{checks}", str(check_copy)).replace("{python}", sys.executable)
                         for arg in check["argv"]]
+                _case_input(session, check, replay, row, argv, temp)
+                fingerprint = _external_inputs(check) if state["schema_version"] >= 6 else None
+                if fingerprint:
+                    row["input_digest"] = fingerprint
                 _materialize(store, tree, work)
                 with tempfile.TemporaryFile() as log:
                     try:
@@ -404,6 +457,10 @@ def _run_checks(session, state, tree):
                 row.update(output=data[:32768].decode(errors="replace"), truncated=len(data) > 32768)
                 if row["status"] == "timeout":
                     continue
+                if fingerprint and _external_inputs(check) != fingerprint:
+                    raise ValueError("external input changed during check")
+                if "case_sha256" in row and hashlib.sha256((temp / "case").read_bytes()).hexdigest() != row["case_sha256"]:
+                    raise ValueError("check modified the case file")
                 _verify_assets(check_copy, state["asset_digests"])
                 names = _tree_names(store, tree)
                 if _tree(work, names, store) != tree:
@@ -458,7 +515,7 @@ def capture(args):
         for name in contract.get("consumers", []):
             _git(store, "cat-file", "-e", f"{tree}:{name}", store=store)
         _git(store, "update-ref", "refs/diet/original", tree, store=store)
-        state = {"schema_version": 5, "flags": [], "resolutions": [], **limits, "checks_used": 0, "source": source, "base": base,
+        state = {"schema_version": 6, "flags": [], "resolutions": [], **limits, "checks_used": 0, "source": source, "base": base,
                  "original_snapshot": tree, "selected_snapshot": tree, "index_snapshot": staged,
                  "asset_digests": digests,
                  "contract": contract, "review_snapshot_id": review_snapshot,
@@ -542,7 +599,7 @@ def _upgrade(state, review):
         state["resolutions"] = []
         for flag in state.setdefault("flags", []):
             flag["id"] = flag_gap(review.capture, flag)["id"]
-    state["schema_version"] = 5
+    state["schema_version"] = max(state["schema_version"], 5)
 
 
 def flag(args):
@@ -620,6 +677,8 @@ def propose(args):
                 row["reason"] = "candidate failed an agreed check"
             elif review.conflict(candidate):
                 row.update(status="unverified", reason=review.conflict(candidate))
+            elif missing_inputs(state["decisions"], row["checks"]):
+                row.update(status="unverified", reason="Previous failing input unavailable. Restore it or recapture with stable checks.")
             elif unchecked:
                 row.update(status="unverified", reason="Unchecked behavior: " + " / ".join(unchecked))
             elif row["unverified"] or statuses - {"passed"} or state["limitations"]:
@@ -702,6 +761,81 @@ def _preflight_ignore(root, store, selected, retained, changed):
         raise ValueError("selected ignore rules expose an uncaptured path: " + min(exposed))
 
 
+def _work_entry(root, name):
+    """Compare literal contents without traversing a replaced parent or link."""
+    path = root / _path(name)
+    if path.parent.resolve() != path.parent:
+        raise ValueError("a parent directory changed during application")
+    try:
+        mode = path.lstat().st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    if stat.S_ISDIR(mode):
+        return None
+    if stat.S_ISLNK(mode):
+        return ("link", os.readlink(path))
+    if not stat.S_ISREG(mode):
+        raise ValueError("unexpected file type during application")
+    return (bool(mode & stat.S_IXUSR), hashlib.sha256(path.read_bytes()).digest())
+
+
+def _recover(root, before, after, changed):
+    # Only undo our own expected writes. Leave concurrent edits for inspection.
+    skipped = []
+    for name in sorted(changed, key=lambda s: -s.count("/")):
+        try:
+            old, now = _work_entry(before, name), _work_entry(root, name)
+            if now == old:
+                continue
+            if now != _work_entry(after, name):
+                skipped.append(name)
+                continue
+            path = root / name
+            if old is None:
+                path.unlink()
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if path.is_dir() and not path.is_symlink():
+                    path.rmdir()  # Never remove an intervening user file.
+                with tempfile.TemporaryDirectory(dir=path.parent) as stage:
+                    saved = Path(stage) / "saved"
+                    shutil.copy2(before / name, saved, follow_symlinks=False)
+                    if _work_entry(root, name) != now:
+                        skipped.append(name)
+                        continue
+                    saved.replace(path)
+        except (OSError, ValueError):
+            skipped.append(name)
+    return skipped
+
+
+def _apply_checked(root, store, expected, selected, retained, changed, delta):
+    args = ("--binary", "--whitespace=nowarn", "-")
+    _git(root, "apply", "--check", *args, data=delta)
+    # Use the checkout's attributes, local config and index for conversion, with
+    # a separate working directory. Never stage into the user's index.
+    git_dir = os.fsdecode(_git(root, "rev-parse", "--absolute-git-dir").rstrip(b"\n"))
+    with tempfile.TemporaryDirectory(dir=store.parent, prefix="apply-") as temp:
+        before, after = (Path(temp).resolve() / name for name in ("before", "after"))
+        before.mkdir()
+        after.mkdir()
+        _materialize(store, expected["tree"], before, include=lambda name, mode: name in changed)
+        _materialize(store, expected["tree"], after)
+        _git(after, "--git-dir=" + git_dir, "--work-tree=" + str(after), "apply", *args, data=delta)
+        if _tree(after, _walk(after), store) != selected:
+            raise ValueError("Git conversion would change approved bytes or modes; checkout left unchanged")
+        if _source(root, store, retained) != expected:
+            raise ValueError("source changed during preflight; inspect before applying")
+        try:
+            _git(root, "apply", *args, data=delta)
+            if _source(root, store, retained) != {**expected, "tree": selected}:
+                raise ValueError("source changed during application")
+        except (ValueError, OSError) as exc:
+            skipped = _recover(root, before, after, changed)
+            detail = "inspect concurrent edits and retained snapshots" if skipped else "approved writes rolled back"
+            raise ValueError(f"{exc}; {detail}") from exc
+
+
 def apply(args):
     session = Path(args.session).resolve()
     store = session / "objects.git"
@@ -729,10 +863,7 @@ def apply(args):
             raise ValueError("working bytes changed; capture a new session")
         changed = _names(_diff(store, original, selected, [], "--name-only", "-z"))
         _preflight_ignore(root, store, selected, retained, changed)
-        _git(root, "apply", "--check", "--binary", "--whitespace=nowarn", "-", data=delta)
-        _git(root, "apply", "--binary", "--whitespace=nowarn", "-", data=delta)
-        if _source(root, store, retained) != {**expected, "tree": selected}:
-            raise ValueError("source changed during application; inspect the checkout and retained snapshots")
+        _apply_checked(root, store, expected, selected, retained, changed, delta)
         return {"status": "applied", "snapshot": state["selected_snapshot"], "repo": str(root)}
 
 

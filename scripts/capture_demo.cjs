@@ -30,7 +30,10 @@ async function main() {
       for (const panel of document.querySelectorAll("article")) {
         panel.replaceChildren(panel.querySelector("code"),panel.querySelector(".result div"));
       }
-      document.querySelector("#question span").textContent="Which patch would you ship?";
+      document.querySelector("#question").replaceChildren("Both passed two checks.",document.createElement("br"));
+      const line = document.createElement("span");
+      line.textContent="Which patch would you ship?";
+      document.querySelector("#question").append(line);
     });
     await shoot("github",1280,640);
     await shoot("linkedin",1200,630);

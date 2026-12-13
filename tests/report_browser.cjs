@@ -503,6 +503,26 @@ async function main() {
   await checkReportTabs(page, original, "no-preference");
   await checkReportTabs(page, original, "reduce");
   await checkGraphDisplay(page, original, checkAccessibility);
+  await page.goto(original+"#mode=orbit");
+  await page.locator("#space[open]").waitFor();
+  assert.match(await page.locator("#spaceEvidence").innerText(), /total/);
+  for (const width of [390,1280]) {
+    await page.setViewportSize({width,height:800});
+    await checkAccessibility(page);
+    assert.ok(await page.locator("#space").evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+  }
+  await page.locator("#spaceNext").click();
+  await page.keyboard.press("Escape");
+  await page.goto(original);
+  await page.locator("#spaceTrace").click();
+  assert.match(await page.locator("#spaceStatus").innerText(),/Step 1 of 3/);
+  await page.keyboard.press("ArrowRight");
+  assert.match(await page.locator("#spaceEvidence").innerText(),/checkout.py:5/);
+  await page.locator("#spaceNext").click();
+  assert.match(await page.locator("#spaceEvidence").innerText(),/_validated_total/);
+  await page.locator("#spaceInspect").click();
+  assert.equal(await page.locator(".rg-node[data-active=true]").first().getAttribute("data-node-id"),"pricing_validated_total");
+  await page.setViewportSize({width:1440,height:900});
   await checkAppearance(page, original, checkAccessibility, takeScreenshot);
   await checkFilterControls(page, original, checkAccessibility, takeScreenshot);
 
