@@ -109,7 +109,7 @@ def experiment(name, expr):
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory).resolve()
         repo = replay.setup(work, negative=False)
-        (repo / "pricing.py").write_text(program(good) + "\n# original\n")
+        (repo / "pricing.py").write_text(program(good) + "\n# original\n", encoding="utf-8", newline="\n")
         source = work / "example.json"
         def change(x):
             replay.write_json(source, [x, value(good, x)])
@@ -130,7 +130,7 @@ def experiment(name, expr):
             return run("propose", "--proposal", work/"proposal", "--patch", patch)
         run("capture", "--repo", repo, "--contract", work/"contract.json")
         selected = program(ast.unparse(checked_expression(expr)))
-        first = propose((repo/"pricing.py").read_text(), selected)
+        first = propose((repo/"pricing.py").read_text(encoding="utf-8"), selected)
         if first["selection_status"] != "accepted":
             return "initial-rejection"
         change(probe)

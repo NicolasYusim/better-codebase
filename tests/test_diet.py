@@ -241,12 +241,14 @@ class DietTest(unittest.TestCase):
 
     def test_passed_and_failed_baseline_cases_stay_required(self):
         for original in (replay.ORIGINAL, replay.ORIGINAL.replace("< 1", "in (-1, 0)")):
-            (self.repo/"pricing.py").write_text(original)
+            (self.repo/"pricing.py").write_text(original, encoding="utf-8", newline="\n")
             source, weak = self.retained_input("-2")
             source.write_text("-1")
             result = self.propose(original, weak)
             self.assertEqual(result["decisions"][0]["status"], "rejected")
-            self.assertEqual(result["decisions"][0]["checks"][-1]["replay_of"], result["baseline"][-1]["case_sha256"])
+            checks = result["decisions"][0]["checks"]
+            self.assertTrue(checks, "The patch must reach the verifier before rejection")
+            self.assertEqual(checks[-1]["replay_of"], result["baseline"][-1]["case_sha256"])
             self.assertEqual(self.propose(original, replay.REDUCED)["selection_status"], "accepted")
             self.session = self.path / "second-session"
             self.contract["checks"].pop()
