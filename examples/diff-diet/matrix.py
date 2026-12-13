@@ -1,4 +1,4 @@
-"""Replay three patches, two suites and a declared gap. Write only portable results."""
+"""Replay three patches, two suites and a retry after a reviewer flags a gap."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -24,16 +24,29 @@ def compare(folder, candidate, negative, gap=False):
         "requirements": ["public", *baseline["contract"]["criteria"]],
         "verdict": "try", "patch_sha256": hashlib.sha256(patch.read_bytes()).hexdigest(),
     }
+    command = ["diet", "propose", "--proposal", proposal, "--patch", patch, *args]
     if gap:
-        record["limitations"] = ["Patch B changes the guard. No check covers negative quantities."]
+        replay.write_json(proposal, dict(record, verdict="reject", limitations=[
+            "Patch B changes the guard. No check covers negative quantities."]))
+        replay.run_cli(*command)
+    # The retry deliberately omits the warning. Only the journal can supply it.
     replay.write_json(proposal, record)
-    result = replay.run_cli("diet", "propose", "--proposal", proposal, "--patch", patch, *args)
-    decision, = result["decisions"]
+    result = replay.run_cli(*command)
+    decision = result["decisions"][-1]
     if decision["parent_snapshot"] != baseline["original_snapshot"]:
         raise ValueError("candidate started on another snapshot")
-    return dict(status=decision["status"], reason=decision["reason"], patch=patch.read_text(encoding="utf8"),
-                checks={c["id"]: dict(status=c["status"], output=c["output"].strip())
-                        for c in decision["checks"]})
+    row = dict(status=decision["status"], reason=decision["reason"], patch=patch.read_text(encoding="utf8"),
+               checks={c["id"]: dict(status=c["status"], output=c["output"].strip())
+                       for c in decision["checks"]})
+    if gap:
+        first, retry = result["decisions"]
+        if (first["snapshot"] != retry["snapshot"] or first["status"] != "rejected" or first["checks"]
+                or "limitations" in retry["proposal"] or retry["status"] != "unverified"
+                or result["selected_snapshot"] != baseline["original_snapshot"]):
+            raise ValueError("expected a blocked retry of the same tree after a reviewer rejection")
+        row["prior"] = dict(status=first["status"], checks=first["checks"],
+                            limitations=first["proposal"]["limitations"])
+    return row
 
 
 def matrix():

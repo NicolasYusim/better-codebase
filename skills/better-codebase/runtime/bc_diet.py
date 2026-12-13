@@ -468,7 +468,7 @@ def _proposal(file, contract, delta):
                                  "patch_sha256", "limitations") if k in value}
 
 
-def validate_journal(state):
+def _replay_journal(state):
     """Replay choices and collect declared gaps by resulting Git tree within this frozen contract."""
     chosen = state["original_snapshot"]
     if any(check["snapshot"] != chosen for check in state["baseline"]):
@@ -480,7 +480,10 @@ def validate_journal(state):
         if (decision["parent_snapshot"] != chosen or any(c["snapshot"] != tree for c in checks)):
             raise ValueError("Diff Diet decision or check refers to a different candidate")
         declared = decision["proposal"].get("limitations", [])
-        if tree and declared and checks:
+        if not _strings(declared):
+            raise ValueError("invalid proposal limitations in Diff Diet journal")
+        # A reviewer can reject a materialized tree before any check runs.
+        if tree and declared:
             gaps.setdefault(tree, {}).update(dict.fromkeys(declared))
         if decision["status"] == "accepted":
             if state.get("limitations") or tree in gaps or decision.get("unverified"):
@@ -493,12 +496,22 @@ def validate_journal(state):
     return gaps
 
 
+def validate_journal(state):
+    """Require a valid final selection for application and review reports."""
+    gaps = _replay_journal(state)
+    if state["selected_snapshot"] in gaps:
+        raise ValueError("selected candidate has unresolved limitations; propose a different tree "
+                         "or capture again with stronger checks")
+    return gaps
+
+
 def propose(args):
     session = Path(args.session).resolve()
     store = session / "objects.git"
     with _locked(session):
         state = _read(session / "state.json")
-        gaps = validate_journal(state)
+        # A later challenge can block the selection while a replacement is still possible.
+        gaps = _replay_journal(state)
         index = len(state["decisions"]) + 1
         if index > state["max_attempts"]:
             raise ValueError("attempt budget exhausted; original and selected variants are recoverable")

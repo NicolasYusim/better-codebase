@@ -37,6 +37,10 @@ class DemoTest(unittest.TestCase):
             self.assertEqual(rows["zero"]["extended"]["checks"]["negative"]["output"], "charge(-1) returned -2")
             self.assertEqual(rows["zero"]["gap"]["status"], "unverified")
             self.assertIn("negative quantities", rows["zero"]["gap"]["reason"])
+            prior = rows["zero"]["gap"]["prior"]
+            self.assertEqual(prior["status"], "rejected")
+            self.assertEqual(prior["checks"], [])
+            self.assertIn(prior["limitations"][0], rows["zero"]["gap"]["reason"])
             self.assertEqual(rows["zero"]["gap"]["checks"], rows["zero"]["basic"]["checks"])
 
     def test_public_graph_and_report_agree(self):

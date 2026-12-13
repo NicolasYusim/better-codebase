@@ -1,5 +1,5 @@
 {
-  "version": "0.2.3",
+  "version": "0.2.4",
   "variants": {
     "inline": {
       "patch": "--- a/pricing.py\n+++ b/pricing.py\n@@ -1,8 +1,4 @@\n def total(quantity):\n-    return _validated_total(quantity)\n-\n-\n-def _validated_total(quantity):\n     if quantity < 1:\n         raise ValueError(\"quantity must be positive\")\n     return quantity * 2\n",
@@ -64,6 +64,13 @@
             "status": "passed",
             "output": ""
           }
+        },
+        "prior": {
+          "status": "rejected",
+          "checks": [],
+          "limitations": [
+            "Patch B changes the guard. No check covers negative quantities."
+          ]
         }
       },
       "extended": {

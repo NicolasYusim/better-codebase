@@ -74,8 +74,8 @@ def setup(out, *, negative=True):
         return bc_diet._git(repo, *args)
     git("init", "-q", "--initial-branch=master", "--object-format=sha1")
     git("add", ".")
-    # Retain the original published fixture baseline, independent of the host's Git profile.
-    date = "1796215932 +0300"
+    # Pin the fixture commit to the same instant in UTC on every host.
+    date = "1796215932 +0000"
     env = dict(git_env(), GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date,
                GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
     subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",

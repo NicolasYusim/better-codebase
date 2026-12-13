@@ -128,7 +128,7 @@ function refreshSuite() {
   element("suite").setAttribute("aria-pressed", String(extended));
   element("observation").textContent = extended
     ? "Checkout must raise ValueError for negative quantities. Only A still does."
-    : gap ? "B changes the guard. Negative quantities are still unchecked, so B stays unverified."
+    : gap ? "B passed both checks on retry. The reviewer’s warning about negative quantities still applies."
     : "Both pass the original checks. What happens with a negative quantity?";
   update();
 }

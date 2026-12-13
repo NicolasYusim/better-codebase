@@ -2,6 +2,12 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.2.4] - 2026-12-13
+
+- Retain a reviewer’s declared check gaps for the resulting Diff Diet tree even when the reviewer rejects it before checks run. A passing retry of the same code stays unverified.
+- Check the final selection against the entire journal before applying it or validating a report. A late warning blocks that selection while inspection, recovery and evaluation of a different candidate remain available.
+- Replay a real rejection and retry in the [checkout demo](https://nicolasyusim.github.io/better-codebase/). The downloadable results include the reviewer’s original warning.
+
 ## [0.2.3] - 2026-12-13
 
 - Keep declared check gaps with the candidate tree throughout a Diff Diet capture. Reject inconsistent decision histories before applying a patch or validating a report.

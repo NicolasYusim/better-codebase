@@ -72,7 +72,9 @@ Each attempt has a journal entry and a retained delta patch. A failed check reje
 
 On POSIX each command has its own process group. The runner requests termination, allows up to 250 milliseconds for shutdown, then kills remaining group members. A process that deliberately creates another session can escape the group. On Windows a launcher joins a Job Object before starting the check. If the host disallows assignment, the check is blocked. Inspect the timeout reason and the first 32 KiB of combined output in the check record. Shield untrusted commands with separate OS isolation.
 
-Treat a declared check gap as unresolved for the same resulting tree throughout the captured contract. Changing the patch text, its explanation or the parent cannot clear it. Review a different tree on its own merits. If an older session accepted a tree after dropping its gap, retain the original and repeat the comparison in a fresh capture with independent checks for the missing behavior.
+Record missing checks in `limitations` even with `verdict: reject`. Once the patch produces a tree, the gap follows that tree for the entire capture, including a rejection before checks run. Changing the patch text, explanation or parent cannot clear it. A rejection without a declared gap or an attempt that produced no tree adds no such restriction.
+
+Check the entire history before applying a selection or using it in a review report. A gap declared for the selected tree after acceptance blocks both operations. Use `show` to inspect the history and `restore` to recover files. A recorded acceptance describes that attempt only. You can still propose a different tree after a late warning. If a legacy journal already accepted a retry despite a known gap, retain the original and start a fresh capture with stronger checks.
 
 ## Recover or apply
 

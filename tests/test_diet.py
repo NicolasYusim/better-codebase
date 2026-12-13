@@ -52,7 +52,7 @@ class DietTest(unittest.TestCase):
         self.assertEqual(result, self.run_diet("show"))
         return result
 
-    def test_new_gap_blocks_only_the_proposal_and_failure_still_rejects(self):
+    def test_new_gap_blocks_only_the_candidate_and_failure_still_rejects(self):
         self.capture()
         gap = ["No negative quantity has been checked."]
         weak = replay.REDUCED.replace("< 1", "== 0")
@@ -91,6 +91,89 @@ class DietTest(unittest.TestCase):
         self.assertEqual(self.run_diet("apply")["status"], "applied")
         self.assertEqual((self.repo / "pricing.py").read_text(), replay.REDUCED)
 
+    def assert_selection_blocked(self, state):
+        index = bc_diet._index(self.repo)
+        with self.assertRaisesRegex(ValueError, "unresolved limitations"):
+            self.run_diet("apply")
+        self.assertEqual(bc_diet._index(self.repo), index)
+        self.assertEqual((self.repo / "pricing.py").read_text(), replay.ORIGINAL)
+        report = json.loads((ROOT / "examples/review/report.json").read_bytes())
+        report["diet"].update({k: state[k] for k in ("decisions", "original_snapshot", "baseline", "selected_snapshot")})
+        from bc_review import validate_report
+        with self.assertRaisesRegex(ValueError, "unresolved limitations"):
+            validate_report(report)
+
+    def test_reviewer_gap_before_checks_survives_retry_and_different_delta(self):
+        original = self.capture("--max-attempts", 4)
+        weak = replay.REDUCED.replace("< 1", "== 0")
+        gap = "Negative inputs untested."
+        rejected = self.propose(new=weak, verdict="reject", limitations=[gap])
+        first = rejected["decisions"][-1]
+        self.assertEqual(first["status"], "rejected")
+        self.assertEqual(first["checks"], [])
+        self.assertEqual(rejected["checks_used"], original["checks_used"])
+        retry = self.propose(new=weak)["decisions"][-1]
+        self.assertEqual(first["proposal"]["patch_sha256"], retry["proposal"]["patch_sha256"])
+        self.assertTrue(all(c["status"] == "passed" for c in retry["checks"]))
+        self.assertEqual(retry["status"], "unverified")
+        self.assertIn(gap, retry["reason"])
+        self.assertEqual(self.run_diet("apply")["status"], "already-selected")
+        good = self.propose()
+        self.assertEqual(good["decisions"][-1]["status"], "accepted")
+        last = self.propose(replay.REDUCED, weak)["decisions"][-1]
+        self.assertNotEqual(first["proposal"]["patch_sha256"], last["proposal"]["patch_sha256"])
+        self.assertEqual(first["snapshot"], last["snapshot"])
+        self.assertEqual(last["status"], "unverified")
+        self.assertIn(gap, last["reason"])
+        self.assertEqual(self.run_diet("apply")["status"], "applied")
+        self.assertEqual((self.repo / "pricing.py").read_text(), replay.REDUCED)
+
+    def test_gap_declared_after_acceptance_blocks_selection_but_allows_recovery(self):
+        self.capture()
+        weak = replay.REDUCED.replace("< 1", "== 0")
+        accepted = self.propose(new=weak)
+        self.assertEqual(accepted["decisions"][-1]["status"], "accepted")
+        # The reviewer challenges the current tree without changing its bytes.
+        noop = """--- a/pricing.py
++++ b/pricing.py
+@@ -1,4 +1,4 @@
+ def total(quantity):
+-    if quantity == 0:
++    if quantity == 0:
+         raise ValueError("quantity must be positive")
+     return quantity * 2
+"""
+        state = self.propose(weak, weak, extra=noop, verdict="reject", limitations=["Negative inputs untested."])
+        last = state["decisions"][-1]
+        self.assertEqual(last["status"], "rejected")
+        self.assertEqual(last["checks"], [])
+        self.assertEqual(last["snapshot"], accepted["selected_snapshot"])
+        self.assert_selection_blocked(state)
+        dest = self.path / "recovered"
+        self.run_diet("restore", "--variant", "original", "--out", dest)
+        self.assertEqual((dest / "pricing.py").read_text(), replay.ORIGINAL)
+        corrected = self.propose(weak, replay.REDUCED)
+        self.assertEqual(corrected["decisions"][-1]["status"], "accepted")
+        self.assertEqual(self.run_diet("apply")["status"], "applied")
+        self.assertEqual((self.repo / "pricing.py").read_text(), replay.REDUCED)
+
+    def test_rejection_without_gap_or_without_tree_does_not_block_valid_retry(self):
+        self.capture()
+        invalid = self.propose(old="missing preimage\n", limitations=["No matching source."])["decisions"][-1]
+        self.assertEqual(invalid["status"], "rejected")
+        self.assertIsNone(invalid["snapshot"])
+        rejected = self.propose(verdict="reject")["decisions"][-1]
+        retry = self.propose()["decisions"][-1]
+        self.assertEqual(rejected["snapshot"], retry["snapshot"])
+        self.assertEqual(retry["status"], "accepted")
+
+    def test_agreed_failure_overrides_a_prior_reviewer_gap(self):
+        self.capture()
+        self.propose(new=replay.BASE, verdict="reject", limitations=["Negative inputs untested."])
+        retry = self.propose(new=replay.BASE)["decisions"][-1]
+        self.assertEqual(retry["status"], "rejected")
+        self.assertTrue(any(c["status"] == "failed" for c in retry["checks"]))
+
     def test_legacy_acceptance_after_gap_cannot_be_applied_or_reported(self):
         self.capture()
         weak = replay.REDUCED.replace("< 1", "== 0")
@@ -98,18 +181,17 @@ class DietTest(unittest.TestCase):
         self.propose(new=weak)
         path = self.session / "state.json"
         state = json.loads(path.read_bytes())
-        last = state["decisions"][-1]
+        first, last = state["decisions"]
         last.update(status="accepted", reason="Legacy retry")
         state["selected_snapshot"] = last["snapshot"]
         replay.write_json(path, state)
-        with self.assertRaisesRegex(ValueError, "unresolved limitations"):
-            self.run_diet("apply")
-        self.assertEqual((self.repo / "pricing.py").read_text(), replay.ORIGINAL)
-        report = json.loads((ROOT / "examples/review/report.json").read_bytes())
-        report["diet"].update({k: state[k] for k in ("decisions", "original_snapshot", "baseline", "selected_snapshot")})
-        from bc_review import validate_report
-        with self.assertRaisesRegex(ValueError, "unresolved limitations"):
-            validate_report(report)
+        self.assert_selection_blocked(state)
+        # In 0.2.3 a reviewer rejection left no check rows before the invalid retry.
+        first["proposal"]["verdict"] = "reject"
+        first.update(status="rejected", checks=[], reason=first["proposal"]["challenger"])
+        first.pop("unverified")
+        replay.write_json(path, state)
+        self.assert_selection_blocked(state)
 
     def test_capture_dirty_original_reject_regression_apply_scoped_and_restore(self):
         tracked = self.repo / "checkout.py"

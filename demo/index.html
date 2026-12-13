@@ -103,7 +103,7 @@
       <div>
         <p>The browser displays seven recorded runs. Each run checked the original checkout code and a candidate in separate trees.</p>
         <p><b>Basic checks</b> · <code>charge(3)</code> returns <code>6</code> and <code>charge(0)</code> raises <code>ValueError</code>.<br>
-        <b>Declared gap</b> · Patch B narrows the guard. When the reviewer flags the missing negative case in <code>limitations</code>, both checks still pass. Diff Diet keeps the previous code and marks B <b>Unverified</b>.<br>
+        <b>Declared gap</b> · The reviewer rejects B before checks run and records the missing negative case in <code>limitations</code>. The agent resubmits the same patch without the warning. Both checks pass, but Diff Diet remembers the gap, marks B <b>Unverified</b> and keeps the previous code.<br>
         <b>Third check</b> · In a fresh capture, <code>charge(−1)</code> must also raise <code>ValueError</code>. Both errors must say “quantity must be positive”. An accepted patch passed the selected checks. Other behavior can still differ.</p>
         <p>The graph shows the original call path and a separate two-step reduction with the extended suite. To repeat all seven runs, unzip the replay kit and run this command at its root with Git and Python 3.10 or later.</p>
         <pre><code>python3 examples/diff-diet/matrix.py results.json</code></pre>
