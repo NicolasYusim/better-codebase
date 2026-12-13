@@ -164,6 +164,8 @@ def make_report(snap, root, args, observations, graph, impact, diet):
         if observations.get("graph_id") is not None:
             if not graph.get("graph_id") or observations["graph_id"] != graph["graph_id"]:
                 raise ValueError("observations require the current graph id; reinspect dependencies")
+            if graph.get("cacheable") is False:
+                raise ValueError("cannot bind observations to a failed graph extraction")
             report["conditions"]["evidence_graph_id"] = graph["graph_id"]
         for key in observations:
             if key not in {"snapshot","graph_id","coverage","findings","baseline","checks","needs_verification",
@@ -306,7 +308,7 @@ def recheck(report, repo, python_roots=None):
             from bc_graph import build
             roots = graph.get("python_roots", ()) if python_roots is None else python_roots
             rebuilt = build(repo, current, mode="build", write_cache=False, python_roots=roots)
-            graph_state = ("unknown" if not rebuilt.get("graph_id") or rebuilt["status"] == "unavailable"
+            graph_state = ("unknown" if not rebuilt.get("graph_id") or not rebuilt.get("cacheable") or rebuilt["status"] == "unavailable"
                            else "unchanged" if rebuilt["graph_id"] == graph["graph_id"] else "changed")
     stale = bound and graph_state != "unchanged"
     if stale and freshness == "same_snapshot":

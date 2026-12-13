@@ -2,6 +2,10 @@
 __pycache__/
 *.py[cod]
 *.mp4
+!assets/media/launch.mp4
+!assets/media/vertical.mp4
+!assets/media/walkthrough.mp4
+!assets/media/loop.mp4
 *.mov
 *.MOV
 

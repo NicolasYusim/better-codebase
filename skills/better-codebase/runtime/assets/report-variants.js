@@ -15,10 +15,12 @@ function keptAttempt(diet, before = diet.decisions.length + 1) {
   const attempts = new Map();
   const flags = diet.flags || [];
   const confirmations = diet.resolutions || [];
-  let selected = 0, revision = 0, flag = 0, event = 0;
+  let selected = 0, revision = 0, flag = 0, event = 0, retry = 0;
   for (let i = 0; i < before; i++) {
     while (true) {
-      if (confirmations[event]?.resolution.journal_revision === revision) {
+      if (diet.rechecks?.[retry]?.journal_revision === revision) {
+        retry++;
+      } else if (confirmations[event]?.resolution.journal_revision === revision) {
         selected = attempts.get(confirmations[event++].candidate) || 0;
       } else if (flags[flag]?.after_attempt === i) {
         flag++;
@@ -194,6 +196,11 @@ function decisionView(item, detail) {
       ["Purpose",d.proposal.purpose],["Challenge",d.proposal.challenger],
       ["Candidate snapshot",d.snapshot || "Not materialized"]]);
   } else el("p", diet.decisions.length ? "No attempts match these filters." : "No attempts recorded.", detail);
+  for (const event of diet.rechecks || []) {
+    const group=el("details",undefined,detail);
+    el("summary","Selection recheck · revision "+(event.journal_revision+1),group);
+    checks(group,event.checks);
+  }
   const baseline = el("details", undefined, detail);
   el("summary", "Original checks", baseline);
   checks(baseline, diet.baseline);

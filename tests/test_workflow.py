@@ -190,6 +190,29 @@ class ReviewWorkflow(unittest.TestCase):
         self.assertIn("graph id", self.cli(*args, "other", "--observations", self.observations(report), ok=False))
         self.cli(*args, "other", "--observations", self.observations(report, graph_id=None))
 
+    def test_partial_graph_cannot_validate_previous_observations(self):
+        sys.path.insert(0, str(ROOT / "skills/better-codebase/runtime"))
+        self.addCleanup(sys.path.pop, 0)
+        import bc_review
+        import bc_graph
+        (self.repo / "example.rb").write_text("def call; true; end\n")
+        args = ("review", "--repo", self.repo, "--graph", "build")
+        first = self.cli(*args)
+        if not first["graph"]["versions"]["Ruby"]["available"]:
+            self.skipTest("Ruby unavailable")
+        obs = self.observations(first, graph_id=first["graph"]["graph_id"])
+        report = self.cli(*args, "--observations", obs)
+        graph = report["graph"]
+        self.assertEqual(graph["graph_id"], graph["graph_result_id"])
+        with patch("bc_ruby.extract", side_effect=subprocess.TimeoutExpired("fixture", 1)):
+            partial = bc_graph.build(self.repo, report["snapshot"], mode="build")
+            self.assertEqual(partial["status"], "partial")
+            self.assertEqual(graph["graph_input_id"], partial["graph_input_id"])
+            self.assertNotEqual(graph["graph_id"], partial["graph_id"])
+            result = bc_review.recheck(report, self.repo)
+            self.assertTrue(result["requires_reinspection"])
+            self.assertEqual(result["graph_freshness"], "unknown")
+
     def test_inference_cannot_authorize_immediate_change(self):
         path = self.observations(self.review(), recommendation="Implement now")
         obs = json.loads(path.read_bytes())

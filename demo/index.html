@@ -6,41 +6,56 @@
 <meta name="description" content="Try three smaller checkout patches, flag a missing check and replay seven recorded Diff Diet decisions locally.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Better Codebase">
-<meta property="og:title" content="Two green checks. One broken checkout.">
+<meta property="og:title" content="Both passed. One was wrong.">
 <meta property="og:description" content="Compare two reductions and see what changes when you check a negative quantity.">
 <meta property="og:url" content="https://nicolasyusim.github.io/better-codebase/">
 <meta property="og:image" content="https://nicolasyusim.github.io/better-codebase/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Two patches pass the original checks. With −1, one raises ValueError and the other returns −2.">
+<meta property="og:image:alt" content="Two glass panels compare checkout guards. Only one still raises ValueError.">
 <meta name="twitter:card" content="summary_large_image">
-<title>Diff Diet · Better Codebase</title>
+<title>Better Codebase · Challenge your AI diff</title>
 <style>@@FONTS@@
 @@IDENTITY@@
-{{demo.css}}</style>
+{{demo.css}}
+{{showcase.css}}</style>
 </head>
 <body>
 <header>
   <nav aria-label="Project">
     @@BRAND@@
-    <span class="product">Diff Diet <span id="version"></span></span>
+    <span class="product" id="version"></span>
+    <a class="navlink" href="#tour">Explore</a>
+    <a class="navlink" href="media.html">Media kit</a>
     @@THEME@@
     <a class="github" href="https://github.com/NicolasYusim/better-codebase">GitHub ↗</a>
-    <a class="install" href="https://github.com/NicolasYusim/better-codebase#install">Install</a>
+    <a class="install" href="#install">Install</a>
   </nav>
 </header>
 <main>
-  <section class="experiment" aria-labelledby="question">
+  <section class="lead" aria-labelledby="question">
+    <div class="lead-copy">
+      <p class="kicker">DIFF DIET <span>/</span> AI CODE REVIEW</p>
+      <h1 id="question">Both passed.<br><span>One was wrong.</span></h1>
+      <p>Two AI patches passed the same tests. Trace the change and find the missing check before you ship.</p>
+      <div class="launchers"><a class="primary" href="#experiment">Try the experiment <span>↘</span></a>
+      <a class="film" href="media.html#launch">▶　Watch 24s</a></div>
+    </div>
+    <div class="object"><canvas id="optic" aria-hidden="true"></canvas>
+      <button type="button" id="motion" aria-label="Pause animation">Ⅱ</button></div>
+    <div class="compatible"><span>Works with</span><b>Codex</b><b>Claude Code</b><b>Mistral Vibe</b><b>Antigravity</b></div>
+  </section>
+  <section class="experiment" id="experiment" aria-labelledby="testTitle">
     <div class="landscape" aria-hidden="true">
       <svg id="terrain" viewBox="0 0 1600 700" preserveAspectRatio="none"></svg>
     </div>
     <div class="intro">
-      <h1 id="question">How much of your AI-generated<br> <span>diff do you actually need?</span></h1>
+      <h2 id="testTitle">Which patch would you ship?</h2>
       <p>Two patches cut <code>pricing.py</code> from 8 lines to 4. Both passed two checks. Which would you ship?</p>
     </div>
     <div class="circuit">
       <label class="switch">
-        <input id="extended" type="checkbox" role="switch" checked>
+        <input id="extended" type="checkbox" role="switch">
         <span class="slider"></span>
         Test <code>charge(<b>−1</b>)</code>
       </label>
@@ -109,13 +124,59 @@
     </section>
   </div>
   </section>
-  <section class="try" aria-labelledby="tryTitle">
+  <section class="case-story block" aria-labelledby="caseTitle">
+    <div><p class="kicker">COUNTEREXAMPLE REPLAY</p>
+      <h2 id="caseTitle">The patch changed.<br>The test stayed.</h2>
+      <p>A narrower guard rejects −1 and zero. When a later attempt fails on −2, the selected patch has to pass that input too.</p>
+      <button type="button" class="primary" id="caseNext">Try −2 →</button>
+    </div>
+    <div class="sample" role="status">
+      <span id="caseIndex"></span><code id="caseRule"></code>
+      <strong id="caseStatus"></strong><p id="caseResult"></p>
+      <span id="caseHash"></span>
+    </div>
+  </section>
+  <section id="tour" class="tour block" aria-labelledby="tourTitle">
+    <p class="kicker">REPOSITORY REVIEW</p>
+    <h2 id="tourTitle">Follow a change through code.</h2>
+    <div class="panorama">
+      <a href="report.html" data-title="Map" data-description="See the modules and their dependencies."><img loading="lazy" src="gallery/map.jpg" alt="Dependency map"></a>
+      <a href="report.html#mode=orbit" data-title="Orbit" data-description="Rotate the neighborhood of a function."><img loading="lazy" src="gallery/orbit.jpg" alt="Orbit around total()"></a>
+      <a href="report.html#mode=trace" data-title="Trace" data-description="Step through one static path with source citations."><img loading="lazy" src="gallery/trace.jpg" alt="Trace the checkout path"></a>
+      <a href="report.html#view=variants" data-title="Variants" data-description="Review the decision history and the selected patch."><img loading="lazy" src="gallery/variants.jpg" alt="Patch decision history"></a>
+      <a href="universe.html" data-title="Module atlas" data-description="Explore a larger example with real extracted import relationships."><img loading="lazy" src="gallery/atlas.jpg" alt="Module atlas"></a>
+    </div>
+    <div class="tour-controls"><button aria-label="Previous view" id="prevView">←</button>
+      <a id="openView" href="report.html#mode=orbit">Open Orbit ↗</a><button aria-label="Next view" id="nextView">→</button></div>
+    <p id="viewNote" aria-live="polite"></p>
+    <p class="subtle">Static links represent possible calls. The map shows the original checkout.</p>
+  </section>
+  <section class="block evidence" aria-labelledby="evidenceTitle">
+    <p class="kicker">INSIDE THE DECISION</p><h2 id="evidenceTitle">Inspect the evidence.</h2>
+    <div class="layers">
+      <a href="#inspect"><code>pricing.py</code><span>Source ↗</span></a>
+      <a href="results.json"><code>charge(−1)</code><span>Checks ↗</span></a>
+      <a href="report.html#mode=trace"><code>checkout.py:5</code><span>Evidence ↗</span></a>
+      <a href="report.html#view=variants"><code>candidate-3</code><span>Decision ↗</span></a>
+    </div>
+  </section>
+  <section class="block studies" aria-labelledby="studyTitle">
+    <p class="kicker">REPRODUCIBLE STUDIES</p><h2 id="studyTitle">What did we learn?</h2>
+    <a href="https://github.com/NicolasYusim/better-codebase/tree/v0.3.1/evals/results/0.3.1-retention"><b>12 / 12</b><span>Seeded regressions blocked on replay. All 12 correct controls passed. Synthetic fixtures.</span><span>Method ↗</span></a>
+    <a href="https://github.com/NicolasYusim/better-codebase/tree/v0.3.0/evals/results/0.3.0-reductions"><b>18 patches</b><span>All passed. Median patch size tied at two lines in all three groups. Verification took extra time.</span><span>Results ↗</span></a>
+    <a href="https://github.com/NicolasYusim/better-codebase/tree/v0.2.3/evals/results/0.2.3-quick-review"><b>24 reviews</b><span>Quick Review took 47.7s vs 75.1s for the prior skill. The ordinary agent took 35.3s. Six tasks per group.</span><span>Results ↗</span></a>
+    <a href="https://github.com/NicolasYusim/better-codebase/tree/v0.2.2/evals/results/0.2.2-six-for-amount"><b>24 changes</b><span>Every six-item offer passed. A single exercise cannot settle maintainability.</span><span>Results ↗</span></a>
+  </section>
+  <section class="try" id="install" aria-labelledby="tryTitle">
     <h2 id="tryTitle">Try it on your next diff.</h2>
     <p>Trace your callers and compare smaller patches before applying a change.</p>
     <div><label for="client">Client</label>
       <select id="client"><option>Codex</option><option>Claude Code</option><option>Mistral Vibe</option><option>Antigravity</option></select>
-      <a href="https://github.com/NicolasYusim/better-codebase#install">Install Better Codebase ↗</a>
+      <a id="clientLink" href="https://github.com/NicolasYusim/better-codebase#install">Full instructions ↗</a>
     </div>
+    <p id="environment"></p>
+    <div><code id="setup"></code><button type="button" id="copySetup">Copy command</button></div>
+    <p>Then ask your agent in the project with the diff.</p>
     <div><code id="invoke"></code><button id="copy" type="button">Copy prompt</button></div>
   </section>
   <p id="copyStatus" class="sr" role="status"></p>
@@ -127,16 +188,18 @@
         <p><b>Basic checks</b> · <code>charge(3)</code> returns <code>6</code> and <code>charge(0)</code> raises <code>ValueError</code>.<br>
         <b>Late flag</b> · B used the only attempt and all four checks across the original and the patch. A reviewer ran <code>diet flag</code> for the missing negative case. The attempt stays <b>Accepted</b>. The selection becomes <b>Unverified</b> and application is blocked.<br>
         <b>Third check</b> · In a fresh capture, <code>charge(−1)</code> must also raise <code>ValueError</code>. Both errors must say “quantity must be positive”. An accepted patch passed the selected checks. Other behavior can still differ.</p>
-        <p>The JSON also records an earlier rejection and retry of B. The graph shows a separate three-attempt run with the extended suite. To repeat all seven comparisons, unzip the replay kit and run this command at its root with Git and Python 3.10 or later.</p>
+        <p>The JSON also records an earlier rejection and retry of B, plus a separate selection recheck on −2. The graph shows a separate three-attempt run with the extended suite. To repeat all seven comparisons, unzip the replay kit and run this command at its root with Git and Python 3.10 or later.</p>
         <pre><code>python3 examples/diff-diet/matrix.py results.json</code></pre>
       </div>
     </div>
   </details>
-  <footer>Seven recorded runs <a href="results.json" download>Results (JSON) ↓</a><a href="replay.zip" download>Replay kit (ZIP) ↓</a></footer>
+  <footer><a href="media.html">Media kit ↗</a> Seven recorded runs <a href="results.json" download>Results (JSON) ↓</a><a href="replay.zip" download>Replay kit (ZIP) ↓</a></footer>
   <noscript>Enable JavaScript to compare the patches, or download the recorded results.</noscript>
 </main>
 <script type="application/json" id="results">{{results}}</script>
 <script>@@THEME_JS@@
-{{demo.js}}</script>
+{{optics.js}}
+{{demo.js}}
+{{showcase.js}}</script>
 </body>
 </html>

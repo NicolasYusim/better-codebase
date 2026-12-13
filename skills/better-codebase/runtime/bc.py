@@ -148,7 +148,8 @@ def review(args):
             publish(output, report, check_unchanged)
             provenance = {} if diet is None else dict(diet_source=report["conditions"]["diet_source"],
                                                       journal_revision=diet.get("journal_revision"))
-            return dict(**provenance, snapshot=snap["id"], graph=graph["status"], graph_id=graph.get("graph_id"), findings=len(report["findings"]),
+            return dict(**provenance, snapshot=snap["id"], graph=graph["status"], graph_id=graph.get("graph_id"),
+                        graph_input_id=graph.get("graph_input_id"), graph_result_id=graph.get("graph_result_id"), findings=len(report["findings"]),
                         routing=report["routing"], selected=len(snap["selected"]), changed=len(snap["changed"]),
                         traversal=impact["traversal"], bounds_hit=impact.get("bounds_hit", []),
                         limitations=len(report["limitations"]) + len(report["impact"]["limitations"]),

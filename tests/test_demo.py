@@ -17,10 +17,18 @@ class DemoTest(unittest.TestCase):
             public = work / "site"
             subprocess.run([sys.executable, "-B", str(ROOT / "scripts/build_pages.py"), str(public)],
                            check=True, cwd=work)
-            self.assertEqual({p.name for p in public.iterdir()}, {"index.html", "report.html", "results.json", "replay.zip", "preview.png"})
+            self.assertEqual({p.name for p in public.iterdir()}, {"index.html", "report.html", "results.json", "replay.zip", "preview.png", "media.html", "universe.html", "media", "gallery"})
             self.assertEqual((public / "preview.png").read_bytes(), (ROOT / "assets/preview.png").read_bytes())
             self.assertIn('property="og:image" content="https://nicolasyusim.github.io/better-codebase/preview.png"',
                           (public / "index.html").read_text(encoding="utf8"))
+            self.assertEqual({p.stem for p in (public / "media").glob("*.mp4")},
+                             {"launch", "vertical", "walkthrough", "loop"})
+            for name in ("media.html", "universe.html"):
+                page = (public / name).read_text(encoding="utf8")
+                self.assertNotIn("{{atlas}}", page)
+                self.assertNotIn("{{version}}", page)
+                self.assertNotIn("@@FONTS@@", page)
+            self.assertIn('"bc_diet.py", "bc_diet_journal.py"', (public / "universe.html").read_text(encoding="utf8"))
             kit = work / "kit"
             with ZipFile(public / "replay.zip") as archive:
                 self.assertIn("LICENSE", archive.namelist())
@@ -30,6 +38,8 @@ class DemoTest(unittest.TestCase):
             subprocess.run([sys.executable, "-B", "examples/diff-diet/matrix.py", str(output)], cwd=kit, check=True)
             results = json.loads(output.read_bytes())
             self.assertEqual(results, json.loads((public / "results.json").read_bytes()))
+            self.assertEqual(results["retained"]["output"], "charge(-2) returned -4")
+            self.assertEqual(results["retained"]["selections"], ["accepted", "unverified", "unverified", "accepted"])
             rows = results["variants"]
             self.assertEqual({name: [row[k]["status"] for k in ("basic", "extended")] for name, row in rows.items()},
                              {"inline": ["accepted", "accepted"], "zero": ["accepted", "rejected"],

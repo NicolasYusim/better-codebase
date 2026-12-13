@@ -78,6 +78,12 @@ def _cache_digest(graph):
     return identity({k: v for k, v in graph.items() if k not in ("metrics", "cache_digest")})
 
 
+def _result_id(graph):
+    # Ignore runtime timing and diagnostic wording. Preserve parallel edges.
+    return identity([graph["graph_input_id"], graph["status"], graph["coverage"],
+                     sorted(map(identity, graph["nodes"])), sorted(map(identity, graph["edges"]))])
+
+
 def validate_graph(graph):
     if not isinstance(graph, dict) or graph.get("schema_version") != SCHEMA:
         raise ValueError("unsupported graph schema")
@@ -120,6 +126,9 @@ def validate_graph(graph):
             raise ValueError("invalid evidence location or snippet")
         if "line" not in ev or (ev["line"] is not None and (type(ev["line"]) is not int or ev["line"] < 1)):
             raise ValueError("invalid evidence line")
+    if "graph_result_id" in graph and (graph["graph_result_id"] != graph.get("graph_id")
+            or "graph_input_id" not in graph or "coverage" not in graph or graph["graph_id"] != _result_id(graph)):
+        raise ValueError("graph result differs from its recorded identity")
     if "cache_digest" in graph and graph["cache_digest"] != _cache_digest(graph):
         raise ValueError("graph cache content changed")
     return graph
@@ -216,13 +225,13 @@ def build(repo, snap, output_dir=None, mode="auto", timeout=120, *, write_cache=
         packaged = Path(__file__).resolve().parent
         revision = identity({f: hashlib.sha256((packaged / f).read_bytes()).hexdigest()
                              for f in resources if (packaged / f).is_file()})
-        graph_id = identity([PRODUCER, snap["id"], SCHEMA, VERSION, revision, versions, graph["python_roots"]])
-        graph.update(graph_id=graph_id, engine_revision=revision, versions=versions)
+        input_id = identity([PRODUCER, snap["id"], SCHEMA, VERSION, revision, versions, graph["python_roots"]])
+        graph.update(graph_input_id=input_id, engine_revision=revision, versions=versions)
         if mode == "auto" and cache and cache.is_file() and not cache.is_symlink():
             expected_producers = {f"{PRODUCER} {lang}" for lang in parsers}
             try:
                 previous = validate_graph(json.loads(cache.read_text(encoding="utf-8")))
-                if ("cache_digest" in previous and previous.get("graph_id") == graph_id and previous["snapshot"] == snap["id"]
+                if ("cache_digest" in previous and previous.get("graph_input_id") == input_id and previous.get("graph_result_id") and previous["snapshot"] == snap["id"]
                         and previous["producer"] == PRODUCER and previous.get("engine_revision") == revision
                         and previous.get("python_roots") == graph["python_roots"]
                         and previous.get("versions") == versions and previous["status"] in ("ready", "partial")
@@ -285,11 +294,15 @@ def build(repo, snap, output_dir=None, mode="auto", timeout=120, *, write_cache=
             graph["status"] = "unavailable" if failed and not inputs else "partial" if diagnostics else "ready"
             graph["changed_symbols"] = _changed_symbols(source_root, snap, graph)
             graph["cacheable"] = not failed
+            # Keep the public graph_id spelling for existing clients.
+            graph["graph_id"] = graph["graph_result_id"] = _result_id(graph)
             graph["metrics"] = {"mode": "full rebuild", "seconds": time.perf_counter() - start}
             validate_graph(graph)
             if cache and write_cache:
                 atomic_text(cache, cache_text(graph))
     except (ValueError, OSError, TypeError, KeyError, subprocess.TimeoutExpired) as exc:
+        graph.pop("graph_id", None)
+        graph.pop("graph_result_id", None)
         graph.update(status="unavailable", nodes=[], edges=[], cacheable=False)
         graph["limitations"].append(f"Graph unavailable ({exc}); use search and read sources.")
         graph["metrics"] = {"mode": "fallback", "seconds": time.perf_counter() - start}

@@ -54,6 +54,18 @@ Read the input from the final argument in the independent verifier. Capture with
 
 Treat the entire session as private. Direct absolute regular files in other command arguments are fingerprinted, without copying their contents. A replacement cannot be accepted while a previous failing fingerprint is missing from the passing inputs. Restore the failing input or recapture with stable checks. Random seeds, files opened internally, network responses and implicit environment data are outside this guarantee. Freeze them as assets or record an explicit limitation.
 
+## Recheck the selection
+
+For format 7 captures, expect a replay of the declared baseline case, even when it passed, and each distinct failing case for the same check. A matching current run can satisfy that case once. If a later attempt exposes a failing input, inspect the earlier selection again. Treat `selection_status: unverified` as a stop for applying or publishing the comparison, even when the original decision said `accepted`.
+
+Read `selected_snapshot` and `journal_revision` from `diet show`. Pin both values for this operation.
+
+```sh
+python3 "$BC" diet recheck --session "$SESSION" --snapshot "$SNAPSHOT" --expect-revision "$REVISION"
+```
+
+Inspect `rechecks` and the new selection status. This operation spends checks and advances the journal revision. It leaves the proposal count and working tree unchanged. Review the new application patch and approval digest. A recheck cannot clear a reviewer flag or conflicting outcomes. If checks are exhausted, a required input cannot be restored, or an older journal lacks the necessary evidence, start a fresh capture with the known cases. Keep the original until a replacement earns approval.
+
 ## Preview a proposed reduction
 
 Restore a private copy of the currently selected candidate. Give the proposer access to **this copy only**. Keep the contract, original checkout, session, acceptance scripts and subsequent candidates outside its permissions.
@@ -107,7 +119,7 @@ python3 "$BC" diet show --session "$SESSION"
 
 Check `selection_status`, `selection_gaps` and `flags`. The accepted attempt stays in `decisions`. Its selection becomes `unverified`. Use `--requirement ID` to identify an affected criterion or public contract. Each distinct reason and requirement for that tree increments `journal_revision` once. No patch, extra attempt or check is required. A flag and an apply use the same session lock. If the session is busy, inspect the outcome before retrying. A flag never undoes an earlier apply.
 
-Keep the reason specific and free of personal or confidential details. Reports can include it. Use 0.3.0 or later for new format 6 captures. Older journal updates retain format 5 compatibility. Recapture to start tracking variable input files. Open earlier sessions directly. If a format 3 approval relied on numbered flags, recover the files and recapture with a new independent review. If an earlier runtime silently replaced a flagged selection, inspect the history and recapture with stronger checks. Use `restore` to recover retained files even when the check history is incomplete.
+Keep the reason specific and free of personal or confidential details. Reports can include it. Use 0.3.1 or later for new format 7 captures. Older journals retain their existing check schedules. Recapture to enable selection rechecks. Open earlier sessions directly. If a format 3 approval relied on numbered flags, recover the files and recapture with a new independent review. If an earlier runtime silently replaced a flagged selection, inspect the history and recapture with stronger checks. Use `restore` to recover retained files even when the check history is incomplete.
 
 ## Review a replacement
 

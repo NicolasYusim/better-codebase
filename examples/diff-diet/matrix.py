@@ -63,6 +63,46 @@ def compare(folder, candidate, negative, gap=False):
     return row
 
 
+def retained_case():
+    """Publish only synthetic inputs and outcomes from the guarded selection."""
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp).resolve()
+        repo = replay.setup(work, negative=False)
+        import json
+        contract = json.loads((work / "contract.json").read_bytes())
+        case = work / "quantity"
+        case.write_text("-1")
+        (work / "check.py").write_text(replay.CHECK.replace("else -1", "else int(Path(sys.argv[2]).read_text())"))
+        contract["criteria"]["range"] = "Reject negative quantities."
+        contract["checks"].append(dict(id="range", covers=["range"], case_file=str(case),
+                                       argv=["{python}", "-I", "{checks}/check.py", "negative", "{case}"]))
+        replay.write_json(work/"contract.json", contract)
+        def run(*args):
+            return replay.run_cli("diet", *args, "--session", work/"session")
+        def propose(old, new):
+            patch = replay.patch(work, "delta", old, new)
+            replay.write_json(work/"proposal", dict(purpose="Preserve checkout", reduction="Inline helper",
+                              challenger="Check the range", requirements=["range"], verdict="try",
+                              patch_sha256=hashlib.sha256(patch.read_bytes()).hexdigest()))
+            return run("propose", "--proposal", work/"proposal", "--patch", patch)
+        run("capture", "--repo", repo, "--contract", work/"contract.json")
+        weak = replay.REDUCED.replace("< 1", "in (-1, 0)")
+        first = propose(replay.ORIGINAL, weak)
+        case.write_text("-2")
+        late = propose(weak, weak+"# same rule\n")
+        case.write_text("-1")
+        checked = run("recheck", "--snapshot", first["selected_snapshot"], "--expect-revision", 2)
+        fixed = propose(weak, replay.REDUCED)
+        statuses = [batch["selection_status"] for batch in (first, late, checked, fixed)]
+        replayed = checked["rechecks"][0]["checks"][-1]
+        repair = fixed["decisions"][-1]["checks"][-1]
+        if (statuses != ["accepted", "unverified", "unverified", "accepted"] or
+                replayed["status"] != "failed" or repair["status"] != "passed" or
+                replayed["replay_of"] != repair["replay_of"]):
+            raise ValueError("unexpected retained input result")
+        return dict(selections=statuses, output=replayed["output"].strip(), digest=replayed["replay_of"])
+
+
 def matrix():
     variants = {"inline": replay.REDUCED, "zero": replay.REDUCED.replace("< 1", "== 0"),
                 "remove": replay.BASE}
@@ -77,7 +117,7 @@ def matrix():
                 raise ValueError("the tested patch changed between suites")
             row[suite] = result
         rows[name] = row
-    return dict(version=VERSION, variants=rows)
+    return dict(version=VERSION, variants=rows, retained=retained_case())
 
 
 if __name__ == "__main__":

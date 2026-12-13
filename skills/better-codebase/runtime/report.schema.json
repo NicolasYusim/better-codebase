@@ -753,8 +753,9 @@
       "properties": {
         "schema_version": {
           "type": "integer",
-          "enum": [1, 2, 3, 4, 5, 6]
+          "enum": [1, 2, 3, 4, 5, 6, 7]
         },
+        "rechecks": {"type": "array", "items": {"type": "object", "required": ["snapshot","after_attempt","journal_revision","checks","unverified"]}},
         "journal_revision": {
           "type": "integer",
           "minimum": 0

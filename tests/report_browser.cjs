@@ -511,6 +511,12 @@ async function main() {
     await checkAccessibility(page);
     assert.ok(await page.locator("#space").evaluate(n=>n.scrollWidth<=n.clientWidth+1));
   }
+  assert.ok(await page.locator("#spacePaths select option").count()>4);
+  await page.locator("#spacePaths select").selectOption("checkout_charge");
+  const hub = await page.locator("#sky .primary").innerText();
+  await page.reload();
+  await page.locator("#space[open]").waitFor();
+  assert.equal(await page.locator("#sky .primary").innerText(),hub);
   await page.locator("#spaceNext").click();
   await page.keyboard.press("Escape");
   await page.goto(original);
@@ -518,6 +524,10 @@ async function main() {
   assert.match(await page.locator("#spaceStatus").innerText(),/Step 1 of 3/);
   await page.keyboard.press("ArrowRight");
   assert.match(await page.locator("#spaceEvidence").innerText(),/checkout.py:5/);
+  assert.match(page.url(), /step=2/);
+  await page.reload();
+  await page.locator("#space[open]").waitFor();
+  assert.match(await page.locator("#spaceStatus").innerText(),/Step 2 of 3/);
   await page.locator("#spaceNext").click();
   assert.match(await page.locator("#spaceEvidence").innerText(),/_validated_total/);
   await page.locator("#spaceInspect").click();

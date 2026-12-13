@@ -3,6 +3,11 @@
 // Project a bounded neighborhood onto an inclined ring. Keep navigation and
 // citations in HTML, including on devices without WebGL or pointer input.
 function exploreSpace(mode, seed, edges) {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const paths = byId("spacePaths");
+  let offset = 0, all = [], pageSize = 0;
+  const requested = graph.nodes[Number(params.get("origin"))-1];
+  if (requested && (!seed || edges.some(e=>e.source===requested.id || e.target===requested.id))) seed=requested.id;
   const dialog = byId("space"), sky = byId("sky"), status = byId("spaceStatus");
   const available = edges.filter(e => nodes.has(e.source) && nodes.has(e.target));
   const incoming = new Map(), outgoing = new Map();
@@ -49,6 +54,15 @@ function exploreSpace(mode, seed, edges) {
     }
   }
   traceFrom(initial);
+  if (mode==="trace") {
+    const pos=Number(params.get("step"))-1;
+    if (Number.isInteger(pos) && routeIds[pos]) index=pos;
+  }
+  function remember() {
+    const anchor = graph.nodes.indexOf(nodes.get(mode==="trace"?routeIds[0]:focus))+1;
+    const url=updatePanelLinks()+"&mode="+mode+"&origin="+anchor+(mode==="trace"?"&step="+(index+1):"");
+    history.replaceState(null,"",url);
+  }
   const graphic = document.createElementNS("http://www.w3.org/2000/svg","svg");
   graphic.setAttribute("aria-hidden","true");
   let tiles = [], links = [], orbitIds = [], compact;
@@ -60,7 +74,8 @@ function exploreSpace(mode, seed, edges) {
       const anchor = id === focus;
       const t = angle + (i-1) * Math.PI * 2 / Math.max(tiles.length-1,1);
       const delta = i - index;
-      let z = Math.cos(t), x = Math.sin(t) * width * .355;
+      const depth = Math.cos(t);
+      let z = depth, x = Math.sin(t) * width * (narrow?.33:.356) * (1+depth*.09);
       let y = height * (.337 * z - .08 * Math.sin(t));
       if (mode === "trace") {
         x = narrow ? 0 : delta * width * .32;
@@ -69,7 +84,8 @@ function exploreSpace(mode, seed, edges) {
         tile.hidden = Math.abs(delta)>1;
       }
       if (anchor) { x=0; y=0; z=1; }
-      const scale = anchor ? 1 : (narrow ? .9 : .86) + .11*z;
+      const scale = anchor ? 1 : (narrow ? .86 : .87) + .12*z;
+      tile.style.opacity = anchor || mode==="trace" ? "1" : String(.935+.065*z);
       const left = width/2+x, top = height/2+y;
       positions.set(id,[left,top]);
       tile.style.transform = 'translate('+left+'px,'+top+'px) translate(-50%,-50%) scale('+scale+')';
@@ -96,7 +112,22 @@ function exploreSpace(mode, seed, edges) {
     }
     compact = sky.clientWidth < 600;
     const limit = compact ? 4 : 8;
-    orbitIds = [focus,...Array.from(neighbors.keys()).slice(0,limit)];
+    all = Array.from(neighbors.keys());
+    pageSize = limit;
+    offset = all.length > limit ? (offset+all.length)%all.length : 0;
+    orbitIds = [focus,...all.concat(all.slice(0,offset)).slice(offset,offset+limit)];
+    paths.replaceChildren();
+    paths.hidden = trace || !all.length;
+    if (!paths.hidden) {
+      const pick = el("select",undefined,paths);
+      pick.setAttribute("aria-label","All adjacent symbols");
+      el("option","All neighbors ("+all.length+")",pick).value="";
+      for (const id of all) {
+        const n=nodes.get(id);
+        el("option",(n.label||id)+(n.path?" · "+n.path:""),pick).value=id;
+      }
+      pick.onchange=()=>{if(pick.value){focus=pick.value;offset=0;renderSpace();sky.querySelector(".primary").focus();}};
+    }
     const ids = trace ? routeIds : orbitIds;
     const shown = trace ? route : orbitIds.slice(1).map(id=>neighbors.get(id));
     sky.replaceChildren(graphic);
@@ -112,7 +143,7 @@ function exploreSpace(mode, seed, edges) {
       const tile = button(sky, "", () => {
         if (anchor) return inspect();
         if (trace) index = i;
-        else focus = id;
+        else { focus = id; offset = 0; }
         renderSpace();
         sky.querySelector(".primary").focus({preventScroll:true});
       });
@@ -146,6 +177,7 @@ function exploreSpace(mode, seed, edges) {
       el("code",point.path ? point.path+":"+(point.line||1) : "No indexed source",source);
     }
     draw();
+    remember();
     if (!reduce.matches) {
       sky.querySelector(".primary").animate([{opacity:.4,scale:".96"},{opacity:1,scale:"1"}],
         {duration:320,easing:"cubic-bezier(.2,.7,.2,1)"});
@@ -159,6 +191,11 @@ function exploreSpace(mode, seed, edges) {
     cancelAnimationFrame(frame);
     if (mode === "trace") {
       index = Math.max(0, Math.min(index+direction,routeIds.length-1));
+      renderSpace();
+      return;
+    }
+    if (all.length>pageSize) {
+      offset=(offset+direction+all.length)%all.length;
       renderSpace();
       return;
     }
@@ -187,6 +224,7 @@ function exploreSpace(mode, seed, edges) {
   byId("spaceClose").onclick = () => dialog.close();
   dialog.onkeydown = e => {
     if (["ArrowLeft","ArrowRight"].includes(e.key)) {
+      if (e.target.tagName==="SELECT") return;
       e.preventDefault();
       e.stopPropagation();
       move(e.key==="ArrowLeft"?-1:1);
@@ -201,17 +239,25 @@ function exploreSpace(mode, seed, edges) {
   sky.onpointermove = e => {
     if (drag) { angle=drag.angle+(e.clientX-drag.x)/140; draw(); }
   };
-  sky.onlostpointercapture = () => {drag=null;};
+  sky.onlostpointercapture = () => {
+    if (drag && all.length>pageSize && Math.abs(angle-drag.angle)>.3) {
+      offset=(offset+Math.sign(angle-drag.angle)+all.length)%all.length;
+      angle=drag.angle;
+      renderSpace();
+    }
+    drag=null;
+  };
   const resize = new ResizeObserver(()=> {
     if (mode === "orbit" && compact !== (sky.clientWidth < 600)) renderSpace();
     else draw();
   });
-  dialog.showModal();
+  dialog.resetSpace = () => { cancelAnimationFrame(frame); resize.disconnect(); };
+  if (!dialog.open) dialog.showModal();
   resize.observe(sky);
   renderSpace();
   dialog.onclose = () => {
-    cancelAnimationFrame(frame);
-    resize.disconnect();
+    if (dialog.open) return;
+    dialog.resetSpace();
     if (new URLSearchParams(location.hash.slice(1)).has("mode")) saveLocation(null);
     sky.replaceChildren();
   };

@@ -31,7 +31,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.6581
+        "seconds": 0.0914
       },
       {
         "id": "invalid",
@@ -49,7 +49,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.5628
+        "seconds": 0.1026
       },
       {
         "id": "negative",
@@ -67,7 +67,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.8876
+        "seconds": 0.0973
       }
     ],
     "snapshot": "1e2d6eb223e2eed8146d824058bcc1179643a229",
@@ -109,7 +109,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.5124
+        "seconds": 0.1022
       },
       {
         "id": "invalid",
@@ -127,7 +127,7 @@
         "exit_code": 1,
         "output": "charge(0) returned 0\n",
         "truncated": false,
-        "seconds": 0.6686
+        "seconds": 0.1011
       },
       {
         "id": "negative",
@@ -145,7 +145,7 @@
         "exit_code": 1,
         "output": "charge(-1) returned -2\n",
         "truncated": false,
-        "seconds": 1.8177
+        "seconds": 0.1109
       }
     ],
     "snapshot": "bfed04c0798b47fc076de2f347fe224cb255f029",
@@ -191,7 +191,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.7014
+        "seconds": 0.1067
       },
       {
         "id": "invalid",
@@ -209,7 +209,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.5689
+        "seconds": 0.1039
       },
       {
         "id": "negative",
@@ -227,7 +227,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.6523
+        "seconds": 0.1203
       }
     ],
     "snapshot": "56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6",

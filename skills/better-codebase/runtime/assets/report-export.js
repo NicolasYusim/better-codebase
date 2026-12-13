@@ -16,7 +16,7 @@ function shareableReport(data) {
     "Review checks failed": data.checks.filter(row => row.status === "failed").length,
     "Review checks incomplete": data.checks.filter(row => ["blocked", "not_run"].includes(row.status)).length,
     "Snapshots with conflicting results": Object.keys(diet?.check_conflicts || {}).length,
-    "Counterexamples replayed": attempts.flatMap(row => row.checks).filter(c => c.replay_of && ["passed","failed"].includes(c.status)).length,
+    "Counterexamples replayed": attempts.concat(diet?.rechecks || []).flatMap(row => row.checks).filter(c => c.replay_of && ["passed","failed"].includes(c.status)).length,
     "Independent checks": diet?.contract.checks.length ?? 0,
     "Diet baseline": diet?.baseline.length ?? 0,
     "Diet checks used": diet?.checks_used ?? 0,

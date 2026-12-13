@@ -1,21 +1,21 @@
 # Better Codebase
 
-[![Validate](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml/badge.svg)](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml)
-[![Version](https://img.shields.io/badge/version-0.3.0-006553)](CHANGELOG.md)
-[![MIT license](https://img.shields.io/badge/license-MIT-335867)](LICENSE)
-[![Clients](https://img.shields.io/badge/clients-Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Mistral%20Vibe%20%C2%B7%20Antigravity-364751)](#install)
+[<picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/media/cover.jpg"><img src="assets/media/replay.webp" width="100%" alt="Both patches passed. One was wrong. Test charge(-1) in the interactive demo."></picture>](https://nicolasyusim.github.io/better-codebase/)
 
 **How much of your AI-generated diff do you actually need?**
 
-Better Codebase traces the callers affected by a change, compares smaller patches against the same independent checks and explains which changes are worth keeping. It works with Codex, Claude Code, Mistral Vibe and Google Antigravity.
+Better Codebase traces affected callers, tests smaller patches against the same independent checks and keeps the inputs that exposed a regression. Review the evidence before you apply a change.
 
-**[Replay the discovery ↗](https://nicolasyusim.github.io/better-codebase/#patch=B&step=basic)** · [Orbit](https://nicolasyusim.github.io/better-codebase/report.html#mode=orbit) · [Trace](https://nicolasyusim.github.io/better-codebase/report.html#mode=trace) · [Install](#install) · [Run a review](#use) · [Read the experiments](#reproducible-evals)
+**[Try the experiment ↗](https://nicolasyusim.github.io/better-codebase/#experiment)** · [Watch the 24s film](https://nicolasyusim.github.io/better-codebase/media.html#launch) · [Install](#install) · [Run a review](#use) · [Read the experiments](#reproducible-evals)
 
-[![Two four-line patches pass for 3 and 0 items. With −1, only the original condition still raises ValueError.](assets/diff-diet.png)](https://nicolasyusim.github.io/better-codebase/)
+[![Validate](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml/badge.svg)](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml)
+[![Version](https://img.shields.io/badge/version-0.3.1-006553)](CHANGELOG.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-335867)](LICENSE)
+[![Clients](https://img.shields.io/badge/clients-Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Mistral%20Vibe%20%C2%B7%20Antigravity-364751)](#install)
 
 **[1 · Compare](https://nicolasyusim.github.io/better-codebase/#patch=B&step=basic) → [2 · Flag the gap](https://nicolasyusim.github.io/better-codebase/#patch=B&step=gap) → [3 · Test −1](https://nicolasyusim.github.io/better-codebase/#patch=B&step=extended)**
 
-[Watch the 14-second walkthrough](https://github.com/NicolasYusim/better-codebase/releases/download/v0.3.0/better-codebase-0.3.0.mp4) · [Download the offline demo](https://github.com/NicolasYusim/better-codebase/releases/download/v0.3.0/better-codebase-demo-0.3.0.zip)
+[Orbit](https://nicolasyusim.github.io/better-codebase/report.html#mode=orbit) · [Trace](https://nicolasyusim.github.io/better-codebase/report.html#mode=trace) · [Module atlas](https://nicolasyusim.github.io/better-codebase/universe.html) · [Offline demo](https://github.com/NicolasYusim/better-codebase/releases/download/v0.3.1/better-codebase-demo-0.3.1.zip) · [Films and media kit](https://nicolasyusim.github.io/better-codebase/media.html)
 
 ## Diff Diet in one checkout
 
@@ -33,11 +33,11 @@ An agent adds a private helper to reject nonpositive quantities. You can inline 
 | Reject only zero | Accepted | Rejected |
 | Remove the guard | Rejected | Rejected |
 
-The second patch passes both initial checks. Yet `charge(-1)` returns `-2` instead of raising `ValueError`. **Accepted means the patch passed the agreed checks.** Select **Replay in 3 steps** in the demo. Flag the missing negative case for patch B. Both checks still pass, but the patch becomes **Unverified**. Running the missing check in a fresh capture reveals the regression and B becomes **Rejected**.
+The second patch passes both initial checks. Yet `charge(-1)` returns `-2` instead of raising `ValueError`. **Accepted means the patch passed the agreed checks.** In the demo, flag the missing negative case for patch B. Both checks still pass, but the patch becomes **Unverified**. Running the missing check in a fresh capture reveals the regression and B becomes **Rejected**.
 
 ### What happens if the next test gets a different input?
 
-A guard that rejects just −1 and zero passes the third check. Try −2 and the same function returns −4. With a [declared case file](skills/better-codebase/references/diff-diet.md#replay-failing-inputs), Diff Diet retains the failing input and retries it on later candidates. Adding a comment cannot make that case disappear. A real repair can pass both inputs.
+A guard that rejects just −1 and zero passes the third check. Try −2 and the same function returns −4. With a [declared case file](skills/better-codebase/references/diff-diet.md#replay-failing-inputs), Diff Diet retains the failing input and retries it on later candidates. A later failure can also suspend an earlier selection. Run [`diet recheck`](skills/better-codebase/references/diff-diet.md#recheck-the-selection) to test that selection without submitting another patch. A real repair can pass both inputs.
 
 Within a capture, the gap follows the resulting Git tree, even when a reviewer rejects the patch before checks run. Resubmitting the same code without the warning leaves it **Unverified**. A gap recorded after acceptance blocks application and report validation for that selection. You can still inspect the history and restore the original. A comment or formatting change still requires a separate review of the exact replacement against the recorded gaps. To verify the missing case, start a new capture and run the stronger checks on both the original and the candidate.
 
@@ -221,7 +221,7 @@ If a replacement passed every check and awaits only independent review, [confirm
 
 If you spot a gap on a pending replacement, pass its ID with `diet flag --candidate candidate-2` and its full candidate snapshot. A check that both passes and fails on the same snapshot blocks that snapshot. Investigate the inputs and capture again before trusting a retry.
 
-**Upgrading to 0.3.0** · Open earlier 0.2.x captures directly. New captures use journal format 6. A preflight checks Git conversions against the approved bytes before writing. Keep the checkout idle while applying.
+**Upgrading to 0.3.1** · Open existing sessions directly. Start a format 7 capture for selection rechecks. A preflight checks Git conversions against the approved bytes before writing. Keep the checkout idle while applying.
 
 **Apply only the preview you approved.** In **Variants → Changes to apply**, inspect the exact edit from the captured checkout to the final tree. Save `selected_snapshot`, `journal_revision` and `approval_sha256` from that preview as `SNAPSHOT`, `REVISION` and `APPROVAL`. Version 0.2.9 also requires the intended checkout root. Set `PROJECT` independently of the session. Run `diet show` on older sessions and review the new preview before applying.
 
@@ -245,6 +245,8 @@ python3 scripts/build_pages.py /tmp/bc-demo
 In [Variants](https://nicolasyusim.github.io/better-codebase/report.html#view=variants), a guard that lists only −1 and zero passes three checks. A reviewer flags the missing −2 case. Removing the guard fails, then the third attempt restores the original range check inline. The output directory contains the local review in `report/` and a copy for sharing in `publish/` that uses paths relative to the fixture. [Source graph](examples/review/graph.json) · [Review](examples/review/report.md) · [Original patch](examples/diff-diet/original.patch) · [Reduced patch](examples/diff-diet/reduced.patch) · [Changes to apply](examples/diff-diet/application.patch) · [Decisions](examples/diff-diet/decisions.json)
 
 ## Reproducible evals
+
+[Does a later failure block an earlier selection?](evals/results/0.3.1-retention/README.md) Rechecks blocked 12 seeded regressions and accepted 12 correct controls when the active input reverted. This tests the runtime on synthetic cases. It does not measure how often agents catch bugs in real projects.
 
 [Can agents remove unnecessary edits?](evals/results/0.3.0-reductions/README.md) All 18 proposals passed held-out examples on six small Python and TypeScript tasks. The median change was two lines in every group. Diff Diet added verification time. These tasks did not establish a size advantage.
 

@@ -12,7 +12,7 @@ def _strings(value):
 
 
 def _revision(state):
-    return len(state["decisions"]) + len(state.get("flags", [])) + len(state.get("resolutions", []))
+    return len(state["decisions"]) + len(state.get("flags", [])) + len(state.get("resolutions", [])) + len(state.get("rechecks", []))
 
 
 class _UnverifiedAcceptance(ValueError):
@@ -32,7 +32,7 @@ def _coverage(state, rows):
 def _review_flags(state):
     flags = state.get("flags", [])
     version = state.get("schema_version")
-    if (type(version) is not int or version not in (1, 2, 3, 4, 5, 6) or not isinstance(flags, list)
+    if (type(version) is not int or version not in (1, 2, 3, 4, 5, 6, 7) or not isinstance(flags, list)
             or (version >= 3 and "flags" not in state) or (version == 1 and "flags" in state) or (version == 2 and not flags)):
         raise ValueError("invalid Diff Diet flag history")
     by_attempt, seen = {}, set()
@@ -54,29 +54,74 @@ def _review_flags(state):
     return by_attempt
 
 
-def check_plan(contract, earlier):
-    """Replay each distinct failing case once per later attempt, in discovery order."""
-    checks = contract["checks"]
+def history(state, before=None, revision=None):
+    """Yield batches in execution order, including selection checks between proposals."""
+    events = iter(state.get("rechecks", []))
+    event = next(events, None)
+    for index in range((len(state["decisions"]) if before is None else before) + 1):
+        while event is not None and event["after_attempt"] == index:
+            if revision is not None and event["journal_revision"] >= revision:
+                return
+            yield event
+            event = next(events, None)
+        if index < len(state["decisions"]) and index != before:
+            yield state["decisions"][index]
+
+
+def input_key(row):
+    return row["id"], row.get("case_sha256"), row.get("input_digest")
+
+
+def required_inputs(state, earlier, *, final=False):
+    # Legacy runs keep their original check schedule. Reassess their final selection too.
+    if state["schema_version"] >= 7 or final:
+        for row in state.get("baseline", []):
+            if row.get("case_sha256") or (row["status"] == "failed" and row.get("input_digest")):
+                yield row
+    for decision in earlier:
+        for row in decision["checks"]:
+            if row["status"] == "failed" and (row.get("case_sha256") or row.get("input_digest")):
+                yield row
+
+
+def check_plan(state, earlier, current):
+    checks = state["contract"]["checks"]
     by_id = {c["id"]: c for c in checks}
     for check in checks:
         yield check, None
+    # The runner populates current while consuming this generator. During replay
+    # only completed primary rows may suppress a redundant retained case.
+    primary = {input_key(c) for c in current[:len(checks)] if c["status"] in ("passed", "failed")}
     seen = set()
-    for decision in earlier:
-        for row in decision["checks"]:
-            case = row.get("case_sha256")
-            key = (row["id"], case)
-            if case and row["status"] == "failed" and key not in seen:
-                seen.add(key)
-                yield by_id[row["id"]], case
+    for row in required_inputs(state, earlier):
+        case = row.get("case_sha256")
+        key = (row["id"], case)
+        if not case or key in seen:
+            continue
+        if state["schema_version"] >= 7 and input_key(row) in primary:
+            continue
+        seen.add(key)
+        yield by_id[row["id"]], case
 
 
-def missing_inputs(earlier, checks):
-    """Require the same external bytes for retries and late confirmations."""
-    def key(c):
-        return c["id"], c.get("case_sha256"), c.get("input_digest")
-    verified = {key(c) for c in checks if c["status"] == "passed"}
-    return any(c["status"] == "failed" and (c.get("input_digest") or c.get("case_sha256"))
-               and key(c) not in verified for d in earlier for c in d["checks"])
+def missing_inputs(state, earlier, checks, *, final=False):
+    verified = {input_key(c) for c in checks if c["status"] == "passed"}
+    return any(input_key(c) not in verified for c in required_inputs(state, earlier, final=final))
+
+
+def selection_gaps(state, review):
+    reasons = list(review.by_tree.get(review.chosen, ()))
+    if review.chosen == state["original_snapshot"]:
+        return reasons
+    if review.conflict(review.chosen):
+        reasons.append(review.conflict(review.chosen))
+    batches = list(history(state))
+    chosen = [d for d in batches if d["snapshot"] == review.chosen and d["checks"]]
+    if not chosen or missing_inputs(state, batches, chosen[-1]["checks"], final=True):
+        reasons.append("Selection lacks a passing result for a required input. Recheck or recapture.")
+    elif any(c["status"] != "passed" for c in chosen[-1]["checks"]):
+        reasons.append("Selection recheck did not pass. Inspect its results before applying.")
+    return reasons
 
 
 def _verify_checks(state):
@@ -86,12 +131,14 @@ def _verify_checks(state):
             or any(type(state[k]) is not int for k in ("checks_used", "max_checks", "max_attempts"))):
         raise ValueError("invalid Diff Diet checks or budgets")
     used = 0
-    batches = [(state["baseline"], state["baseline_unverified"], [])]
-    for index, decision in enumerate(state["decisions"]):
-        if decision["checks"] or decision["status"] in ("accepted", "unverified"):
-            batches.append((decision["checks"], decision.get("unverified"), state["decisions"][:index]))
+    batches = [(state["baseline"], state["baseline_unverified"], None)]
+    prior = []
+    for decision in history(state):
+        if decision["checks"] or "journal_revision" in decision or decision["status"] in ("accepted", "unverified"):
+            batches.append((decision["checks"], decision.get("unverified"), prior.copy()))
+        prior.append(decision)
     for rows, uncovered, earlier in batches:
-        plan = list(check_plan(state["contract"], earlier))
+        plan = ([(c, None) for c in expected] if earlier is None else list(check_plan(state, earlier, rows)))
         if len(rows) != len(plan):
             raise ValueError("incomplete check history for the frozen contract")
         for row, (spec, replay) in zip(rows, plan):
@@ -153,7 +200,7 @@ def _resolve(state, review, event, attempts):
         raise _UnverifiedAcceptance(review.conflict(row["snapshot"]))
     if not _pending(row, review) or not _selectable(state, review, row):
         raise ValueError("only a passing replacement awaiting review of the current parent can be resolved")
-    if missing_inputs(attempts.values(), row["checks"]):
+    if missing_inputs(state, history(state, len(attempts), review.revision), row["checks"]):
         raise _UnverifiedAcceptance("pending proposal has not passed a later failing input")
     review.verify(event["resolution"], row)
     review.chosen = row["snapshot"]
@@ -184,7 +231,7 @@ def _decision(state, review, row, index):
         for reason in declared:
             review.record(gap(review.capture, tree, reason, requirements))
     review.observe(checks)
-    if (row["status"] == "accepted" or row.get("awaiting_review")) and missing_inputs(state["decisions"][:index], checks):
+    if (row["status"] == "accepted" or row.get("awaiting_review")) and missing_inputs(state, history(state, index), checks):
         raise _UnverifiedAcceptance("incomplete replay: previous failing input has not passed")
     if row["status"] == "accepted":
         if review.conflict(tree):
@@ -213,14 +260,30 @@ def _replay_journal(state):
     if not isinstance(events, list) or ("resolutions" in state) != (state["schema_version"] >= 4):
         raise ValueError("invalid late review history")
     attempts = {}
+    rechecks = state.get("rechecks", [])
+    if not isinstance(rechecks, list) or (rechecks and state["schema_version"] < 7):
+        raise ValueError("invalid recheck history")
+    remaining = iter(rechecks)
+    retry = next(remaining, None)
     pending = iter(events)
     event = next(pending, None)
     for index in range(len(state["decisions"]) + 1):
         # A flag and a confirmation may both follow the same proposal.
         for flag in [*flags.get(index, ()), None]:
-            while event is not None and event["resolution"]["journal_revision"] == review.revision:
-                _resolve(state, review, event, attempts)
-                event = next(pending, None)
+            while True:
+                if retry is not None and retry["journal_revision"] == review.revision:
+                    if (retry["after_attempt"] != index or retry["snapshot"] != review.chosen
+                            or review.chosen == state["original_snapshot"]
+                            or any(c["snapshot"] != review.chosen for c in retry["checks"])):
+                        raise ValueError("recheck does not match the selection")
+                    review.observe(retry["checks"])
+                    review.advance("recheck", retry)
+                    retry = next(remaining, None)
+                elif event is not None and event["resolution"]["journal_revision"] == review.revision:
+                    _resolve(state, review, event, attempts)
+                    event = next(pending, None)
+                else:
+                    break
             if flag is not None:
                 item = flag_gap(review.capture, flag)
                 _flag_target(review, flag, attempts)
@@ -243,9 +306,9 @@ def _replay_journal(state):
 def validate_journal(state):
     """Require a valid final selection for application and review reports."""
     review = _replay_journal(state)
-    if review.chosen in review.by_tree:
-        raise ValueError("selected candidate has unresolved limitations; propose a different tree "
-                         "or capture again with stronger checks")
+    reasons = selection_gaps(state, review)
+    if reasons:
+        raise ValueError("selected candidate has unresolved limitations; " + " / ".join(reasons))
     if "journal_revision" in state:
         if type(state["journal_revision"]) is not int or state["journal_revision"] != review.revision:
             raise ValueError("Diff Diet journal revision mismatch")

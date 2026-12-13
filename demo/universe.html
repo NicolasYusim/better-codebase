@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Module atlas · Better Codebase</title>
+<style>@@FONTS@@
+@@IDENTITY@@
+*{box-sizing:border-box}body{margin:auto;width:min(94%,1420px);background:radial-gradient(ellipse at 32% 50%,#0a2038,transparent 58%),#050810;color:var(--ink);min-height:100svh}header,nav{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+header{padding:1.35rem 0;border-bottom:1px solid var(--rule);justify-content:space-between}a{color:var(--accent)}h1{font-size:clamp(2rem,3.3vw,3.8rem);letter-spacing:-.07em;margin:0}
+main{display:grid;grid-template-columns:2.1fr 1fr;align-items:center;gap:1rem}
+aside{min-width:0;padding:1.3rem 1rem}
+p{color:var(--secondary);max-width:48ch}small{font:500 .8rem var(--mono);color:var(--accent)}
+#viewport{position:relative;height:clamp(470px,78vh,870px);touch-action:pan-y;overflow:hidden}
+svg:not(.brand svg){position:absolute;width:100%;height:100%;inset:0;fill:none;stroke-width:1.25;pointer-events:none}
+button,select{font:500 .9rem var(--sans);border:1px solid var(--strong-border);background:var(--panel);border-radius:10px;padding:.7rem;color:var(--ink);cursor:pointer}
+button:hover,:focus-visible{outline:2px solid var(--accent)}
+#viewport button{position:absolute;top:0;left:0;font:500 clamp(.67rem,1.07vw,.905rem) var(--mono);border-radius:1rem;box-shadow:inset 0 1px 0 #6587a0,0 9px 26px #02060c8a;background:linear-gradient(145deg,#183249,#0e1724)}
+#viewport button[aria-pressed=true]{border-color:#95f6ff;color:#a0fcff;box-shadow:0 0 56px #0881dd78}
+#viewport button:focus-visible{z-index:20!important}
+#selected{width:100%;margin:1rem 0}#rows{padding:0;list-style:none;max-height:34vh;overflow:auto}li{padding:.75rem .05rem;border-block-end:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:1rem}
+li button{font:500 .79rem var(--mono);color:var(--accent);overflow-wrap:anywhere}
+li a{white-space:nowrap;font-size:.85rem}
+@media(max-width:900px){main{grid-template-columns:1fr}#viewport{height:55vh;min-height:390px}#viewport button{padding:.45rem}aside{padding-top:0}}
+</style>
+<header>@@BRAND@@ <a href="index.html#tour">← Back to the experiment</a></header>
+<main><section aria-label="Imports"><div id="viewport"><svg aria-hidden="true"></svg></div>
+<nav><button id="prev" aria-label="Rotate left">↶</button><button id="next" aria-label="Rotate right">↷</button><small id="stats"></small></nav></section>
+<aside><small>PUBLIC RUNTIME · v{{version}}</small><h1>Module atlas</h1>
+<p>Drag to orbit. Select a module to follow its direct imports. Static links can miss dynamic dependencies.</p>
+<label for="selected">Focus module</label><select id="selected"></select>
+<small id="count" role="status"></small><ul id="rows"></ul></aside></main>
+<script>
+const {files,links,version}={{atlas}};
+const get=id=>document.getElementById(id),box=get("viewport"),svg=box.querySelector("svg"),pick=get("selected");
+const ids=[...new Set(links.flatMap(([a,b])=>[a,b]))].sort(),adj=new Map();
+for(const [a,b,l] of links)if(!adj.has(a+" "+b))adj.set(a+" "+b,[a,b,l]);
+let focus="bc_diet.py",angle=.3,last;
+function choose(id) {
+  focus=id;pick.value=id;
+  const edges=[...adj.values()].filter(([a,b])=>a===id||b===id);
+  get("count").textContent=edges.length+" direct relationships";
+  get("rows").replaceChildren();
+  for(const [a,b,l] of edges){
+    const row=document.createElement("li"),btn=document.createElement("button"),link=document.createElement("a");
+    btn.textContent=a===id?"→ "+b:"← "+a;
+    btn.onclick=()=>choose(a===id?b:a);
+    link.href="https://github.com/NicolasYusim/better-codebase/blob/v"+version+"/skills/better-codebase/runtime/"+a+"#L"+l;
+    link.textContent="Line "+l+" ↗";link.setAttribute("aria-label",a+" line "+l);
+    row.append(btn,link);get("rows").append(row);
+  }
+  draw();
+}
+const tiles=ids.map(id=>{
+  const btn=document.createElement("button");btn.textContent=id.replace(/^bc_/,"").replace(".py","");
+  btn.setAttribute("aria-label",id);btn.title=id;btn.onclick=()=>choose(id);box.append(btn);
+  pick.add(new Option(id,id));return btn;
+});
+function draw(){
+  const w=box.clientWidth,h=box.clientHeight,pts=new Map(),mobile=w<590;
+  const neighbors=ids.filter(x=>x!==focus),limit=mobile?6:neighbors.length;
+  const offset=Math.floor(angle*neighbors.length/(2*Math.PI));
+  tiles.forEach((item,i)=>{
+    const id=ids[i],on=id===focus,j=(neighbors.indexOf(id)+offset%neighbors.length+neighbors.length)%neighbors.length;
+    const a=mobile?Math.PI*2*j/limit:angle+neighbors.indexOf(id)*Math.PI*2/limit;
+    const depth=Math.cos(a);
+    const x=w*.5+(on?0:w*(mobile?.31:.363)*Math.sin(a)),y=h*.5+(on?0:h*(.396*depth-.06*Math.sin(a)));
+    item.hidden=!on&&j>=limit;if(item.hidden)return;
+    item.setAttribute("aria-pressed",String(on));
+    item.style.zIndex=on?15:Math.round(6+depth*4);
+    item.style.transform="translate("+x+"px,"+y+"px) translate(-50%,-50%) scale("+(on?1.2:mobile?.87:.88+.16*depth)+")";
+    pts.set(id,[x,y]);
+  });
+  svg.replaceChildren();
+  function line(type,attrs){
+    const el=document.createElementNS(svg.namespaceURI,type);for(const k in attrs)el.setAttribute(k,attrs[k]);svg.append(el);
+  }
+  for(let i=0;i<10;i++)line("ellipse",{cx:w/2,cy:h/2,rx:w*.37,ry:h*(.24+i*.022),stroke:"#4276a358",transform:"rotate("+(i-5)*8+" "+w/2+" "+h/2+")"});
+  for(const [a,b] of adj.values()){
+    if(!pts.has(a)||!pts.has(b))continue;
+    const [x,y]=pts.get(a),[u,v]=pts.get(b),hot=a===focus||b===focus;
+    line("path",{d:"M"+x+" "+y+" Q"+w*.5+" "+h*.32+" "+u+" "+v,stroke:a===focus?"#79ffdb":hot?"#70dfff":"#72c3ff42","stroke-dasharray":hot?"8 3":"2 6"});
+  }
+}
+box.onpointerdown=e=>{if(e.target===box){last=e.clientX;box.setPointerCapture(e.pointerId)}};
+box.onpointermove=e=>{if(last!=null){angle+=(e.clientX-last)/120;last=e.clientX;draw()}};
+box.onlostpointercapture=()=>last=null;pick.onchange=()=>choose(pick.value);
+get("next").onclick=()=>{angle+=.68;draw()};get("prev").onclick=()=>{angle-=.68;draw()};
+get("stats").textContent=ids.length+" connected modules · "+adj.size+" import pairs";
+new ResizeObserver(draw).observe(box);choose(focus);
+</script></html>

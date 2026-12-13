@@ -34,6 +34,7 @@ async function checkResponsiveLayout(page) {
 
 async function checkInteractions(page) {
   await page.setViewportSize({width:701, height:718});
+  await page.locator("#extended").press("Space");
   await page.locator("#zero a").press("Enter");
   await page.locator("fieldset input:checked:focus").waitFor();
   const checksTop = () => page.locator("#suite").evaluate(el=>el.getBoundingClientRect().top + scrollY);
@@ -93,6 +94,10 @@ async function main() {
     const name = req.url.slice(prefix.length);
     const types = new Map([["index.html", "text/html"], ["report.html", "text/html"],
                            ["results.json", "application/json"], ["replay.zip", "application/zip"], ["preview.png", "image/png"]]);
+    if (["media.html","universe.html"].includes(name)) types.set(name,"text/html");
+    if (/^media\/[a-z]+\.mp4$/.test(name)) types.set(name,"video/mp4");
+    if (/^media\/[a-z]+\.jpg$/.test(name)) types.set(name,"image/jpeg");
+    if (/^gallery\/[a-z]+\.jpg$/.test(name)) types.set(name,"image/jpeg");
     if (!req.url.startsWith(prefix) || !types.has(name)) return res.writeHead(404).end();
     res.writeHead(200, {"Content-Type": types.get(name)});
     res.end(fs.readFileSync(path.join(directory, name)));
@@ -111,6 +116,32 @@ async function main() {
     });
     await page.goto(base + "index.html");
     await page.addScriptTag({ content: axe.source });
+    assert.equal(await page.locator("#extended").isChecked(),false);
+    for (const expected of data.retained.selections) {
+      assert.equal(await page.locator("#caseStatus").innerText(), "Selection "+expected);
+      await page.locator("#caseNext").click();
+    }
+    for (const label of ["Trace", "Variants", "Module atlas", "Map", "Orbit"]) {
+      await page.locator("#nextView").click();
+      assert.ok((await page.locator("#openView").innerText()).includes(label));
+    }
+    await page.goto(base + "universe.html");
+    await page.locator("#selected").selectOption("bc_core.py");
+    assert.ok(await page.locator("#rows a").count() > 0);
+    assert.match(await page.locator("#rows a").first().getAttribute("href"), /runtime\/bc.*py#L[0-9]+/);
+    await page.goto(base + "media.html");
+    for (const film of ["launch","vertical","walkthrough","loop"]) {
+      await page.locator('nav a[href="#'+film+'"]').click();
+      await page.waitForFunction(key=>document.querySelector("video").dataset.kind===key,film);
+      const video = await page.locator("video").getAttribute("src");
+      assert.equal(video,"media/"+film+".mp4");
+      assert.equal(await page.locator("#save").getAttribute("href"),video);
+      assert.ok(fs.statSync(path.join(directory,video)).size>0);
+      await page.setViewportSize({width:320,height:844});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    await page.goto(base + "index.html");
+    await page.addScriptTag({content:axe.source});
     await checkResponsiveLayout(page);
     await checkInteractions(page);
     await page.goto(base + "index.html");
@@ -126,6 +157,8 @@ async function main() {
     const toggle = page.getByRole("switch");
     await page.setViewportSize({width:390,height:844});
     assert.deepEqual(await page.locator("article mark").allTextContents(), ["< 1","== 0"]);
+    assert.deepEqual(await page.locator(".result strong").allTextContents(), ["2 / 2","2 / 2"]);
+    await toggle.press("Space");
     assert.deepEqual(await page.locator(".result strong").allTextContents(), ["ValueError","−2"]);
     assert.ok(await page.locator(".branches").evaluate(el=>el.getBoundingClientRect().bottom<innerHeight));
     const discovery = page.locator("#discovery");
@@ -205,7 +238,7 @@ async function main() {
     assert.ok(await page.locator("pre").isVisible());
     for (const download of ["results.json", "replay.zip"]) {
       const ready = page.waitForEvent("download");
-      await page.locator('a[href="' + download + '"]').click();
+      await page.locator('a[download][href="' + download + '"]').click();
       const result = await ready;
       assert.deepEqual(fs.readFileSync(await result.path()), fs.readFileSync(path.join(directory, download)));
     }

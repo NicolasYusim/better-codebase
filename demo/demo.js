@@ -177,7 +177,7 @@ function update() {
 
 function changeSuite() {
   refreshSuite();
-  rememberDemo(false);
+  rememberDemo();
   if (!reducedMotion.matches) {
     for (const condition of document.querySelectorAll("article mark")) {
       condition.animate([{outline:"1px solid currentColor"}, {outline:"1px solid transparent"}],
@@ -259,9 +259,6 @@ function restoreDemo() {
   matchTheme();
   refreshSuite();
 }
-if (new URLSearchParams(location.hash.slice(1)).has("inspect")) {
-  window.addEventListener("load",()=>element("inspect").scrollIntoView({block:"start"}),{once:true});
-}
 window.addEventListener("pageshow", () => requestAnimationFrame(() => {
   restoreDemo();
   requestAnimationFrame(() => document.documentElement.classList.add("motion"));
@@ -277,6 +274,14 @@ for (const control of document.querySelectorAll(".progress button")) {
 }
 function updateCommand() {
   const prefix = ["$better-codebase","/better-codebase:better-codebase","/better-codebase","/better-codebase"][element("client").selectedIndex];
+  element("clientLink").href="https://github.com/NicolasYusim/better-codebase#"+["codex","claude-code","mistral-vibe","google-antigravity"][element("client").selectedIndex];
+  element("setup").textContent=[
+    "codex plugin marketplace add NicolasYusim/better-codebase\ncodex plugin add better-codebase@better-codebase",
+    "/plugin marketplace add NicolasYusim/better-codebase\n/plugin install better-codebase@better-codebase",
+    "npx skills@1.10.0 add NicolasYusim/better-codebase --agent mistral-vibe --skill '*'",
+    "npx skills@1.10.0 add NicolasYusim/better-codebase --agent antigravity antigravity-cli --skill '*'"
+  ][element("client").selectedIndex];
+  element("environment").textContent=element("client").selectedIndex===1?"In Claude Code":"In your terminal";
   element("invoke").textContent = prefix+" diet preview my diff. Trace callers, preserve behavior and explain which edits I can drop.";
 }
 element("client").onchange=updateCommand;
@@ -296,7 +301,7 @@ async function copyText(control,text) {
 element("copy").onclick = () => copyText(element("copy"),element("invoke").textContent);
 element("share").onclick = () => {
   const base = location.protocol==="file:" ? "https://nicolasyusim.github.io/better-codebase/" : location.origin+location.pathname;
-  copyText(element("share"),base+fragmentFor(choices.find(input=>input.checked).value));
+  copyText(element("share"),base+fragmentFor(choices.find(input=>input.checked).value,new URLSearchParams(location.hash.slice(1)).has("inspect")));
 };
 
 // A sampled wire surface frames the two outcomes. Construct once. Only its

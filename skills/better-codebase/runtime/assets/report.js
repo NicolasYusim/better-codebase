@@ -768,9 +768,11 @@ window.addEventListener("hashchange", () => {
   if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
   syncTheme();
   restoreView(params);
-  if (!byId("space").open && view < 2 && graph.nodes.length && ["orbit","trace"].includes(params.get("mode"))) {
+  const space=byId("space");
+  if (space.open) space.resetSpace();
+  if (view < 2 && graph.nodes.length && ["orbit","trace"].includes(params.get("mode"))) {
     byId(params.get("mode")==="orbit"?"spaceOrbit":"spaceTrace").click();
-  }
+  } else if (space.open) space.close();
   const panel = linkedPanel(params);
   if (panel) visitPanel(panel);
 });

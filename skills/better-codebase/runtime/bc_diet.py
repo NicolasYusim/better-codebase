@@ -15,7 +15,7 @@ import time
 
 from bc_diet_journal import (_UnverifiedAcceptance, _coverage, _replay_journal, _requirements,
                              _revision, _strings, _text, _resolve, _flag_target, validate_journal,
-                             check_plan, missing_inputs)
+                             check_plan, missing_inputs, history, selection_gaps)
 from bc_diet_review import flag_gap
 from bc_process import run_managed
 
@@ -306,7 +306,9 @@ def _load_state(session):
     keys = {"decisions", "selected_snapshot", "flags", "journal_revision"}
     if state["schema_version"] >= 4:
         keys.add("resolutions")
-    if (state["schema_version"] not in (2, 3, 4, 5, 6) or not isinstance(journal, dict) or set(journal) != keys
+    if state["schema_version"] >= 7:
+        keys.add("rechecks")
+    if (state["schema_version"] not in (2, 3, 4, 5, 6, 7) or not isinstance(journal, dict) or set(journal) != keys
             or keys.intersection(state) or not isinstance(journal["decisions"], list)
             or not isinstance(journal["flags"], list) or (state["schema_version"] == 2 and not journal["flags"])
             or type(journal["journal_revision"]) is not int or journal["journal_revision"] != _revision(journal)):
@@ -330,7 +332,7 @@ def _summary(session, state):
     try:
         review = _replay_journal(state)
         preview.update(review.preview(delta))
-        reasons = list(review.by_tree.get(chosen, ()))
+        reasons = selection_gaps(state, review)
     except _UnverifiedAcceptance as exc:
         # Keep old journals inspectable. Apply, propose and review still reject them.
         reasons = [str(exc)]
@@ -351,6 +353,8 @@ def _save(session, state):
         journal = {key: stored.pop(key) for key in ("decisions", "selected_snapshot", "flags")}
         if state["schema_version"] >= 4:
             journal["resolutions"] = stored.pop("resolutions")
+        if state["schema_version"] >= 7:
+            journal["rechecks"] = stored.pop("rechecks")
         stored["journal"] = dict(journal, journal_revision=_revision(state))
     _json(session / "state.json", stored)
     _put(session / "original.patch", orig_patch)
@@ -420,7 +424,7 @@ def _run_checks(session, state, tree):
     assets = session / "acceptance"
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    for check, replay in check_plan(state["contract"], state["decisions"]):
+    for check, replay in check_plan(state, history(state), records):
         row = {"id": check["id"], "covers": check["covers"], "argv": check["argv"], "snapshot": tree}
         if replay:
             row["replay_of"] = replay
@@ -515,7 +519,7 @@ def capture(args):
         for name in contract.get("consumers", []):
             _git(store, "cat-file", "-e", f"{tree}:{name}", store=store)
         _git(store, "update-ref", "refs/diet/original", tree, store=store)
-        state = {"schema_version": 6, "flags": [], "resolutions": [], **limits, "checks_used": 0, "source": source, "base": base,
+        state = {"schema_version": 7, "rechecks": [], "flags": [], "resolutions": [], **limits, "checks_used": 0, "source": source, "base": base,
                  "original_snapshot": tree, "selected_snapshot": tree, "index_snapshot": staged,
                  "asset_digests": digests,
                  "contract": contract, "review_snapshot_id": review_snapshot,
@@ -677,7 +681,7 @@ def propose(args):
                 row["reason"] = "candidate failed an agreed check"
             elif review.conflict(candidate):
                 row.update(status="unverified", reason=review.conflict(candidate))
-            elif missing_inputs(state["decisions"], row["checks"]):
+            elif missing_inputs(state, history(state), row["checks"]):
                 row.update(status="unverified", reason="Previous failing input unavailable. Restore it or recapture with stable checks.")
             elif unchecked:
                 row.update(status="unverified", reason="Unchecked behavior: " + " / ".join(unchecked))
@@ -941,6 +945,26 @@ def _compare_structure(session, state):
     return delta
 
 
+def recheck(args):
+    """Reassess a retained selection without spending a proposal or writing the checkout."""
+    session = Path(args.session).resolve()
+    with _locked(session):
+        state = _load_state(session)
+        review = _replay_journal(state)
+        if state["schema_version"] < 7:
+            raise ValueError("recapture to enable selection rechecks")
+        if args.snapshot != review.chosen or args.expect_revision != review.revision:
+            raise ValueError("selection or journal changed; inspect diet show")
+        if review.chosen == state["original_snapshot"]:
+            raise ValueError("no selected reduction to recheck")
+        if state["checks_used"] >= state["max_checks"]:
+            raise ValueError("check budget exhausted")
+        checks = _run_checks(session, state, review.chosen)
+        state["rechecks"].append(dict(journal_revision=review.revision, after_attempt=len(state["decisions"]),
+                                     snapshot=review.chosen, checks=checks, unverified=_coverage(state, checks)))
+        return _save(session, state)
+
+
 def show(args):
     session = Path(args.session).resolve()
     with _locked(session):
@@ -982,11 +1006,14 @@ def add_parser(subparsers):
     output = ops.add_parser("restore", help="materialize either variant in a new directory")
     output.add_argument("--variant", choices=["original", "reduced", "index"], required=True)
     output.add_argument("--out", required=True)
+    retry = ops.add_parser("recheck", help="rerun required inputs on the selected reduction")
+    retry.add_argument("--snapshot", required=True)
+    retry.add_argument("--expect-revision", required=True, type=int)
     summary = ops.add_parser("show", help="export comparison and decision evidence")
     summary.add_argument("--compare-structure", action="store_true",
                          help="also extract both retained trees and compare their symbols and directed relations")
     for command, func in [(cap, capture), (proposal, propose), (warning, flag), (output, restore),
-                          (write, apply), (confirm, resolve),
+                          (write, apply), (confirm, resolve), (retry, recheck),
                           (summary, show)]:
         command.add_argument("--session", required=True)
         command.set_defaults(func=func)

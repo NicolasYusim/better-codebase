@@ -63,7 +63,7 @@ class Review:
         self.by_tree.setdefault(item["snapshot"], {})[item["reason"]] = None
 
     def advance(self, kind, event):
-        if kind == "proposal":
+        if kind in ("proposal", "recheck"):
             event = dict(event, checks=_outcomes(event["checks"]))
         self.context = identity([self.context, kind, event, self.chosen])
         self.revision += 1

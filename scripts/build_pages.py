@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 
@@ -14,6 +15,23 @@ sys.path.insert(0, str(RUNTIME))
 from bc_core import VERSION
 from bc_render import ASSETS, identity, render_html
 from bc_review import validate_report
+
+
+def module_atlas():
+    """Extract only shipped Python files. Do not include checkout metadata or private reports."""
+    from bc_graph_python import extract
+    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "*.py"], cwd=RUNTIME)
+    names = sorted(name for name in tracked.decode().split("\0") if name and "/" not in name
+                   and Path(name).stem.isidentifier() and not (RUNTIME / name).is_symlink())
+    graph = extract(RUNTIME, names)
+    files = {n["id"]: n["path"] for n in graph["nodes"]}
+    edges = set()
+    for e in graph["edges"]:
+        if e["relation"] in ("imports_from", "imports") and e["resolution"] == "resolved":
+            a, b = files[e["source"]], files[e["target"]]
+            if a in names and b in names and a != b:
+                edges.add((a,b,e["evidence"]["line"]))
+    return json.dumps(dict(files=names, links=sorted(edges), version=VERSION))
 
 
 def build(out):
@@ -33,18 +51,35 @@ def build(out):
     for key, value in identity().items():
         page = page.replace("@@" + key + "@@", value)
     page = page.replace("@@THEME_JS@@", (ASSETS / "theme.js").read_text(encoding="utf8"))
-    for file in ("demo.css", "demo.js"):
+    for file in ("demo.css", "demo.js", "optics.js", "showcase.css", "showcase.js"):
         page = page.replace("{{" + file + "}}", (demo / file).read_text(encoding="utf8"))
     page = page.replace("{{results}}", json.dumps(data, ensure_ascii=True).replace("<", "\\u003c"))
     (out / "index.html").write_text(page, encoding="utf8", newline="\n")
     shutil.copyfile(REVIEW / "report.html", out / "report.html")
     shutil.copyfile(ROOT / "assets/preview.png", out / "preview.png")
     shutil.copyfile(DIET / "results.json", out / "results.json")
+    for name in ("media", "universe"):
+        page = (demo / (name+".html")).read_text(encoding="utf8")
+        for key, value in identity().items():
+            page = page.replace("@@"+key+"@@",value)
+        page = page.replace("{{atlas}}",module_atlas()).replace("{{version}}",VERSION)
+        (out / (name+".html")).write_text(page,encoding="utf8",newline="\n")
+    artwork = {
+        "media": ("cover.jpg", "github.jpg", "story.jpg", "x.jpg",
+                  "launch.mp4", "loop.mp4", "vertical.mp4", "walkthrough.mp4"),
+        "gallery": ("map.jpg", "orbit.jpg", "trace.jpg", "variants.jpg", "atlas.jpg"),
+    }
+    for folder, names in artwork.items():
+        (out / folder).mkdir()
+        for name in names:
+            source = ROOT / "assets" / folder / name
+            if source.resolve() != source or not source.is_file():
+                raise ValueError(f"expected regular release asset {name}")
+            shutil.copyfile(source, out / folder / name)
     sources = [ROOT / "LICENSE", DIET / "replay.py", DIET / "matrix.py", REVIEW / "observation.json"]
     fixture = ROOT / "evals/cases/diet/public-checkout/repo"
     sources += [fixture / p for p in ("checkout.py", "pricing.py", "tests/test_pricing.py")]
     # Only tracked distribution files. Neither private captures nor local dependencies belong here.
-    import subprocess
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "skills/better-codebase/runtime/"], cwd=ROOT)
     sources += [ROOT / name for name in tracked.decode().split("\0") if name]
     with ZipFile(out / "replay.zip", "w") as archive:

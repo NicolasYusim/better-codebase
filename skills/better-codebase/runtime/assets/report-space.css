@@ -44,3 +44,26 @@
   #sky .space-node {min-width:8rem;padding:.85rem 1.15rem}
   #sky .space-node.primary {padding:1rem 1.6rem}
 }
+
+#spacePaths {padding:.4rem 1.2rem;background:var(--input)}
+#spacePaths select {max-width:100%;width:100%;min-height:38px;border:1px solid var(--rule);background:var(--panel);padding:6px .8rem;color:var(--secondary);border-radius:10px;font:500 .84rem var(--sans)}
+#sky {background:radial-gradient(ellipse at 52% 49%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 63%),var(--dots) center/23px 23px,var(--graph-bg)}
+#sky::after {content:"";position:absolute;inset:9% 11%;border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);pointer-events:none;border-radius:50%;transform:rotate(7deg);box-shadow:0 0 22px var(--selection),inset 0 0 44px var(--selection);z-index:-1}
+#sky[data-mode=trace]::after {display:none}
+#sky .space-node {background:linear-gradient(145deg,color-mix(in srgb,var(--graph-card) 85%,var(--accent)),var(--graph-card) 50%);border-top-color:var(--muted)}
+#sky .space-node.primary {border-color:var(--accent);box-shadow:inset 0 2px 0 var(--accent),0 4px 0 var(--rule),0 0 56px var(--selection)}
+#sky .primary span {overflow-wrap:anywhere;white-space:normal;max-height:4.2em}
+#spaceEvidence strong {min-width:0;overflow-wrap:anywhere}
+#sky path {filter:drop-shadow(0 0 3px var(--accent))}
+@media(prefers-reduced-motion:no-preference){
+  #sky .possible {animation:signal-space 1.35s linear 2}
+  #sky .space-node:not(.primary){animation:enter-space .35s ease-out}
+  @keyframes signal-space{to{stroke-dashoffset:-55}}
+  @keyframes enter-space{from{opacity:.2;translate:0 6px}}
+}
+@media(max-width:640px){
+  #sky {height:clamp(270px,41dvh,395px)}
+  #spacePaths {padding:.3rem .7rem}
+  #sky .space-node {font-size:.78rem;min-width:0}
+  #spaceEvidence {padding:.6rem .8rem}
+}

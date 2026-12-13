@@ -193,6 +193,74 @@ class DietTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "later failing input"):
             self.confirm(failed, 0)
 
+    def retained_input(self, first="-1", **options):
+        source, weak = self.changing_inputs()
+        source.write_text(first)
+        check = self.contract["checks"][-1]
+        check["case_file"] = str(source)
+        check["argv"][-1] = "{case}"
+        self.session = self.path / "retained"
+        self.capture(*(arg for key, value in options.items() for arg in ("--"+key.replace("_", "-"), value)))
+        return source, weak
+
+    def test_selection_requires_late_counterexample_even_after_last_attempt(self):
+        source, weak = self.retained_input(max_attempts=2)
+        self.propose(new=weak)
+        source.write_text("-2")
+        result = self.propose(weak, weak + "# unchanged rule\n")
+        self.assertEqual(result["selection_status"], "unverified")
+        for check in (lambda: self.apply_preview(result), lambda: bc_diet.validate_journal(result)):
+            with self.assertRaisesRegex(ValueError, "required input"):
+                check()
+        verified = self.run_diet("recheck", "--snapshot", result["selected_snapshot"], "--expect-revision", 2)
+        self.assertEqual(verified["selection_status"], "unverified")
+        self.assertEqual(verified["rechecks"][0]["checks"][2]["status"], "failed")
+        with self.assertRaisesRegex(ValueError, "unresolved"):
+            self.apply_preview(verified)
+        self.assertEqual((self.repo/"pricing.py").read_text(), replay.ORIGINAL)
+
+    def test_valid_selection_rechecked_without_spending_an_attempt(self):
+        source, weak = self.retained_input(max_attempts=2)
+        first = self.propose()
+        source.write_text("-2")
+        pending = self.propose(replay.REDUCED, weak)
+        self.assertEqual(pending["selection_status"], "unverified")
+        args = ["recheck", "--snapshot", first["selected_snapshot"], "--expect-revision"]
+        with self.assertRaisesRegex(ValueError, "changed"):
+            self.run_diet(*args, 1)
+        verified = self.run_diet(*args, 2)
+        self.assertEqual(verified["selection_status"], "accepted")
+        self.assertEqual(len(verified["decisions"]), 2)
+        self.assertEqual(verified["journal_revision"], 3)
+        with self.assertRaisesRegex(ValueError, "changed"):
+            self.apply_preview(pending)
+        self.assertEqual(self.apply_preview(verified)["status"], "applied")
+        verified["rechecks"][0]["checks"].pop()
+        with self.assertRaises(ValueError):
+            bc_diet.validate_journal(verified)
+
+    def test_passed_and_failed_baseline_cases_stay_required(self):
+        for original in (replay.ORIGINAL, replay.ORIGINAL.replace("< 1", "in (-1, 0)")):
+            (self.repo/"pricing.py").write_text(original)
+            source, weak = self.retained_input("-2")
+            source.write_text("-1")
+            result = self.propose(original, weak)
+            self.assertEqual(result["decisions"][0]["status"], "rejected")
+            self.assertEqual(result["decisions"][0]["checks"][-1]["replay_of"], result["baseline"][-1]["case_sha256"])
+            self.assertEqual(self.propose(original, replay.REDUCED)["selection_status"], "accepted")
+            self.session = self.path / "second-session"
+            self.contract["checks"].pop()
+            if original == replay.ORIGINAL:
+                (self.path / "retained").rename(self.path / "first-retained")
+
+    def test_identical_current_case_only_spends_one_check(self):
+        source, weak = self.retained_input("-2", max_checks=9)
+        self.propose(new=weak)
+        result = self.propose()
+        self.assertEqual(result["checks_used"], 9)
+        self.assertEqual(result["selection_status"], "accepted")
+        self.assertEqual(len(result["decisions"][-1]["checks"]), 3)
+
     def test_replay_counterexample_on_comment_and_repair(self):
         source, weak = self.changing_inputs()
         check = self.contract["checks"][-1]
@@ -202,7 +270,8 @@ class DietTest(unittest.TestCase):
         self.capture()
         source.write_text("-2")
         first = self.propose(new=weak)
-        case = first["decisions"][0]["checks"][-1]["case_sha256"]
+        case = first["decisions"][0]["checks"][2]["case_sha256"]
+        self.assertEqual(first["decisions"][0]["checks"][3]["replay_of"], first["baseline"][2]["case_sha256"])
         source.write_text("-1")
         cosmetic = self.propose(new=weak + "# same rule\n")
         self.assertEqual(cosmetic["decisions"][-1]["status"], "rejected")
@@ -210,7 +279,7 @@ class DietTest(unittest.TestCase):
         self.assertEqual((checks[-2]["status"], checks[-1]["status"]), ("passed", "failed"))
         self.assertEqual(checks[-1]["replay_of"], case)
         fixed = self.propose()
-        self.assertEqual(fixed["checks_used"], 14)
+        self.assertEqual(fixed["checks_used"], 15)
         self.assertEqual(self.apply_preview()["status"], "applied")
         fixed["decisions"][-1]["checks"].pop()
         with self.assertRaisesRegex(ValueError, "previous failing input"):
@@ -249,6 +318,7 @@ class DietTest(unittest.TestCase):
         state_path = self.session / "state.json"
         legacy = json.loads(state_path.read_bytes())
         legacy["schema_version"] = 4
+        legacy["journal"].pop("rechecks")
         journal = legacy["journal"]
         journal["decisions"][-1].update(status="accepted")
         journal["selected_snapshot"] = journal["decisions"][-1]["snapshot"]
@@ -568,7 +638,7 @@ class DietTest(unittest.TestCase):
             replay.write_json(path, state)
             with self.assertRaisesRegex(ValueError, "flag"):
                 self.apply_preview()
-        for value in (None, 1, 3, 7):
+        for value in (None, 1, 3, 8):
             replay.write_json(path, dict(json.loads(saved), schema_version=value))
             with self.assertRaises(ValueError):
                 self.apply_preview()

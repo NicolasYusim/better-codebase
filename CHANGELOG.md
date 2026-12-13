@@ -2,6 +2,15 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.3.1] - 2026-12-14
+
+- Suspend an earlier Diff Diet selection when a later failure reveals a missing input. Require that evidence before applying or exporting a verified comparison.
+- Run `diet recheck` against the selected snapshot without spending a proposal. New format 7 captures replay declared baseline cases and distinct failed inputs within the check budget. Read older histories in place.
+- Bind graph observations to extracted results as well as extractor inputs. Reinspect evidence if extraction fails or changes coverage.
+- Navigate all neighbors in Orbit and reopen a Trace step. Explore a larger map of the runtime imports.
+- [Reproduce 12 paired controls](evals/results/0.3.1-retention/README.md) for changing test inputs. Replay the checkout failure on −2 in the demo.
+- Watch four films in the browser, download the offline demo and use the new media kit.
+
 ## [0.3.0] - 2026-12-13
 
 - Preview Git conversions before applying a reduction. Preserve unrelated edits on recovery.
