@@ -1,0 +1,2 @@
+# Preserve the exact bytes used by the Diff Diet patch digests.
+examples/diff-diet/*.patch -text
