@@ -86,9 +86,31 @@ python3 "$BC" diet flag --session "$SESSION" --snapshot "$SNAPSHOT" \
 python3 "$BC" diet show --session "$SESSION"
 ```
 
-Check `selection_status`, `selection_gaps` and `flags`. The accepted attempt stays in `decisions`. Its selection becomes `unverified`. Each distinct reason for that tree increments `journal_revision` once. No patch, extra attempt or check is required. A flag and an apply use the same session lock. If the session is busy, inspect the outcome before retrying. A flag never undoes an earlier apply.
+Check `selection_status`, `selection_gaps` and `flags`. The accepted attempt stays in `decisions`. Its selection becomes `unverified`. Use `--requirement ID` to identify an affected criterion or public contract. Each distinct reason and requirement for that tree increments `journal_revision` once. No patch, extra attempt or check is required. A flag and an apply use the same session lock. If the session is busy, inspect the outcome before retrying. A flag never undoes an earlier apply.
 
-Keep the reason specific and free of personal or confidential details. Reports can include it. On the first flag, the session moves to journal format 2. Use 0.2.6 or later for that session, including recovery. Earlier sessions need no manual conversion. Keep the flag with the tree for the whole capture. If attempts remain, propose a different tree. To verify the same code with stronger checks, start a fresh capture.
+Keep the reason specific and free of personal or confidential details. Reports can include it. Use 0.2.7 or later for format 3, used by new captures and when adding a flag to an older session. Open earlier sessions directly. If an earlier runtime silently replaced a flagged selection, inspect the history and recapture with stronger checks. Use `restore` to recover retained files even when the check history is incomplete.
+
+## Review a replacement
+
+Keep the original flag on its tree. Review each replacement independently before proposing it. Verify the actual delta against every earlier flag, including previously addressed cases. A comment, formatting edit or unrelated change cannot establish that a behavior was fixed. If a new test is needed, start a fresh capture with stronger checks on both variants.
+
+Keep a separate JSON file under reviewer control. Fill in the selected parent and revision from the reviewed `diet show` result. Use the SHA-256 of the exact delta bytes. Number the entries of `flags` from 1 in journal order and record specific evidence for each.
+
+```json
+{
+  "parent_snapshot": "<full selected_snapshot>",
+  "journal_revision": 3,
+  "patch_sha256": "<SHA-256 of the reviewed delta>",
+  "evidence": {"1": "The restored quantity < 1 guard rejects −2 before multiplication."}
+}
+```
+
+```sh
+python3 "$BC" diet propose --session "$SESSION" --proposal "$PROPOSAL" \
+  --patch "$DELTA" --resolution "$REVIEW"
+```
+
+Omitting the review keeps a passing replacement unverified. A failed check still rejects it. Even a reviewed patch cannot select the exact flagged tree. The runtime binds evidence to the patch, parent and revision and checks all agreed commands. The host must enforce reviewer independence and assess the explanation. Keep the session and reviewer file outside the proposing agent's write access.
 
 ## Check the journal when reporting
 
@@ -102,7 +124,7 @@ python3 "$BC" recheck --repo "$REPO" --report "$RUN/report.json" --diet-session 
 
 Use the captured base if it differs from HEAD. An outdated or unrelated comparison fails the second command. Inspect `diet show` and review changes before re-exporting. A flagged selection blocks both application and report validation. Once a different tree is selected, the Variants view shows the earlier flag alongside its accepted attempt.
 
-Treat `--diet-result` alone as historical evidence. An offline copy cannot see later flags. A plain `recheck` can return `same_snapshot` when source bytes match but a new flag exists. Include `--diet-session` to check the journal too. Use `diet apply` against the live session for the final check.
+Treat `--diet-result` alone as historical evidence. An offline copy cannot see later flags. A plain `recheck` can return `same_snapshot` when source bytes match but a new flag exists. Include `--diet-session` to check the journal and the full capture too. Inspect `review_snapshot`, `diet_source_freshness`, `diet_journal` and `requires_reinspection`. A stale journal fails the command. Computing optional structure can change `structure_freshness` without invalidating the approved patch. Export an excluded scope separately because the entire comparison can contain arbitrary check output. Use `diet apply` against the live session for the final check.
 
 ## Recover or apply
 
@@ -112,8 +134,11 @@ Use `show --compare-structure` to extract both immutable variants locally and re
 python3 "$BC" diet restore --session "$SESSION" --variant original --out "$RESTORED_ORIGINAL"
 python3 "$BC" diet restore --session "$SESSION" --variant reduced --out "$RESTORED_REDUCED"
 python3 "$BC" diet restore --session "$SESSION" --variant index --out "$RESTORED_STAGED"
-python3 "$BC" diet apply --session "$SESSION"
+python3 "$BC" diet apply --session "$SESSION" \
+  --expect-snapshot "$SNAPSHOT" --expect-revision "$REVISION"
 ```
+
+Pin `SNAPSHOT` and `REVISION` to the full `selected_snapshot` and `journal_revision` from the preview the user approved. Both arguments are required even with a legacy capture. Never refresh them automatically on failure. Review the new comparison and obtain approval again. The session lock covers both comparisons and the write.
 
 Restore requires a new directory outside both the source and session. Each restore materializes the complete corresponding file tree, including tracked file modes that the filesystem can represent. The `index` variant recovers separately staged file contents. `apply` is the explicit write operation on the original checkout. Use it within an authorized implementation scope. It checks branch, HEAD, Git index and working bytes, preflights the delta and applies only the original-to-selected change to the working tree. It leaves the index intact. Reapplying the same selected bytes is idempotent. If the checkout drifts, capture a new session.
 

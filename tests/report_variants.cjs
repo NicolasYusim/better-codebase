@@ -22,6 +22,10 @@ async function checkVariantHistory(page, url, render, sample) {
     assert.match(await chosen.innerText(), /candidate-1/);
     assert.ok(Math.abs((await attempts.nth(1).boundingBox()).y - start) <= 1, "History moved on keypress");
 
+    await attempts.nth(2).click();
+    assert.match(await page.locator(".resolved-flag").innerText(), /Replacement reviewed · Flag 1/);
+    assert.ok(Math.abs((await attempts.nth(1).boundingBox()).y - start) <= 1, "Replacement moved history");
+    await attempts.nth(0).click();
     await page.locator("#theme").click();
     assert.equal(new URL(page.url()).hash, "#view=variants&theme=light&panel=browse");
     await page.reload();

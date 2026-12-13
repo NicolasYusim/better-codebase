@@ -204,7 +204,7 @@ def validate_report(report):
     if diet is not None:
         from bc_diet import validate_journal
         validate_journal(diet)
-        if diet["schema_version"] == 2 and "journal_revision" not in diet:
+        if diet["schema_version"] >= 2 and "journal_revision" not in diet:
             raise ValueError("flagged Diff Diet report is missing its journal revision")
     seen = set()
     selected = set(snap["selected"])

@@ -177,7 +177,7 @@ def replay(out, with_report=False):
                           "requirements": ["invalid", "negative", "public"]})
     selected = diet("propose", "--proposal", proposal, "--patch", delta)
     flagged = diet("flag", "--snapshot", selected["selected_snapshot"],
-                   "--reason", "The guard lists −1 and zero. No check covers charge(−2).")
+                   "--requirement", "negative", "--reason", "The guard lists −1 and zero. No check covers charge(−2).")
     if flagged["selection_status"] != "unverified":
         raise RuntimeError("expected a blocked selection")
     delta = patch(out, "remove-guard.patch", narrow, BASE)
@@ -185,14 +185,21 @@ def replay(out, with_report=False):
                           "purpose": "Reject nonpositive quantities.", "reduction": "Remove the guard.",
                           "challenger": "Exercise the documented ValueError through the public caller.",
                           "requirements": ["invalid", "negative"]})
-    diet("propose", "--proposal", proposal, "--patch", delta)
+    challenged = diet("propose", "--proposal", proposal, "--patch", delta)
     delta = patch(out, "preserve-guard.patch", narrow, REDUCED)
     write_json(proposal, {"verdict": "try", "patch_sha256": hashlib.sha256(delta.read_bytes()).hexdigest(),
                           "purpose": "Reject every nonpositive quantity.",
                           "reduction": "Restore the original range check inline.",
                           "challenger": "Keep the original condition and error message.",
                           "requirements": ["invalid", "negative", "public"]})
-    result = diet("propose", "--proposal", proposal, "--patch", delta)
+    resolution = out / "resolution.json"
+    write_json(resolution, {
+        "parent_snapshot": challenged["selected_snapshot"],
+        "journal_revision": challenged["journal_revision"],
+        "patch_sha256": hashlib.sha256(delta.read_bytes()).hexdigest(),
+        "evidence": {"1": "The original quantity < 1 guard covers −2 and every negative integer."},
+    })
+    result = diet("propose", "--proposal", proposal, "--patch", delta, "--resolution", resolution)
     if [d["status"] for d in result["decisions"]] != ["accepted", "rejected", "accepted"]:
         raise RuntimeError("unexpected decisions; inspect " + str(session / "comparison.json"))
     if with_report:

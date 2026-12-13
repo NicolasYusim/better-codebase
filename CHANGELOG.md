@@ -2,6 +2,14 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.2.7] - 2026-12-13
+
+- Apply the exact reviewed selection. Supply both `--expect-snapshot` and `--expect-revision` from the approved preview, including when opening an older session.
+- Carry reviewer flags into replacement attempts. Attach a separate patch-bound review with `--resolution` or capture again with stronger checks. A new journal uses format 3 and requires 0.2.7 or later.
+- Check recorded commands, requirement coverage, outcomes and budgets before trusting a decision. Separate source freshness from journal and optional structure changes on recheck.
+- Respect custom Git excludes files in Diff Diet. Export a count-only summary or a full private report. Keep reviews with `--exclude` separate from full comparisons.
+- Distribute impact results across changed paths, prioritize likely consumers and nearby declarations, and expand the two-hop view offline. Rebuild damaged caches and resolve Python package exports before unloaded submodules.
+
 ## [0.2.6] - 2026-12-13
 
 - Record missing evidence with `diet flag` even after the last attempt and check. A flag blocks application of the reviewed snapshot and preserves the original decision, both budgets and the checkout.

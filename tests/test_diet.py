@@ -37,7 +37,13 @@ class DietTest(unittest.TestCase):
         replay.write_json(self.contract_file, self.contract)
         return self.run_diet("capture", "--repo", self.repo, "--contract", self.contract_file, *args)
 
-    def propose(self, old=replay.ORIGINAL, new=replay.REDUCED, path="pricing.py", verdict="try", extra="", **fields):
+    def apply_preview(self, preview=None):
+        preview = preview or json.loads((self.session / "comparison.json").read_bytes())
+        return self.run_diet("apply", "--expect-snapshot", preview["selected_snapshot"],
+                             "--expect-revision", preview["journal_revision"])
+
+    def propose(self, old=replay.ORIGINAL, new=replay.REDUCED, path="pricing.py", verdict="try", extra="",
+                resolution=None, **fields):
         patch = replay.patch(self.path, "delta.patch", old, new, path)
         if extra:
             with patch.open("ab") as stream:
@@ -49,12 +55,130 @@ class DietTest(unittest.TestCase):
             "patch_sha256": hashlib.sha256(patch.read_bytes()).hexdigest(),
             **fields,
         })
-        result = self.run_diet("propose", "--proposal", self.path / "proposal.json", "--patch", patch)
+        args = []
+        if resolution is not None:
+            preview = self.run_diet("show")
+            path = self.path / "resolution.json"
+            replay.write_json(path, dict(parent_snapshot=preview["selected_snapshot"],
+                                         journal_revision=preview["journal_revision"],
+                                         patch_sha256=hashlib.sha256(patch.read_bytes()).hexdigest(),
+                                         evidence=resolution))
+            args = ["--resolution", path]
+        result = self.run_diet("propose", "--proposal", self.path / "proposal.json", "--patch", patch, *args)
         self.assertEqual(result, self.run_diet("show"))
         return result
 
     def flag(self, snapshot, reason="Negative quantities remain untested"):
         return self.run_diet("flag", "--snapshot", snapshot, "--reason", reason)
+
+    def test_apply_requires_the_reviewed_selection_and_revision_under_lock(self):
+        self.capture()
+        first = self.propose()
+        second = self.propose(replay.REDUCED, replay.REDUCED.replace("< 1", "== 0"))
+        for stale in (first, dict(second, selected_snapshot=first["selected_snapshot"]),
+                      dict(second, journal_revision=first["journal_revision"])):
+            with self.assertRaisesRegex(ValueError, "changed after review"):
+                self.apply_preview(stale)
+        self.assertEqual((self.repo / "pricing.py").read_text(), replay.ORIGINAL)
+        with patch("sys.stderr"), self.assertRaises(SystemExit):
+            self.run_diet("apply")
+        self.propose(replay.REDUCED.replace("< 1", "== 0"), replay.BASE)
+        with self.assertRaisesRegex(ValueError, "changed after review"):
+            self.apply_preview(second)
+
+    def test_flags_follow_cosmetic_edits_and_require_separate_patch_review(self):
+        self.capture("--max-attempts", "6")
+        weak = replay.REDUCED.replace("< 1", "== 0")
+        selected = self.propose(new=weak)["selected_snapshot"]
+        with self.assertRaisesRegex(ValueError, "unknown flagged"):
+            self.run_diet("flag", "--snapshot", selected, "--reason", "Check range", "--requirement", "unknown")
+        self.run_diet("flag", "--snapshot", selected, "--reason", "Check range", "--requirement", "invalid")
+        for new in (weak+"# note\n", weak.replace("== 0", "==0")):
+            result = self.propose(weak, new, resolution_ignored="a claim")
+            self.assertEqual(result["decisions"][-1]["status"], "unverified")
+            self.assert_selection_blocked(result)
+        with self.assertRaisesRegex(ValueError, "missing evidence"):
+            self.propose(weak, replay.REDUCED, resolution={})
+        fixed = self.propose(weak, replay.REDUCED, resolution={"1": "The original comparison excludes all negatives."})
+        self.assertEqual(fixed["selection_status"], "accepted")
+        with self.assertRaisesRegex(ValueError, "stale"):
+            self.run_diet("propose", "--proposal", self.path / "proposal.json", "--patch", self.path / "delta.patch",
+                          "--resolution", self.path / "resolution.json")
+        self.assertEqual(self.apply_preview(fixed)["status"], "applied")
+
+    def test_missing_or_altered_evidence_cannot_validate_or_apply(self):
+        self.capture()
+        preview = self.propose()
+        state_path = self.session / "state.json"
+        original = state_path.read_bytes()
+        for edit in ("drop", "duplicate", "argv", "covers", "counter", "code", "baseline"):
+            state = json.loads(original)
+            checks = state["journal"]["decisions"][0]["checks"]
+            if edit == "drop":
+                checks.pop()
+            elif edit == "duplicate":
+                checks[-1] = checks[0]
+            elif edit == "counter":
+                state["checks_used"] -= 1
+            elif edit == "baseline":
+                state["baseline"].pop()
+            elif edit == "code":
+                checks[0]["exit_code"] = 1
+            else:
+                checks[0][edit] = ["altered"]
+            replay.write_json(state_path, state)
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                self.apply_preview(preview)
+            with self.assertRaises(ValueError), bc_diet.checked_comparison(self.session, None):
+                self.fail("partial history was trusted")
+        self.run_diet("restore", "--variant", "original", "--out", self.path / "recovered")
+
+    def test_capture_honors_custom_global_excludes(self):
+        home = self.path / "home"
+        home.mkdir()
+        (home / ".gitconfig").write_text("[core]\n    excludesFile = ~/rules\n")
+        (home / "rules").write_text("private-note.txt\n")
+        note = self.repo / "private-note.txt"
+        note.write_text("fixture")
+        with patch.dict("os.environ", {"HOME": str(home), "USERPROFILE": str(home)}):
+            self.capture()
+            self.run_diet("restore", "--variant", "original", "--out", self.path / "copy")
+            self.assertFalse((self.path / "copy" / note.name).exists())
+            preview = self.propose()
+            note.write_text("changed")
+            self.assertEqual(self.apply_preview(preview)["status"], "applied")
+            self.assertEqual(note.read_text(), "changed")
+
+    def test_exclusions_and_derived_structure_do_not_mask_source_drift(self):
+        self.capture()
+        preview = self.propose()
+        export = self.path / "export.json"
+        replay.write_json(export, preview)
+        live = ["--diet-session", str(self.session)]
+        args = ["review", "--repo", str(self.repo), "--graph", "off"]
+        for inputs in (live, ["--diet-result", str(export)]):
+            opts = replay.runtime_parser().parse_args([*args, *inputs, "--exclude", "pricing.py"])
+            with self.assertRaisesRegex(ValueError, "exclude"):
+                opts.func(opts)
+        report = replay.run_cli(*args, *live)
+        saved = self.path / "saved.json"
+        replay.write_json(saved, report)
+        self.run_diet("show", "--compare-structure")
+        self.assertIn("structural_comparison", replay.run_cli(*args, *live, "--diet-result", export)["diet"])
+        check = ["recheck", "--repo", self.repo, "--report", saved, *live]
+        refreshed = replay.run_cli(*check)
+        self.assertEqual(refreshed["structure_freshness"], "changed")
+        self.assertFalse(refreshed["requires_reinspection"])
+        # Reproduce a pre-0.2.7 report with a narrower inventory.
+        narrow = replay.run_cli(*args, "--exclude", "pricing.py")
+        narrow["diet"] = report["diet"]
+        replay.write_json(saved, narrow)
+        (self.repo / "pricing.py").write_text(replay.BASE)
+        result = replay.run_cli(*check)
+        self.assertEqual(result["review_snapshot"], "same_snapshot")
+        self.assertEqual(result["diet_source_freshness"], "changed")
+        self.assertTrue(result["requires_reinspection"])
+        self.assertEqual(result["freshness"], "changed_snapshot")
 
     def test_flag_after_last_attempt_and_check_preserves_choices_and_budgets(self):
         self.capture("--max-checks", 8)
@@ -95,26 +219,26 @@ class DietTest(unittest.TestCase):
                 self.flag(tree, reason)
         self.assertEqual(self.run_diet("show"), accepted)
         self.flag(selected)
-        fixed = self.propose(weak, replay.REDUCED)
+        fixed = self.propose(weak, replay.REDUCED, resolution={"1": "Restored the full range guard."})
         self.assertEqual(fixed["selection_status"], "accepted")
         self.assertEqual(fixed["selection_gaps"], [])
         retry = self.propose(replay.REDUCED, weak)
         self.assertEqual(retry["decisions"][-1]["status"], "unverified")
         self.assertIn(retry["flags"][0]["reason"], retry["decisions"][-1]["reason"])
-        self.assertEqual(self.run_diet("apply")["snapshot"], fixed["selected_snapshot"])
+        self.assertEqual(self.apply_preview()["snapshot"], fixed["selected_snapshot"])
 
     def test_flag_and_apply_serialize_and_never_undo_applied_files(self):
         self.capture("--max-attempts", 1)
         selected = self.propose()["selected_snapshot"]
         with bc_diet._locked(self.session):
-            for command in (lambda: self.flag(selected), lambda: self.run_diet("apply")):
+            for command in (lambda: self.flag(selected), lambda: self.apply_preview()):
                 with self.assertRaisesRegex(ValueError, "busy"):
                     command()
         index = bc_diet._index(self.repo)
-        self.assertEqual(self.run_diet("apply")["status"], "applied")
+        self.assertEqual(self.apply_preview()["status"], "applied")
         self.flag(selected)
         with self.assertRaisesRegex(ValueError, "unresolved limitations"):
-            self.run_diet("apply")
+            self.apply_preview()
         self.assertEqual((self.repo / "pricing.py").read_text(), replay.REDUCED)
         self.assertEqual(bc_diet._index(self.repo), index)
 
@@ -132,16 +256,16 @@ class DietTest(unittest.TestCase):
             state["journal"]["flags"][0][key] = value
             replay.write_json(path, state)
             with self.assertRaisesRegex(ValueError, "flag"):
-                self.run_diet("apply")
-        for value in (None, 1, 3):
+                self.apply_preview()
+        for value in (None, 1, 4):
             replay.write_json(path, dict(json.loads(saved), schema_version=value))
             with self.assertRaises(ValueError):
-                self.run_diet("apply")
+                self.apply_preview()
         state = json.loads(saved)
         state["journal"]["flags"].clear()
         replay.write_json(path, state)
         with self.assertRaises(ValueError):
-            self.run_diet("apply")
+            self.apply_preview()
         self.assertEqual((self.repo / "pricing.py").read_text(), replay.ORIGINAL)
 
     def test_flag_export_freshness_and_historical_review(self):
@@ -171,7 +295,7 @@ class DietTest(unittest.TestCase):
             args = parser.parse_args(["review", "--repo", str(self.repo), "--graph", "off", *map(str, inputs)])
             with self.assertRaisesRegex(ValueError, message):
                 args.func(args)
-        fixed = self.propose(weak, replay.REDUCED)
+        fixed = self.propose(weak, replay.REDUCED, resolution={"1": "Restored the full range guard."})
         report = review(*live)
         self.assertEqual(report["diet"]["journal_revision"], 3)
         self.assertEqual(report["diet"]["flags"], fixed["flags"])
@@ -206,7 +330,7 @@ class DietTest(unittest.TestCase):
         self.assertNotIn("limitations", retry["proposal"])
         self.assertEqual(retry["status"], "unverified")
         self.assertIn(gap, retry["reason"])
-        self.assertEqual(self.run_diet("apply")["status"], "already-selected")
+        self.assertEqual(self.apply_preview()["status"], "already-selected")
         selected = self.propose()
         self.assertEqual(selected["decisions"][-1]["status"], "accepted")
         result = self.propose(replay.REDUCED, weak, limitations=["Another gap."])
@@ -217,13 +341,13 @@ class DietTest(unittest.TestCase):
         self.assertIn(gap, last["reason"])
         self.assertIn("Another gap.", last["reason"])
         self.assertEqual(result["selected_snapshot"], selected["selected_snapshot"])
-        self.assertEqual(self.run_diet("apply")["status"], "applied")
+        self.assertEqual(self.apply_preview()["status"], "applied")
         self.assertEqual((self.repo / "pricing.py").read_text(), replay.REDUCED)
 
     def assert_selection_blocked(self, state):
         index = bc_diet._index(self.repo)
         with self.assertRaisesRegex(ValueError, "unresolved limitations"):
-            self.run_diet("apply")
+            self.apply_preview()
         self.assertEqual(bc_diet._index(self.repo), index)
         self.assertEqual((self.repo / "pricing.py").read_text(), replay.ORIGINAL)
         report = json.loads((ROOT / "examples/review/report.json").read_bytes())
@@ -248,7 +372,7 @@ class DietTest(unittest.TestCase):
         self.assertTrue(all(c["status"] == "passed" for c in retry["checks"]))
         self.assertEqual(retry["status"], "unverified")
         self.assertIn(gap, retry["reason"])
-        self.assertEqual(self.run_diet("apply")["status"], "already-selected")
+        self.assertEqual(self.apply_preview()["status"], "already-selected")
         good = self.propose()
         self.assertEqual(good["decisions"][-1]["status"], "accepted")
         last = self.propose(replay.REDUCED, weak)["decisions"][-1]
@@ -256,7 +380,7 @@ class DietTest(unittest.TestCase):
         self.assertEqual(first["snapshot"], last["snapshot"])
         self.assertEqual(last["status"], "unverified")
         self.assertIn(gap, last["reason"])
-        self.assertEqual(self.run_diet("apply")["status"], "applied")
+        self.assertEqual(self.apply_preview()["status"], "applied")
         self.assertEqual((self.repo / "pricing.py").read_text(), replay.REDUCED)
 
     def test_gap_declared_after_acceptance_blocks_selection_but_allows_recovery(self):
@@ -285,7 +409,7 @@ class DietTest(unittest.TestCase):
         self.assertEqual((dest / "pricing.py").read_text(), replay.ORIGINAL)
         corrected = self.propose(weak, replay.REDUCED)
         self.assertEqual(corrected["decisions"][-1]["status"], "accepted")
-        self.assertEqual(self.run_diet("apply")["status"], "applied")
+        self.assertEqual(self.apply_preview()["status"], "applied")
         self.assertEqual((self.repo / "pricing.py").read_text(), replay.REDUCED)
 
     def test_rejection_without_gap_or_without_tree_does_not_block_valid_retry(self):
@@ -312,6 +436,8 @@ class DietTest(unittest.TestCase):
         self.propose(new=weak)
         path = self.session / "state.json"
         state = json.loads(path.read_bytes())
+        journal = state.pop("journal")
+        state.update(schema_version=1, decisions=journal["decisions"], selected_snapshot=journal["selected_snapshot"])
         first, last = state["decisions"]
         last.update(status="accepted", reason="Legacy retry")
         state["selected_snapshot"] = last["snapshot"]
@@ -356,10 +482,10 @@ class DietTest(unittest.TestCase):
         self.assertIn("# staged unrelated edit", (staged / tracked.name).read_text())
         self.assertNotIn("# unstaged unrelated edit", (staged / tracked.name).read_text())
         self.assertFalse((staged / untracked.name).exists())
-        self.assertEqual(self.run_diet("apply")["status"], "applied")
+        self.assertEqual(self.apply_preview()["status"], "applied")
         self.assertEqual((self.repo / "pricing.py").read_text(), replay.REDUCED)
         self.assertEqual(bc_diet._index(self.repo), index)
-        self.assertEqual(self.run_diet("apply")["status"], "already-selected")
+        self.assertEqual(self.apply_preview()["status"], "already-selected")
         self.assertNotIn("checkout.py", rejected["reduced_patch"])
 
     def test_public_consumer_outside_diff_and_bundled_test_edits(self):
@@ -399,7 +525,7 @@ class DietTest(unittest.TestCase):
         self.capture()
         preview = self.propose(crlf_original, crlf_reduced)
         self.assertEqual(preview["decisions"][-1]["status"], "accepted")
-        self.run_diet("apply")
+        self.apply_preview()
         self.assertEqual((self.repo / "pricing.py").read_bytes(), crlf_reduced.encode())
 
     def test_structural_comparison_reads_retained_trees(self):
@@ -431,10 +557,10 @@ class DietTest(unittest.TestCase):
         self.propose()
         (self.repo / "note").write_text("other work")
         with self.assertRaisesRegex(ValueError, "working bytes"):
-            self.run_diet("apply")
+            self.apply_preview()
         bc_diet._git(self.repo, "add", "note")
         with self.assertRaisesRegex(ValueError, "index changed"):
-            self.run_diet("apply")
+            self.apply_preview()
         self.assertEqual((self.repo / "pricing.py").read_text(), replay.ORIGINAL)
 
     def ignore_candidate(self, path, original, selected):
@@ -458,8 +584,8 @@ class DietTest(unittest.TestCase):
         selected = "scratch-note.txt\n"
         original = selected + "!scratch-note.txt\n"
         state = self.ignore_candidate(ignore, original, selected)
-        self.assertEqual(self.run_diet("apply")["status"], "applied")
-        self.assertEqual(self.run_diet("apply")["status"], "already-selected")
+        self.assertEqual(self.apply_preview()["status"], "applied")
+        self.assertEqual(self.apply_preview()["status"], "already-selected")
         self.assertEqual(note.read_bytes(), b"\x00original\xff")
         self.assertNotIn(note.name, bc_diet._names(bc_diet._git(
             self.repo, "ls-files", "--others", "--exclude-standard", "-z")))
@@ -473,7 +599,7 @@ class DietTest(unittest.TestCase):
             self.assertEqual((out / note.name).read_bytes(), note.read_bytes())
         note.write_bytes(b"concurrent edit while ignored")
         with self.assertRaisesRegex(ValueError, "working bytes"):
-            self.run_diet("apply")
+            self.apply_preview()
 
     def test_nested_ignore_preflight_refuses_newly_exposed_untracked_directory(self):
         subdir = self.repo / "sub"
@@ -483,7 +609,7 @@ class DietTest(unittest.TestCase):
         original, selected = "notes/\n", "# keep notes visible\n"
         self.ignore_candidate("sub/.gitignore", original, selected)
         with self.assertRaisesRegex(ValueError, "sub/notes/deep/user.txt"):
-            self.run_diet("apply")
+            self.apply_preview()
         self.assertEqual((subdir / ".gitignore").read_bytes(), original.encode())
         self.assertEqual(note.read_bytes(), b"private")
 
@@ -495,8 +621,8 @@ class DietTest(unittest.TestCase):
         for name in ("saved.bin", "private.local"):
             (subdir / name).write_bytes(b"untouched")
         self.ignore_candidate(".gitignore", "tmp/*.bin\n*.local\n", "# local excludes remain\n")
-        self.assertEqual(self.run_diet("apply")["status"], "applied")
-        self.assertEqual(self.run_diet("apply")["status"], "already-selected")
+        self.assertEqual(self.apply_preview()["status"], "applied")
+        self.assertEqual(self.apply_preview()["status"], "already-selected")
         self.assertEqual((subdir / "saved.bin").read_bytes(), b"untouched")
 
     def test_missing_or_modified_captured_file_blocks_before_ignore_write(self):
@@ -506,10 +632,10 @@ class DietTest(unittest.TestCase):
         self.ignore_candidate(".gitignore", original, selected)
         note.unlink()
         with self.assertRaisesRegex(ValueError, "working bytes"):
-            self.run_diet("apply")
+            self.apply_preview()
         note.write_bytes(b"other user edit")
         with self.assertRaisesRegex(ValueError, "working bytes"):
-            self.run_diet("apply")
+            self.apply_preview()
         self.assertEqual((self.repo / ".gitignore").read_bytes(), original.encode())
         self.assertEqual(note.read_bytes(), b"other user edit")
 
@@ -523,9 +649,9 @@ class DietTest(unittest.TestCase):
                  "--- /dev/null\n+++ b/note/item\n@@ -0,0 +1 @@\n+new\n")
         decision = self.propose(extra=delta)["decisions"][-1]
         self.assertEqual(decision["status"], "accepted", decision)
-        self.assertEqual(self.run_diet("apply")["status"], "applied")
+        self.assertEqual(self.apply_preview()["status"], "applied")
         self.assertEqual((note / "item").read_text(), "new\n")
-        self.assertEqual(self.run_diet("apply")["status"], "already-selected")
+        self.assertEqual(self.apply_preview()["status"], "already-selected")
 
     def test_timeout_reaps_descendants_and_preserves_selection_and_diagnostics(self):
         # Run quickly on the original. Only the proposed pricing bytes start

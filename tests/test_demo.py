@@ -59,3 +59,8 @@ class DemoTest(unittest.TestCase):
         self.assertEqual(diet["flags"][0]["snapshot"], diet["decisions"][0]["snapshot"])
         self.assertNotEqual(diet["selected_snapshot"], diet["flags"][0]["snapshot"])
         self.assertEqual(diet["journal_revision"], 4)
+        self.assertEqual(diet["flags"][0]["requirement"], "negative")
+        resolution = diet["decisions"][2]["resolution"]
+        self.assertEqual(resolution["journal_revision"], 3)
+        self.assertEqual(resolution["patch_sha256"], diet["decisions"][2]["proposal"]["patch_sha256"])
+        self.assertIn("−2", resolution["evidence"]["1"])

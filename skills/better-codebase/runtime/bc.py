@@ -41,10 +41,13 @@ def matches_capture(root, diet):
         return True
     # The runtime version is part of the digest. Keep every other byte and
     # checkout attribute bound when reviewing an earlier 0.2.x capture.
-    return any(identity(dict(current, runtime_version=f"0.2.{patch}")) == captured for patch in range(6))
+    return any(identity(dict(current, runtime_version=f"0.2.{patch}")) == captured for patch in range(int(VERSION.split(".")[-1])))
 
 
 def review(args):
+    if args.exclude and (args.diet_session or args.diet_result):
+        # A full comparison can embed arbitrary check output, source hunks and paths.
+        raise ValueError("--exclude cannot filter a full Diff Diet comparison; export the scoped review separately")
     if args.brief and (args.depth != "quick" or args.action != "review" or args.graph not in (None, "off")
                        or args.out or args.observations or args.diet_result or args.diet_session or args.tool or args.check):
         raise ValueError("--brief is for quick review only, without graph, reports or evidence inputs")
@@ -110,7 +113,18 @@ def recheck_saved(args):
         if not report.get("diet"):
             raise ValueError("report contains no Diff Diet comparison")
         with checked_comparison(args.diet_session, report["diet"]) as current:
-            return dict(recheck(report, args.repo), diet_source="session", journal_revision=current["journal_revision"])
+            result = recheck(report, args.repo)
+            same = matches_capture(args.repo, current)
+            result.update(diet_source="session", journal_revision=current["journal_revision"],
+                          review_snapshot=result["freshness"], diet_journal="unchanged",
+                          diet_source_freshness="unchanged" if same else "changed",
+                          structure_freshness=("unchanged" if current.get("structural_comparison") ==
+                                               report["diet"].get("structural_comparison") else "changed"),
+                          requires_reinspection=not same or result["freshness"] != "same_snapshot")
+            if not same:
+                result.update(freshness="changed_snapshot",
+                              instructions="Diff Diet source changed. Recapture and review before applying.")
+            return result
     result = recheck(report, args.repo)
     if report["diet"] is not None:
         result.update(diet_source="export", journal_revision=report["diet"].get("journal_revision"))

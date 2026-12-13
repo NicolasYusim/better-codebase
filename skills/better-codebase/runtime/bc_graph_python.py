@@ -103,8 +103,16 @@ class PythonGraph:
         seen = seen | {state}
         kind, value = binding
         if kind == "module":
-            # A namespace package can have no __init__.py. Match the longest
-            # source-backed module in a qualified access, then its exported name.
+            # Prefer the package binding for a plain package import. An explicit
+            # submodule load can replace it, so keep that case conservative.
+            if attrs and self.modules.get(value):
+                child = f"{value}.{attrs[0]}"
+                owners = self.modules[value]
+                if child not in self.explicit_modules and any(
+                        attrs[0] in self.scopes[k].bindings or self.scopes[k].wildcard
+                        or "__getattr__" in self.scopes[k].bindings for k in owners):
+                    return self.named_targets(value, attrs[0], attrs[1:], seen)
+            # Namespace packages may lack an initializer.
             for size in range(len(attrs), -1, -1):
                 module = ".".join([value, *attrs[:size]])
                 if self.modules.get(module):

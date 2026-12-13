@@ -31,7 +31,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.0922
+        "seconds": 0.1046
       },
       {
         "id": "invalid",
@@ -49,7 +49,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.0944
+        "seconds": 0.1057
       },
       {
         "id": "negative",
@@ -67,7 +67,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.0917
+        "seconds": 0.1033
       }
     ],
     "snapshot": "1e2d6eb223e2eed8146d824058bcc1179643a229",
@@ -109,7 +109,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.0937
+        "seconds": 0.0943
       },
       {
         "id": "invalid",
@@ -127,7 +127,7 @@
         "exit_code": 1,
         "output": "charge(0) returned 0\n",
         "truncated": false,
-        "seconds": 0.0955
+        "seconds": 0.0965
       },
       {
         "id": "negative",
@@ -145,7 +145,7 @@
         "exit_code": 1,
         "output": "charge(-1) returned -2\n",
         "truncated": false,
-        "seconds": 0.0938
+        "seconds": 0.0962
       }
     ],
     "snapshot": "bfed04c0798b47fc076de2f347fe224cb255f029",
@@ -191,7 +191,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.0889
+        "seconds": 0.1004
       },
       {
         "id": "invalid",
@@ -209,7 +209,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.0892
+        "seconds": 0.0951
       },
       {
         "id": "negative",
@@ -227,11 +227,19 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.0932
+        "seconds": 0.093
       }
     ],
     "snapshot": "56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6",
     "status": "accepted",
+    "resolution": {
+      "parent_snapshot": "1e2d6eb223e2eed8146d824058bcc1179643a229",
+      "journal_revision": 3,
+      "patch_sha256": "3df1cdfa419240dd0241e487a6bfde9243e4dc7f2ff7f1c52ad5581a34b229ef",
+      "evidence": {
+        "1": "The original quantity < 1 guard covers \u22122 and every negative integer."
+      }
+    },
     "changed": [
       "pricing.py"
     ],

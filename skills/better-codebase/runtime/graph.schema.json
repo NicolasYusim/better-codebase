@@ -11,6 +11,8 @@
     "limitations": {"type": "array", "items": {"type": "string"}},
     "metrics": {"type": "object"},
     "versions": {"type": "object"},
+    "cache_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "changed_symbols": {"type": "array", "items": {"type": "string"}},
     "engine_revision": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "coverage": {
       "type": "object",

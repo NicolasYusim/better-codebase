@@ -26,6 +26,16 @@ def _git(cwd, *args, data=None, store=None, ok=(0,), literal=True):
         env["GIT_CEILING_DIRECTORIES"] = str(Path(cwd).parent)
     prefix = ["git", "-c", "core.hooksPath=" + os.devnull, "-c", "core.fsmonitor=false",
               "-c", "core.autocrlf=false"]
+    if "--exclude-standard" in args or "check-ignore" in args:
+        # Match the user's effective ignore file without enabling unrelated global Git settings.
+        from bc_core import git_env
+        location = [a for a in args if a.startswith("--git-dir=")] if "check-ignore" in args else []
+        config = subprocess.run(["git", "-C", str(cwd), *location, "config", "--path", "--get", "core.excludesFile"],
+                                env=git_env(), capture_output=True)
+        if config.returncode == 0:
+            prefix += ["-c", "core.excludesFile=" + os.fsdecode(config.stdout.removesuffix(b"\n"))]
+        elif config.returncode != 1:
+            raise ValueError("cannot determine Git excludes file")
     if store is not None:
         prefix += ["--git-dir", str(store)]
     proc = subprocess.run(prefix + list(args), input=data, stdout=subprocess.PIPE,
@@ -299,9 +309,9 @@ def _load_state(session):
         return state
     journal = state.pop("journal", None)
     keys = {"decisions", "selected_snapshot", "flags", "journal_revision"}
-    if (state["schema_version"] != 2 or not isinstance(journal, dict) or set(journal) != keys
+    if (state["schema_version"] not in (2, 3) or not isinstance(journal, dict) or set(journal) != keys
             or keys.intersection(state) or not isinstance(journal["decisions"], list)
-            or not isinstance(journal["flags"], list) or not journal["flags"]
+            or not isinstance(journal["flags"], list) or (state["schema_version"] == 2 and not journal["flags"])
             or type(journal["journal_revision"]) is not int or journal["journal_revision"] != _revision(journal)):
         raise ValueError("invalid or unsupported Diff Diet journal")
     journal.pop("journal_revision")
@@ -331,7 +341,7 @@ def _save(session, state):
     # and the independently stored tree objects.
     result, orig_patch, reduced_patch = _summary(session, state)
     stored = state.copy()
-    if state["schema_version"] == 2:
+    if state["schema_version"] >= 2:
         # Older runtimes ignore unknown fields. Move both required fields into
         # the journal so they cannot apply a selection without reading its flags.
         journal = {key: stored.pop(key) for key in ("decisions", "selected_snapshot", "flags")}
@@ -405,9 +415,12 @@ def _run_checks(session, state, tree):
     return records
 
 
+def _requirements(state):
+    return state["contract"]["criteria"].keys() | state["contract"]["contracts"].keys()
+
+
 def _coverage(state, rows):
-    contract = state["contract"]
-    required = contract["criteria"].keys() | contract["contracts"].keys()
+    required = _requirements(state)
     covered = {req for row in rows if row["status"] == "passed" for req in row["covers"]}
     return sorted(required - covered)
 
@@ -455,7 +468,7 @@ def capture(args):
         for name in contract.get("consumers", []):
             _git(store, "cat-file", "-e", f"{tree}:{name}", store=store)
         _git(store, "update-ref", "refs/diet/original", tree, store=store)
-        state = {"schema_version": 1, **limits, "checks_used": 0, "source": source, "base": base,
+        state = {"schema_version": 3, "flags": [], **limits, "checks_used": 0, "source": source, "base": base,
                  "original_snapshot": tree, "selected_snapshot": tree, "index_snapshot": staged,
                  "asset_digests": digests,
                  "contract": contract, "review_snapshot_id": review_snapshot,
@@ -509,22 +522,76 @@ def _proposal(file, contract, delta):
 def _review_flags(state):
     flags = state.get("flags", [])
     version = state.get("schema_version")
-    if (type(version) is not int or version not in (1, 2) or not isinstance(flags, list)
-            or (version == 1 and "flags" in state) or (version == 2 and not flags)):
+    if (type(version) is not int or version not in (1, 2, 3) or not isinstance(flags, list)
+            or (version == 3 and "flags" not in state) or (version == 1 and "flags" in state) or (version == 2 and not flags)):
         raise ValueError("invalid Diff Diet flag history")
     by_attempt, seen = {}, set()
     previous = 0
     for flag in flags:
-        if not isinstance(flag, dict) or set(flag) != {"snapshot", "after_attempt", "reason"}:
+        if (not isinstance(flag, dict) or set(flag) - {"snapshot", "after_attempt", "reason", "requirement"}
+                or not {"snapshot", "after_attempt", "reason"} <= flag.keys()
+                or ("requirement" in flag and (not _text(flag["requirement"]) or
+                    flag["requirement"] not in _requirements(state)))):
             raise ValueError("invalid reviewer flag")
         index, tree, reason = flag["after_attempt"], flag["snapshot"], flag["reason"]
         if (type(index) is not int or not previous <= index <= len(state["decisions"])
-                or not _text(tree) or not _text(reason) or reason != reason.strip() or (tree, reason) in seen):
+                or not _text(tree) or not _text(reason) or reason != reason.strip() or (tree, reason, flag.get("requirement")) in seen):
             raise ValueError("invalid reviewer flag")
         by_attempt.setdefault(index, []).append(flag)
-        seen.add((tree, reason))
+        seen.add((tree, reason, flag.get("requirement")))
         previous = index
     return by_attempt
+
+
+def _verify_checks(state):
+    """Reconstruct the check budget and coverage from the frozen command list."""
+    expected = state["contract"]["checks"]
+    if (not isinstance(expected, list) or len({spec["id"] for spec in expected}) != len(expected)
+            or any(type(state[k]) is not int for k in ("checks_used", "max_checks", "max_attempts"))):
+        raise ValueError("invalid Diff Diet checks or budgets")
+    used = 0
+    batches = [(state["baseline"], state["baseline_unverified"])]
+    for decision in state["decisions"]:
+        if decision["checks"] or decision["status"] in ("accepted", "unverified"):
+            batches.append((decision["checks"], decision.get("unverified")))
+    for rows, uncovered in batches:
+        if len(rows) != len(expected):
+            raise ValueError("incomplete check history for the frozen contract")
+        for row, spec in zip(rows, expected):
+            if any(row.get(key) != spec[key] for key in ("id", "argv", "covers")):
+                raise ValueError("check history differs from the frozen contract")
+            status = row.get("status")
+            if used == state["max_checks"]:
+                if status != "blocked" or row.get("output") != "check budget exhausted":
+                    raise ValueError("check history exceeds the check budget")
+                continue
+            used += 1
+            if (status not in ("passed", "failed", "blocked", "timeout")
+                    or (status in ("passed", "failed") and type(row.get("exit_code")) is not int)
+                    or (status == "passed" and row.get("exit_code") != 0)
+                    or (status == "failed" and not row.get("exit_code"))):
+                raise ValueError("inconsistent check outcome")
+        if uncovered != _coverage(state, rows):
+            raise ValueError("check history differs from recorded coverage")
+    if (used != state["checks_used"] or used > state["max_checks"]
+            or len(state["decisions"]) > state["max_attempts"]):
+        raise ValueError("inconsistent Diff Diet budget")
+
+
+def _verify_resolution(record, row, index, flags):
+    """Only a separate review of this exact replacement can address earlier flags."""
+    if not flags or not isinstance(record, dict) or set(record) != {
+            "parent_snapshot", "journal_revision", "patch_sha256", "evidence"}:
+        raise ValueError("invalid replacement review")
+    evidence = record["evidence"]
+    if (record["parent_snapshot"] != row["parent_snapshot"]
+            or type(record["journal_revision"]) is not int
+            or record["journal_revision"] != index + len(flags)
+            or record["patch_sha256"] != row["proposal"]["patch_sha256"]
+            or not isinstance(evidence, dict)
+            or set(evidence) != {str(i + 1) for i in range(len(flags))}
+            or not all(_text(note) for note in evidence.values())):
+        raise ValueError("stale replacement review or missing evidence for reviewer flags")
 
 
 def _replay_journal(state):
@@ -537,12 +604,14 @@ def _replay_journal(state):
         raise ValueError("Diff Diet baseline belongs to another original")
     gaps = {}
     flags = _review_flags(state)
+    recorded = []
     # A flag takes effect after the recorded attempt, never retroactively.
     for index in range(len(state["decisions"]) + 1):
         for flag in flags.get(index, ()):
             if flag["snapshot"] != chosen:
                 raise ValueError("reviewer flag refers to a different selection")
             gaps.setdefault(chosen, {})[flag["reason"]] = None
+            recorded.append(flag)
         if index == len(state["decisions"]):
             break
         decision = state["decisions"][index]
@@ -560,7 +629,15 @@ def _replay_journal(state):
         # A reviewer can reject a materialized tree before any check runs.
         if tree and declared:
             gaps.setdefault(tree, {}).update(dict.fromkeys(declared))
+        if decision.get("id") != f"candidate-{index + 1}":
+            raise ValueError("invalid candidate sequence")
+        if "resolution" in decision:
+            _verify_resolution(decision["resolution"], decision, index, recorded)
         if decision["status"] == "accepted":
+            if recorded and "resolution" not in decision:
+                raise _UnverifiedAcceptance("accepted replacement has unresolved limitations from earlier flags")
+            if decision["proposal"].get("verdict") != "try" or tree == chosen:
+                raise ValueError("invalid accepted proposal")
             if state.get("limitations") or tree in gaps or decision.get("unverified"):
                 raise _UnverifiedAcceptance("accepted candidate has unresolved limitations; capture again with stronger checks")
             if not tree or not checks or any(c.get("status") != "passed" for c in checks):
@@ -568,6 +645,7 @@ def _replay_journal(state):
             chosen = tree
     if chosen != state["selected_snapshot"]:
         raise ValueError("Diff Diet selected snapshot differs from its decision journal")
+    _verify_checks(state)
     return gaps
 
 
@@ -598,6 +676,10 @@ def checked_comparison(session, exported):
             if current["schema_version"] == 1 and "journal_revision" not in exported:
                 for key in ("journal_revision", "selection_status", "selection_gaps"):
                     expected.pop(key)
+            # Structure is optional derived analysis. Only use the locked session's copy.
+            exported = exported.copy()
+            for comparison in (exported, expected):
+                comparison.pop("structural_comparison", None)
             if exported != expected:
                 raise ValueError(f"stale or unrelated Diff Diet export (session revision "
                                  f"{current['journal_revision']}); run diet show again")
@@ -612,13 +694,18 @@ def flag(args):
         raise ValueError("a reviewer flag requires a reason")
     with _locked(session):
         state = _load_state(session)
-        gaps = _replay_journal(state)
+        _replay_journal(state)
         if args.snapshot != state["selected_snapshot"]:
             raise ValueError("snapshot is not the current selection; inspect diet show before flagging")
-        if reason not in gaps.get(args.snapshot, ()):
-            state["schema_version"] = 2
-            state.setdefault("flags", []).append(dict(snapshot=args.snapshot, reason=reason,
-                                                     after_attempt=len(state["decisions"])))
+        if args.requirement is not None and args.requirement not in _requirements(state):
+            raise ValueError("unknown flagged requirement")
+        if not any(f["snapshot"] == args.snapshot and f["reason"] == reason
+                   and f.get("requirement") == args.requirement for f in state.get("flags", ())):
+            state["schema_version"] = 3
+            row = dict(snapshot=args.snapshot, reason=reason, after_attempt=len(state["decisions"]))
+            if args.requirement is not None:
+                row["requirement"] = args.requirement
+            state.setdefault("flags", []).append(row)
         return _save(session, state)
 
 
@@ -638,6 +725,12 @@ def propose(args):
         before = state["selected_snapshot"]
         row = {"id": f"candidate-{index}", "parent_snapshot": before, "proposal": proposal, "checks": [],
                "snapshot": None, "status": "rejected"}
+        flags = state.get("flags", [])
+        if args.resolution:
+            row["resolution"] = _read(args.resolution)
+            _verify_resolution(row["resolution"], row, index - 1, flags)
+        if flags:
+            state["schema_version"] = 3
         (session / f"candidate-{index}.patch").write_bytes(delta)
         with tempfile.TemporaryDirectory(dir=session, prefix="candidate-") as temp:
             work = Path(temp).resolve()
@@ -668,6 +761,8 @@ def propose(args):
                 row["reason"] = "candidate failed an agreed check"
             elif unchecked:
                 row.update(status="unverified", reason="Unchecked behavior: " + " / ".join(unchecked))
+            elif flags and "resolution" not in row:
+                row.update(status="unverified", reason="Replacement requires independent review of earlier flags")
             elif row["unverified"] or statuses - {"passed"} or state["limitations"]:
                 row.update(status="unverified", reason="requirements, checks or declared scenarios remain unverified")
             else:
@@ -735,6 +830,9 @@ def apply(args):
     with _locked(session):
         state = _load_state(session)
         validate_journal(state)
+        if (args.expect_snapshot != state["selected_snapshot"]
+                or args.expect_revision != _revision(state)):
+            raise ValueError("selection or journal changed after review; inspect diet show before applying")
         expected = state["source"]
         root = Path(expected["root"]).resolve(strict=True)
         original, selected = expected["tree"], state["selected_snapshot"]
@@ -854,9 +952,14 @@ def add_parser(subparsers):
     proposal = ops.add_parser("propose", help="preview and evaluate a delta from the currently selected variant")
     proposal.add_argument("--proposal", required=True)
     proposal.add_argument("--patch", required=True)
+    proposal.add_argument("--resolution", help="separate reviewer evidence bound to this patch and journal")
     warning = ops.add_parser("flag", help="record a missing check without spending an attempt")
     warning.add_argument("--snapshot", required=True, help="full selected_snapshot from diet show")
     warning.add_argument("--reason", required=True, help="behavior that remains unverified")
+    warning.add_argument("--requirement", help="affected criterion or public contract ID")
+    write = ops.add_parser("apply", help="apply the exact reviewed preview to the captured source")
+    write.add_argument("--expect-snapshot", required=True, help="full selected_snapshot from the approved preview")
+    write.add_argument("--expect-revision", required=True, type=int, help="journal_revision from that preview")
     output = ops.add_parser("restore", help="materialize either variant in a new directory")
     output.add_argument("--variant", choices=["original", "reduced", "index"], required=True)
     output.add_argument("--out", required=True)
@@ -864,7 +967,7 @@ def add_parser(subparsers):
     summary.add_argument("--compare-structure", action="store_true",
                          help="also extract both retained trees and compare their symbols and directed relations")
     for command, func in [(cap, capture), (proposal, propose), (warning, flag), (output, restore),
-                          (ops.add_parser("apply", help="apply the selected preview to the captured source"), apply),
+                          (write, apply),
                           (summary, show)]:
         command.add_argument("--session", required=True)
         command.set_defaults(func=func)

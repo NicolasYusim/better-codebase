@@ -27,6 +27,8 @@ Choose a dedicated external output directory. Reusing it replaces the named repo
 
 For diff, base defaults to HEAD and head is the current worktree overlay, including untracked non-ignored files. An explicit commit reads Git blobs directly; its default base is the first parent (empty for a root commit). Rename pairs appear as removal/addition. Every regular file in the non-excluded inventory contributes its fingerprint and mode to the identity, even outside the selected review scope: aliases, manifests and inbound consumers can matter. Additionally bind the physical worktree, branch, Git index entries, scope, exclusions and runtime version. Graph identity adds extractor and grammar versions. Inspect omitted symlinks, submodules or unreadable inputs separately.
 
+Use **Export ZIP** to choose the audience. Preview the six aggregate counts before downloading a shareable summary. It omits names, source, paths, identifiers, patches and free text. Treat it as a derived document. Use the local original for recheck and approval. Full JSON and HTML exports include sensitive evidence. Even a check command can print code from outside the selected scope. Keep `--exclude` reviews separate from `--diet-session` and `--diet-result` comparisons.
+
 ## Supply observations
 
 Capture first. Read the current source, run relevant checks and save host observations outside the tree. Run `review` again with the same snapshot options plus `--observations "$RUN/observations.json"`. Use `--action plan` for an ordered plan, `--owner 'testing=retry after acceptance'` to refine routing, and repeat `--tool` or `--check` to enumerate available capabilities. Only explicitly recorded results count as completed checks.

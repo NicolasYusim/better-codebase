@@ -9,7 +9,7 @@
       "name": "better-codebase",
       "source": "./",
       "description": "Codebase review that refuses unjustified refactors.",
-      "version": "0.2.6",
+      "version": "0.2.7",
       "author": {
         "name": "Better Codebase contributors"
       },

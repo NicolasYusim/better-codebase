@@ -1,6 +1,7 @@
 """Build and query a source-bound directed multigraph with local language parsers."""
 from __future__ import annotations
 
+from bisect import bisect_right
 import hashlib
 import importlib
 import json
@@ -14,7 +15,7 @@ import time
 from collections import defaultdict, deque
 from pathlib import Path
 
-from bc_core import VERSION, atomic_text, external_dir, identity, safe_path
+from bc_core import VERSION, atomic_text, external_dir, git, identity, safe_path
 
 SCHEMA = 1
 PRODUCER = "Better Codebase"
@@ -73,6 +74,10 @@ def bind(raw, snap, root, graph, producer, version):
     graph["edges"].extend(edges)
 
 
+def _cache_digest(graph):
+    return identity({k: v for k, v in graph.items() if k not in ("metrics", "cache_digest")})
+
+
 def validate_graph(graph):
     if not isinstance(graph, dict) or graph.get("schema_version") != SCHEMA:
         raise ValueError("unsupported graph schema")
@@ -115,6 +120,8 @@ def validate_graph(graph):
             raise ValueError("invalid evidence location or snippet")
         if "line" not in ev or (ev["line"] is not None and (type(ev["line"]) is not int or ev["line"] < 1)):
             raise ValueError("invalid evidence line")
+    if "cache_digest" in graph and graph["cache_digest"] != _cache_digest(graph):
+        raise ValueError("graph cache content changed")
     return graph
 
 
@@ -201,13 +208,14 @@ def build(repo, snap, output_dir=None, mode="auto", timeout=120):
             expected_producers = {f"{PRODUCER} {lang}" for lang in parsers}
             try:
                 previous = validate_graph(json.loads(cache.read_text(encoding="utf-8")))
-                if (previous.get("graph_id") == graph_id and previous["snapshot"] == snap["id"]
+                if ("cache_digest" in previous and previous.get("graph_id") == graph_id and previous["snapshot"] == snap["id"]
                         and previous["producer"] == PRODUCER and previous.get("engine_revision") == revision
                         and previous.get("versions") == versions and previous["status"] in ("ready", "partial")
                         and previous.get("cacheable") and all(
                             e["producer"] in expected_producers
                             and e["evidence"]["fingerprint"] == snap["files"].get(e["evidence"]["path"])
                             for e in previous["edges"])):
+                    previous.pop("cache_digest")
                     previous["metrics"] = {"mode": "cache", "seconds": time.perf_counter() - start}
                     return previous
             except (ValueError, OSError, TypeError, KeyError):
@@ -260,16 +268,85 @@ def build(repo, snap, output_dir=None, mode="auto", timeout=120):
                 diagnostics.append("Non-regular or unreadable files were excluded from the snapshot.")
             graph["limitations"].extend(diagnostics)
             graph["status"] = "unavailable" if failed and not inputs else "partial" if diagnostics else "ready"
+            graph["changed_symbols"] = _changed_symbols(source_root, snap, graph)
             graph["cacheable"] = not failed
             graph["metrics"] = {"mode": "full rebuild", "seconds": time.perf_counter() - start}
             validate_graph(graph)
             if cache:
-                atomic_text(cache, json.dumps(graph, ensure_ascii=True))
+                atomic_text(cache, json.dumps(dict(graph, cache_digest=_cache_digest(graph)), ensure_ascii=True))
     except (ValueError, OSError, TypeError, KeyError, subprocess.TimeoutExpired) as exc:
         graph.update(status="unavailable", nodes=[], edges=[], cacheable=False)
         graph["limitations"].append(f"Graph unavailable ({exc}); use search and read sources.")
         graph["metrics"] = {"mode": "fallback", "seconds": time.perf_counter() - start}
     return graph
+
+
+def _changed_symbols(root, snap, graph):
+    """Rank declarations near changed lines. This is a hint, never an exclusion."""
+    if not snap.get("base"):
+        return []
+    paths = set(snap["changed"])
+    by_path = defaultdict(list)
+    for node in graph["nodes"]:
+        if node["path"] in paths and node["kind"] != "file" and node["line"]:
+            by_path[node["path"]].append((node["line"], node["id"]))
+    selected = set()
+    revisions = [snap["base"]]
+    if snap.get("overlay") == "commit":
+        revisions.append(snap["head"])
+    # Read only changed indexed paths in bounded batches. An unusual quoted
+    # path can lose its ranking hint without losing any nodes or relationships.
+    names = [p for p in by_path if len(by_path[p]) >= 2]
+    for offset in range(0, len(names), 32):
+        literals = [":(literal)" + p for p in names[offset:offset + 32]]
+        patch = git(root, "-c", "core.quotePath=false", "diff", "--no-color", "--no-ext-diff",
+                    "--no-textconv", "--no-renames", "--unified=0", "--dst-prefix=b/",
+                    *revisions, "--", *literals, optional=True)
+        declarations = []
+        for line in patch.splitlines():
+            if line.startswith(b"diff --git "):
+                declarations = []
+            elif line.startswith(b"+++ b/") and not declarations:
+                path = line[6:].rstrip(b"\t").decode(errors="surrogateescape")
+                declarations = sorted(by_path.get(path, ()))
+                positions = [n for n, _ in declarations]
+            elif declarations and line.startswith(b"@@ "):
+                hunk = re.match(rb"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", line)
+                if hunk:
+                    start = int(hunk[1])
+                    end = start + max(1, int(hunk[2] or 1)) - 1
+                    first = max(0, bisect_right(positions, start) - 1)
+                    selected.update(key for _, key in declarations[first:bisect_right(positions, end)])
+    return sorted(selected)
+
+
+def _impact_seeds(graph, nodes, seeds, limit):
+    """Share the budget across paths and leave room for indexed consumers."""
+    paths = {nodes[k]["path"] for k in seeds}
+    incoming = defaultdict(set)
+    starts = set(seeds)
+    for edge in graph["edges"]:
+        if edge["target"] in starts and nodes[edge["source"]]["path"] not in paths:
+            incoming[edge["target"]].add(edge["source"])
+    touched = set(graph.get("changed_symbols", []))
+    groups = defaultdict(deque)
+    for key in sorted(seeds, key=lambda k: (k not in incoming, k not in touched)):
+        groups[nodes[key]["path"]].append(key)
+    pending = deque(groups.values())
+    ordered = []
+    consumers = set()
+    while pending and len(ordered) < limit:
+        group = pending.popleft()
+        key = group.popleft()
+        ordered.append(key)
+        consumers.update(incoming.get(key, ()))
+        if group:
+            pending.append(group)
+        # Retain at least one start per represented path whenever possible.
+        reserve = min(max(1, limit // 3), len(consumers), max(0, limit - len(groups)))
+        if len(ordered) + reserve >= limit:
+            break
+    return ordered
 
 
 def query(graph, operation, term="", target=None, limit=40):
@@ -317,9 +394,10 @@ def query(graph, operation, term="", target=None, limit=40):
         if not all(nodes[k]["path"] == term for k in seeds):
             issues.append("Ambiguous source. Select a node ID before traversal.")
             seeds = []
-    if len(seeds) > limit:
+    initial = _impact_seeds(graph, nodes, seeds, limit) if operation == "impact" else seeds[:limit]
+    if len(seeds) > len(initial):
         bounds_hit.add("seeds")
-    picked.update((k, None) for k in seeds[:limit])
+    picked.update((k, None) for k in initial)
     if operation != "find" and picked:
         reverse = operation in ("callers", "references", "impact")
         adjacency = defaultdict(list)
@@ -330,6 +408,11 @@ def query(graph, operation, term="", target=None, limit=40):
             if reverse:
                 src, dst = dst, src
             adjacency[src].append((dst, index))
+        if operation == "impact":
+            # Traverse incoming cross-file edges before local containment and references.
+            seed_paths = {nodes[k]["path"] for k in seeds}
+            for key in initial:
+                adjacency[key].sort(key=lambda pair: nodes[pair[0]]["path"] in seed_paths)
         targets = set(matching(target)) if operation == "path" else set()
         if len(targets) > 1 and not all(nodes[k]["path"] == target for k in targets):
             targets = set()
@@ -367,7 +450,7 @@ def query(graph, operation, term="", target=None, limit=40):
             if not route:
                 issues.append("No path found within the depth, result budget and extracted scope.")
     for bound, message in (
-        ("seeds", f"Traversal truncated at {limit} of {len(seeds)} starting nodes."),
+        ("seeds", f"Traversal truncated at {len(initial)} of {len(seeds)} starting nodes."),
         ("nodes", f"Traversal truncated at the {limit}-node limit."),
         ("edges", f"Traversal truncated at the {budget}-edge limit."),
         ("depth", f"Traversal truncated at the depth limit of {depth} hops."),
@@ -375,6 +458,10 @@ def query(graph, operation, term="", target=None, limit=40):
         if bound in bounds_hit:
             issues.append(message)
     if operation == "impact":
+        indexed = {nodes[k]["path"] for k in seeds} - {None}
+        represented = {nodes[k]["path"] for k in picked} - {None}
+        answer["path_coverage"] = dict(indexed=len(indexed), represented=len(represented & indexed),
+                                       consumers=len(represented - indexed))
         if paths and graph["status"] != "ready":
             issues.append(f"Graph extraction is {graph['status']}; consumer coverage is uncertain.")
         answer["traversal"] = ("no_changes" if not paths else "partial" if issues else "exhausted_index")

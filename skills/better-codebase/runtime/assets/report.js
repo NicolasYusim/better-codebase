@@ -10,7 +10,17 @@ const snap = report.snapshot;
 const graph = report.graph;
 const nodes = new Map(graph.nodes.map(n => [n.id, n]));
 const changed = new Set(snap.changed);
-const impacted = new Set((report.impact.nodes || []).map(n => n.id));
+const savedImpact = new Set((report.impact.nodes || []).map(n => n.id));
+let impacted = savedImpact;
+
+function expandImpact() {
+  const expanded = new Set(graph.nodes.filter(n => changed.has(n.path)).map(n => n.id));
+  for (let hop = 0; hop < 2; hop++) {
+    const frontier = new Set(expanded);
+    for (const edge of graph.edges) if (frontier.has(edge.target)) expanded.add(edge.source);
+  }
+  return expanded;
+}
 const titles = ["Structure", "Diff impact", "Evidence", "Variants"];
 const viewNames = ["structure","impact","evidence","variants"];
 let view = 0;
@@ -255,6 +265,15 @@ function showOverview(rows, edges, canvas, detail) {
     byId("groupMap").focus({preventScroll:true});
   }, grouped);
   grouping.id = "groupMap";
+  if (view === 1 && report.impact.truncated) {
+    const expanded = impacted !== savedImpact;
+    const toggle = button(byId("graphTools"), expanded ? "Show saved impact" : "Expand indexed impact", () => {
+      impacted = expanded ? savedImpact : expandImpact();
+      switchView(1);
+      byId("expandImpact").focus({preventScroll:true});
+    });
+    toggle.id = "expandImpact";
+  }
   const label = grouped ? groups.points.length + " modules" : scene.points.length + " nodes";
   if (view === 0) byId("viewTitle").textContent = "Repository map";
   byId("caption").textContent = (view === 1 ? impactCaption() + " · " : "") +
@@ -472,7 +491,7 @@ function evidenceView(item, canvas, detail) {
   if(!report.baseline.length && !report.checks.length) el("p","No checks recorded.",detail);
 }
 function impactCaption() {
-  return snap.changed.length + (snap.changed.length === 1 ? " changed path" : " changed paths") +
+  return (impacted === savedImpact ? "" : "Expanded · Two indexed hops · ") + snap.changed.length + (snap.changed.length === 1 ? " changed path" : " changed paths") +
     " · " + impacted.size + (impacted.size === 1 ? " potentially affected node" : " potentially affected nodes");
 }
 

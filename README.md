@@ -1,7 +1,7 @@
 # Better Codebase
 
 [![Validate](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml/badge.svg)](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml)
-[![Version](https://img.shields.io/badge/version-0.2.6-006553)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.7-006553)](CHANGELOG.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-335867)](LICENSE)
 [![Clients](https://img.shields.io/badge/clients-Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Mistral%20Vibe%20%C2%B7%20Antigravity-364751)](#install)
 
@@ -31,7 +31,7 @@ An agent adds a private helper to reject nonpositive quantities. You can inline 
 
 The second patch passes both initial checks. Yet `charge(-1)` returns `-2` instead of raising `ValueError`. **Accepted means the patch passed the agreed checks.** Select **Replay the discovery** in the demo. Flag the missing negative case for patch B. Both checks still pass, but the patch becomes **Unverified**. Running the missing check in a fresh capture reveals the regression and B becomes **Rejected**.
 
-Within a capture, the gap follows the resulting Git tree, even when a reviewer rejects the patch before checks run. Resubmitting the same code without the warning leaves it **Unverified**. A gap recorded after acceptance blocks application and report validation for that selection. You can still inspect the history, restore the original or propose a different candidate. To verify the missing case, start a new capture and run the stronger checks on both the original and the candidate.
+Within a capture, the gap follows the resulting Git tree, even when a reviewer rejects the patch before checks run. Resubmitting the same code without the warning leaves it **Unverified**. A gap recorded after acceptance blocks application and report validation for that selection. You can still inspect the history and restore the original. Replacing a flagged candidate requires a separate review of the exact replacement patch. To verify the missing case, start a new capture and run the stronger checks on both the original and the candidate.
 
 [Explore the original call graph](https://nicolasyusim.github.io/better-codebase/report.html) · [Inspect all seven runs](examples/diff-diet/results.json) · [Reproduce locally](#replay-the-demo)
 
@@ -190,7 +190,7 @@ The first command captures the diff and builds the graph together. Keep this dir
 
 [![The checkout dependency map in presentation mode, with possible calls highlighted and an unresolved reference to ValueError.](assets/dependency-map.png)](https://nicolasyusim.github.io/better-codebase/report.html)
 
-Use **Export ZIP** in the header to download the interactive HTML and its snapshot JSON together. Markdown also accompanies the report. Omit `--out` for stdout and no persistent cache. [Runtime and input format](skills/better-codebase/references/workflow.md) · [Interactive report](https://nicolasyusim.github.io/better-codebase/report.html)
+Choose **Export ZIP** to preview the archive. **Download summary** shares six counts as HTML and JSON. **Download full report** includes the interactive HTML and its entire snapshot JSON. Keep it private. Paths, branches, patches, source, check output and reviewer notes can identify your project. Markdown stays beside the local report. Omit `--out` for stdout and no persistent cache. [Runtime and input format](skills/better-codebase/references/workflow.md) · [Interactive report](https://nicolasyusim.github.io/better-codebase/report.html)
 
 Better Codebase builds its own directed graph from the captured source. The Python analyzer uses the standard library. Language adapters can use a local syntax parser to resolve imports, definitions and potential calls. Auto reuses a matching cache and map forces a rebuild. The report records which files the analyzers handled, along with unresolved targets and parser failures. [Supported languages, setup and queries](skills/better-codebase/references/graph.md)
 
@@ -203,9 +203,16 @@ python3 "$BC" diet flag --session "$SESSION" --snapshot "$SNAPSHOT" \
   --reason "Negative quantities remain untested"
 ```
 
-The attempt stays **Accepted** in the history. The selection becomes **Unverified** and application is blocked. A flag costs no attempts or checks. Use 0.2.6 or later to continue a flagged session.
+The attempt stays **Accepted** in the history. The selection becomes **Unverified** and application is blocked. A flag costs no attempts or checks. Add `--requirement negative` if your contract defines that ID. A replacement needs [independent review evidence](skills/better-codebase/references/diff-diet.md#review-a-replacement). Cosmetic edits alone leave the gap open.
 
-On the matching checkout, use `review --diet-session "$SESSION"` to check the journal at export time. Add `--diet-result "$EXPORT"` to reject a stale comparison. On its own, a saved export only describes the past. [Candidate lifecycle and commands](skills/better-codebase/references/diff-diet.md) · [Replay the checkout example](examples/diff-diet/replay.py)
+**Apply only the preview you approved.** Save its full `selected_snapshot` and `journal_revision` as `SNAPSHOT` and `REVISION`. Both are required in 0.2.7. If either changes, review again.
+
+```sh
+python3 "$BC" diet apply --session "$SESSION" \
+  --expect-snapshot "$SNAPSHOT" --expect-revision "$REVISION"
+```
+
+Export a review with `--exclude` separately from a full Diff Diet comparison. On the matching checkout, use `review --diet-session "$SESSION"` to check the journal at export time. Add `--diet-result "$EXPORT"` to reject a stale comparison. On its own, a saved export only describes the past. [Candidate lifecycle and commands](skills/better-codebase/references/diff-diet.md) · [Replay the checkout example](examples/diff-diet/replay.py)
 
 ### Replay the demo
 

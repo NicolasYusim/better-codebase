@@ -2,7 +2,7 @@
 
 quick · review · .
 
-Snapshot 71a252dc5d345058ba4146adddc61045e4860d972a442a02e4e07fa560ca7472 (worktree). Base 9fbcd3eeca742ece311becaaa0cfc42d6a5cd497.
+Snapshot 5576cb91100ae9cac4fa5faf5eddafd5f9f44dff8c2ced31efdbefa2d2183f1a (worktree). Base 9fbcd3eeca742ece311becaaa0cfc42d6a5cd497.
 
 ## Coverage
 
@@ -18,6 +18,7 @@ Snapshot 71a252dc5d345058ba4146adddc61045e4860d972a442a02e4e07fa560ca7472 (workt
 
 1 changed paths · 7 potentially affected nodes.
 
+- Saved impact includes 1 of 1 indexed changed paths and 2 other potential consumer paths.
 - All reachable nodes in the extracted graph were visited. Check dynamic and external consumers separately.
 
 ## Diff Diet
@@ -27,6 +28,7 @@ Revision 4 · Session checked at export. Recheck the session before applying.
 Selected snapshot at export `56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6`.
 
 - Reviewer flag after attempt 1 · `1e2d6eb223e2eed8146d824058bcc1179643a229` · Apply blocked for this snapshot. The guard lists −1 and zero. No check covers charge(−2).
+- Attempt 3 · Replacement reviewed for flag 1 · The original quantity &lt; 1 guard covers −2 and every negative integer.
 
 ## Findings
 

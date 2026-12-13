@@ -4,10 +4,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 
-async function saveArchive(page, directory, name) {
+async function saveArchive(page, directory, name, shared=false) {
   const button = page.getByRole("button",{name:"Export ZIP",exact:true});
-  const [download] = await Promise.all([page.waitForEvent("download"),button.click()]);
-  assert.equal(download.suggestedFilename(),"better-codebase-report.zip");
+  await button.click();
+  const [download] = await Promise.all([page.waitForEvent("download"),page.locator(shared ? "#shareZip" : "#fullZip").click()]);
+  assert.equal(download.suggestedFilename(),shared ? "better-codebase-summary.zip" : "better-codebase-report.zip");
   const filename = path.join(directory,name + ".zip");
   await download.saveAs(filename);
   const folder = path.join(directory,name);
@@ -43,6 +44,12 @@ async function checkReportExport(browser,directory,url,report) {
     await page.getByRole("tab",{name:"Evidence",exact:true}).click();
     await page.locator("#search").fill("an unexported search");
     const button = page.getByRole("button", {name:"Export ZIP",exact:true});
+    await button.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.id),"shareZip");
+    assert.match(await page.locator("#zipWarning").innerText(),/Local paths/);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => document.activeElement.id),"exportReport");
     await page.evaluate(() => {
       const createURL = URL.createObjectURL;
       URL.createObjectURL = () => {
@@ -51,9 +58,19 @@ async function checkReportExport(browser,directory,url,report) {
       };
     });
     await button.click();
+    await page.locator("#fullZip").click();
     await page.waitForFunction(() => document.getElementById("exportReport").dataset.state === "error");
     assert.equal(await button.getAttribute("aria-busy"), null);
     assert.match(await page.locator("#exportStatus").innerText(), /Could not export/);
+    const summary = await saveArchive(page,directory,"export-summary",true);
+    assert.deepEqual(summary.json, {kind:"shareable-summary",counts:{
+      "Changed paths":report.snapshot.changed.length, "Indexed nodes":report.graph.nodes.length,
+      "Recorded findings":report.findings.length, "Checks recorded":report.checks.length,
+      "Patch attempts":report.diet.decisions.length, "Reviewer flags":report.diet.flags.length
+    }});
+    const html = fs.readFileSync(summary.file,"utf8");
+    assert.match(html,/Shared review summary/);
+    assert.doesNotMatch(html,/bc-inert-marker|<script|pricing\.py|charge\(|patch_sha256/);
     const original = await saveArchive(page,directory,"export-first");
     assert.deepEqual(original.json,report);
     assert.deepEqual(original.methods,compressed ? [8,8] : [0,0]);

@@ -16,6 +16,9 @@ def impact_notes(report):
     if not report["snapshot"]["changed"]:
         return ["No changed paths in the captured scope."]
     notes = [s for s in impact["limitations"] if s not in report["graph"]["limitations"]]
+    if coverage := impact.get("path_coverage"):
+        notes.insert(0, f"Saved impact includes {coverage['represented']} of {coverage['indexed']} indexed changed paths "
+                        f"and {coverage['consumers']} other potential consumer paths.")
     if impact["truncated"] and not impact.get("bounds_hit"):
         notes.insert(0, "Traversal truncated; additional consumers may be outside the result.")
     if impact.get("traversal") == "exhausted_index":
@@ -90,6 +93,10 @@ def render_markdown(report):
             when = f"after attempt {flag['after_attempt']}" if flag["after_attempt"] else "before the first attempt"
             lines += ["", f"- Reviewer flag {when} · `{esc(flag['snapshot'])}` · Apply blocked for this snapshot. "
                       + esc(flag["reason"])]
+        for index, decision in enumerate(diet["decisions"], 1):
+            if decision["status"] == "accepted" and "resolution" in decision:
+                for key, reason in decision["resolution"]["evidence"].items():
+                    lines.append(f"- Attempt {index} · Replacement reviewed for flag {esc(key)} · {esc(reason)}")
     lines += ["", "## Findings", ""]
     if not report["findings"]:
         lines.append("No findings recorded." if report["recommendation"] == "Review pending"

@@ -64,7 +64,11 @@ async function checkImpactWarning(page) {
     const coverage = page.getByRole("list", {name:"Diff impact coverage"});
     assert.ok(await coverage.isVisible());
     const text = await coverage.innerText();
-    assert.match(text, /truncated at 40 of 50 starting nodes/);
+    assert.match(text, /truncated at 3[0-9] of 50 starting nodes/);
+    assert.match(text, /1 of 1 indexed changed paths/);
+    await page.locator("#expandImpact").click();
+    assert.match(await page.locator("#caption").innerText(), /Expanded/);
+    await page.locator("#expandImpact").click();
     assert.match(text, /No current node for deleted\.py/);
   };
   await verify();

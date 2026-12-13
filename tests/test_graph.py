@@ -111,7 +111,8 @@ class StructuralGraph(unittest.TestCase):
         self.assertTrue(limited["truncated"])
         self.assertIn("seeds", limited["bounds_hit"])
         self.assertEqual(40, len(limited["nodes"]))
-        self.assertNotIn("next.py", {n["path"] for n in limited["nodes"]})
+        self.assertIn("client.py", {n["path"] for n in limited["nodes"]})
+        self.assertEqual(limited["path_coverage"], dict(indexed=1, represented=1, consumers=1))
         self.assertIn("next.py", {n["path"] for n in graph.query(data, "impact", "many.py", limit=100)["nodes"]})
         self.write("last.py", "from next import run\ndef entry(): run()\n")
         deep = graph.query(self.build(), "impact", "many.py", limit=100)
@@ -123,6 +124,40 @@ class StructuralGraph(unittest.TestCase):
         self.assertIn("edges", dense["bounds_hit"])
         self.assertEqual(24, len(dense["edges"]))
         self.assertIn("24-edge", " ".join(dense["limitations"]))
+
+    def test_impact_balances_large_files_and_prioritizes_changed_declarations(self):
+        source = "".join(f"def f{i}(): return {i}\n" for i in range(60))
+        self.write("large.py", source)
+        self.write("other.py", source)
+        self.write("consumer.py", "from large import f55\nf55()\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "many functions")
+        for name in ("large.py", "other.py"):
+            self.write(name, source.replace("return 55", "return 155"))
+        data = graph.build(self.repo, snapshot(self.repo, diff=True))
+        result = graph.query(data, "impact", limit=6)
+        self.assertEqual(result["path_coverage"], dict(indexed=2, represented=2, consumers=1))
+        self.assertTrue({"large_f55", "other_f55"} <= {n["id"] for n in result["nodes"]})
+        self.assertIn("seeds", result["bounds_hit"])
+
+    def test_incomplete_cache_rebuilds_instead_of_losing_consumers(self):
+        first = self.build()
+        cache = self.output / "graph-cache.json"
+        data = json.loads(cache.read_bytes())
+        data["edges"] = []
+        cache.write_text(json.dumps(data))
+        rebuilt = self.build()
+        self.assertEqual(rebuilt["metrics"]["mode"], "full rebuild")
+        self.assertEqual(first["edges"], rebuilt["edges"])
+        self.assertEqual(self.build()["metrics"]["mode"], "cache")
+
+    def test_package_attribute_can_shadow_an_unloaded_module(self):
+        self.write("plans/__init__.py", "from .fees import price\n")
+        self.write("plans/price.py", "def helper(): return 22\n")
+        self.write("plans/fees.py", "def price(): return 12\n")
+        self.write("customer.py", "import plans\nplans.price()\n")
+        edges = [e for e in self.build()["edges"] if e["source"] == "customer" and e["relation"] == "calls"]
+        self.assertEqual([e["target"] for e in edges], ["plans_fees_price"])
 
     def test_named_import_and_explicit_module_path(self):
         self.write("pkg/service.py", "def operation(): pass\n")

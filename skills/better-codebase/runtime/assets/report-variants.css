@@ -103,6 +103,8 @@ body:not([data-view="variants"]) #historyFilters,
 [data-view="variants"] #detail > h3 { margin-block: .68rem .24rem; font: 500 .81rem/1.6 var(--mono); }
 [data-view="variants"] #detail pre { margin-block: .22rem .65rem; }
 @media (max-width:480px) {
+  /* Narrow cards wrap the requirement and the replacement evidence onto extra lines. */
+  [data-view="variants"] #workspace:has(.flag-label) #detail { min-block-size: 33rem; }
   .patch-switch { width: 100%; }
   .patch-switch button { min-height: 44px; font-size: .82rem; padding-inline: .35rem; }
   .patch-lines div { padding-inline: .6rem; }
@@ -119,3 +121,6 @@ body:not([data-view="variants"]) #historyFilters,
     outline: 2px solid Highlight; outline-offset: -4px;
   }
 }
+
+.reviewer-flag.resolved-flag { border-color: var(--positive); background: color-mix(in srgb, var(--positive) 7%, var(--panel)); }
+.reviewer-flag.resolved-flag strong { color: var(--positive); }

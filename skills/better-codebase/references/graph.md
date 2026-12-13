@@ -5,8 +5,7 @@ Run the entry point inside the installed `better-codebase` skill. Set `BC` to it
 ## Build and explore
 
 ```sh
-python3 "$BC" map --repo "$PROJECT" --out "$RUN"
-python3 "$BC" review --repo "$PROJECT" --diff --base HEAD --graph auto --out "$RUN"
+python3 "$BC" review --repo "$PROJECT" --diff --base HEAD --graph build --out "$RUN"
 python3 "$BC" query --report "$RUN/report.json" --operation find --term pricing
 python3 "$BC" query --report "$RUN/report.json" --operation dependencies --term pricing_total
 python3 "$BC" query --report "$RUN/report.json" --operation callers --term pricing_total
@@ -14,6 +13,10 @@ python3 "$BC" query --report "$RUN/report.json" --operation references --term pr
 python3 "$BC" query --report "$RUN/report.json" --operation path --term checkout_charge --target pricing_total
 python3 "$BC" query --report "$RUN/report.json" --operation impact --limit 40
 ```
+
+Give a standalone `map` a separate output directory. Reuse the review directory with `--graph auto` and matching snapshot options to reuse its cache. A content checksum detects accidental changes to the cache. Keep the cache in a trusted directory.
+
+Read `impact.path_coverage` for indexed starting paths, represented starting paths and potential consumer paths. Under a tight budget, the query rotates across paths, prioritizes incoming consumers and uses declarations near changed lines as hints. These hints approximate edits inside function bodies. Inspect the actual diff. Select **Expand indexed impact** in a truncated overview for a two-hop view across all indexed changed paths. This leaves the saved result and its coverage warnings intact.
 
 Use node IDs from `find`. The example IDs come from the shipped pricing fixture. A file path selects all its indexed symbols. Dependencies follow outgoing edges. References follow incoming edges. Callers select incoming call relations. Impact follows incoming edges for up to two hops from changed paths or the requested path. Paths follow outgoing edges for up to four hops. Query results include source locations, uncertainty and truncation. The result budget is 1–500 nodes and up to four times as many edges. Search both revisions directly for deletions.
 

@@ -41,7 +41,7 @@ SOFTWARE.
       @@BRAND@@
       <div id="snapshot"></div>
       @@THEME@@
-      <button id="exportReport" type="button" title="Download report.html and report.json">
+      <button id="exportReport" type="button" aria-haspopup="dialog" title="Choose a ZIP export">
         <svg class="export-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M3.5 15v4.5h17V15"/>
           <path class="export-arrow" d="M12 3.5V14m-4-4 4 4 4-4"/>
@@ -139,6 +139,22 @@ SOFTWARE.
   </aside>
 </div>
 </main>
+<dialog id="zipDialog" aria-labelledby="zipTitle" aria-describedby="zipIntro">
+  <h2 id="zipTitle">Export review</h2>
+  <p id="zipIntro">Both ZIPs contain report.html and report.json. Choose what to include.</p>
+  <section>
+    <h3>Shareable report</h3>
+    <p>Only these counts are included. This summary omits names, code and verification evidence.</p>
+    <dl id="zipCounts"></dl>
+    <button id="shareZip" type="button" autofocus>Download summary</button>
+  </section>
+  <section>
+    <h3>Full report</h3>
+    <p id="zipWarning">For trusted recipients only. Includes the interactive report and raw data. Local paths, branches, source code, patches, review notes and check output may be sensitive.</p>
+    <button id="fullZip" type="button" aria-describedby="zipWarning">Download full report</button>
+  </section>
+  <button type="button" id="cancelZip">Cancel</button>
+</dialog>
 <dialog id="imageDialog" aria-labelledby="imageTitle">
   <h2 id="imageTitle">Export graph image</h2>
   <p>The full drawn graph is included. Even with hidden names, its structure may be sensitive. Review the preview before sharing.</p>

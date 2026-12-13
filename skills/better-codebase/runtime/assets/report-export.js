@@ -1,5 +1,31 @@
 "use strict";
 
+// Only fixed labels and counts can cross into the shared summary.
+function shareableReport(data) {
+  const counts = {
+    "Changed paths": data.snapshot.changed.length,
+    "Indexed nodes": data.graph.nodes.length,
+    "Recorded findings": data.findings.length,
+    "Checks recorded": data.checks.length,
+    "Patch attempts": data.diet?.decisions.length ?? 0,
+    "Reviewer flags": data.diet?.flags?.length ?? 0
+  };
+  if (!Object.values(counts).every(Number.isSafeInteger)) throw new Error("Invalid report counts");
+  const summary = {kind:"shareable-summary", counts};
+  const cards = Object.entries(counts).map(([key,n]) => "<div><dt>"+key+"</dt><dd>"+n+"</dd></div>").join("");
+  const page = `<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Better Codebase · Shared summary</title>
+<style>
+body{font:1rem/1.55 system-ui;background:#090d10;color:#f0f5f7;margin:clamp(1rem,6vw,6rem) auto;padding:1rem;max-width:48rem}
+strong{color:#62ddf5}h1{letter-spacing:-.04em}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:1rem}
+div{background:#10171c;border:1px solid #2e404a;border-radius:1rem;padding:1rem}dt,p{color:#c8d6dc}dd{font:2rem/1.5 monospace;margin:0}
+</style><main><strong>Better Codebase</strong><h1>Shared review summary</h1><dl>${cards}</dl>
+<p>Derived counts only. This summary omits source and verification evidence. Use the original report to assess coverage or approve a change.</p></main></html>`;
+  return {counts, files:[["report.html",page],["report.json",JSON.stringify(summary,null,2)+"\n"]]};
+}
+
 function initReportExport() {
   const button = document.getElementById("exportReport");
   const status = document.getElementById("exportStatus");
@@ -8,10 +34,27 @@ function initReportExport() {
   const html = "<!doctype html>\n" + document.documentElement.outerHTML + "\n";
   const json = document.getElementById("data").textContent + "\n";
   let resetFeedback;
-  let objectURL = "";
+  const dialog = document.getElementById("zipDialog");
+  const summary = shareableReport(JSON.parse(json));
+  const urls = new Map();
   let preparing = false;
 
-  button.addEventListener("click", async () => {
+  button.addEventListener("click", () => {
+    if (preparing) return;
+    const counts = document.getElementById("zipCounts");
+    counts.replaceChildren();
+    for (const [key,n] of Object.entries(summary.counts)) {
+      const item = el("div", undefined, counts);
+      el("dt", key, item);
+      el("dd", String(n), item);
+    }
+    dialog.showModal();
+  });
+  document.getElementById("cancelZip").addEventListener("click", () => dialog.close());
+  document.getElementById("shareZip").addEventListener("click", () => save(true));
+  document.getElementById("fullZip").addEventListener("click", () => save(false));
+  async function save(shared) {
+    dialog.close();
     if (preparing) return;
     preparing = true;
     clearTimeout(resetFeedback);
@@ -19,13 +62,13 @@ function initReportExport() {
     button.setAttribute("aria-busy","true");
     status.textContent = "Preparing report ZIP.";
     try {
-      if (!objectURL) {
-        const archive = await buildReportZip([["report.html",html],["report.json",json]]);
-        objectURL = URL.createObjectURL(archive);
+      if (!urls.has(shared)) {
+        const archive = await buildReportZip(shared ? summary.files : [["report.html",html],["report.json",json]]);
+        urls.set(shared, URL.createObjectURL(archive));
       }
       const link = document.createElement("a");
-      link.href = objectURL;
-      link.download = "better-codebase-report.zip";
+      link.href = urls.get(shared);
+      link.download = shared ? "better-codebase-summary.zip" : "better-codebase-report.zip";
       link.hidden = true;
       document.body.append(link);
       link.click();
@@ -40,7 +83,7 @@ function initReportExport() {
       preparing = false;
       button.removeAttribute("aria-busy");
     }
-  });
+  }
 }
 
 // Two UTF-8 entries in a single-disk ZIP32 archive. A fixed legal DOS date

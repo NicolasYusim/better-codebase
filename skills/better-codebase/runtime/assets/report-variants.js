@@ -95,6 +95,7 @@ function reviewerNotes(parent, flags) {
     note.className = "reviewer-flag";
     el("strong", "Reviewer flag", note);
     el("small", flag.after_attempt ? "After attempt " + flag.after_attempt : "Before the first attempt", note);
+    if (flag.requirement) el("small", "Requirement · " + flag.requirement, note);
     el("p", flag.reason, note);
     el("span", "Unverified · Apply blocked for this snapshot", note);
   }
@@ -124,6 +125,15 @@ function decisionView(item, detail) {
     checks(detail, d.checks);
     if (!d.checks?.length) el("p", "No checks recorded for this attempt.", detail);
     if (d.status === "accepted") reviewerNotes(detail, (diet.flags || []).filter(f => f.snapshot === d.snapshot));
+    if (d.resolution && d.status === "accepted") {
+      for (const [id, evidence] of Object.entries(d.resolution.evidence)) {
+        const review = el("div", undefined, detail);
+        review.className = "reviewer-flag resolved-flag";
+        el("strong", "Replacement reviewed · Flag " + id, review);
+        el("small", diet.flags[Number(id)-1].reason, review);
+        el("p", evidence, review);
+      }
+    }
     const record = el("details", undefined, detail);
     el("summary", "Attempt details", record);
     facts(record, [["Candidate",d.id],["Changed files", d.changed?.join(", ") || "None recorded"],
