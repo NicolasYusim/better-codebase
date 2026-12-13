@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -46,7 +47,57 @@ def matches_capture(root, diet):
     return any(identity(dict(current, runtime_version=f"0.2.{patch}")) == captured for patch in range(int(VERSION.split(".")[-1])))
 
 
+def publish(output, report, check_unchanged):
+    """Stage complete outputs, serialize writers and restore earlier files on write errors."""
+    from bc_graph import cache_text
+    from bc_render import render_html, render_markdown
+    graph = report["graph"]
+    files = {"report.md": render_markdown(report), "report.html": render_html(report),
+             "report.json": json.dumps(report, indent=2, ensure_ascii=True) + "\n"}
+    if graph["status"] != "disabled" and graph["metrics"].get("mode") != "fallback":
+        files["graph-cache.json"] = cache_text(graph)
+    lock = output / ".bc-publish"
+    try:
+        lock.mkdir(mode=0o700)
+    except FileExistsError:
+        raise ValueError("report publication busy or interrupted. Inspect the run or use a fresh --out directory.")
+    recovering = False
+    try:
+        for name in files.keys() | {"graph-cache.json"}:
+            path = output / name
+            if path.is_symlink() or (path.exists() and (not path.is_file() or name not in files)):
+                raise ValueError(f"cannot replace {name} safely. Use a fresh --out directory.")
+        for name, text in files.items():
+            atomic_text(lock / name, text)
+        check_unchanged()
+        installed = []
+        try:
+            for name in files:
+                dest = output / name
+                backup = lock / (name + ".previous")
+                if dest.exists():
+                    dest.replace(backup)
+                installed.append((dest, backup))
+                (lock / name).replace(dest)
+        except BaseException:
+            recovering = True
+            for dest, backup in reversed(installed):
+                if backup.exists():
+                    backup.replace(dest)
+                else:
+                    dest.unlink(missing_ok=True)
+            recovering = False
+            raise
+    finally:
+        # A successful install can discard all backups. On failed recovery
+        # preserve the directory and prevent another writer from using it.
+        if not recovering:
+            shutil.rmtree(lock)
+
+
 def review(args):
+    if args.python_root and (args.brief or args.graph == "off"):
+        raise ValueError("--python-root requires graph extraction")
     if args.exclude and (args.diet_session or args.diet_result):
         # A full comparison can embed arbitrary check output, source hunks and paths.
         raise ValueError("--exclude cannot filter a full Diff Diet comparison; export the scoped review separately")
@@ -69,12 +120,8 @@ def review(args):
             return summary
         from bc_graph import build, query
         output = external_dir(args.out, snap["root"]) if args.out else None
-        graph = build(root, snap, output, mode=args.graph or "auto", timeout=args.timeout)
-        if output:
-            cache = output / "graph-cache.json"
-            if cache.is_symlink() or (cache.exists() and (graph["status"] == "disabled" or
-                                                        graph["metrics"].get("mode") == "fallback")):
-                raise ValueError("graph-cache.json may contain earlier source. Use a fresh --out directory.")
+        graph = build(root, snap, output, mode=args.graph or "auto", timeout=args.timeout,
+                      write_cache=False, python_roots=args.python_root)
         if graph["status"] == "disabled":
             impact = dict(nodes=[], edges=[], truncated=False, traversal="not_run", limitations=[
                 "Impact traversal skipped; inspect changed paths and consumers directly."])
@@ -97,12 +144,8 @@ def review(args):
                 raise ValueError("Diff Diet capture differs from the reviewed bytes; use its original report or recapture")
         report = make_report(snap, root, args, load(args.observations) if args.observations else None,
                              graph, impact, diet)
-        check_unchanged()
         if output:
-            from bc_render import render_html, render_markdown
-            atomic_text(output / "report.md", render_markdown(report))
-            atomic_text(output / "report.html", render_html(report))
-            atomic_text(output / "report.json", json.dumps(report, indent=2, ensure_ascii=True) + "\n")
+            publish(output, report, check_unchanged)
             provenance = {} if diet is None else dict(diet_source=report["conditions"]["diet_source"],
                                                       journal_revision=diet.get("journal_revision"))
             return dict(**provenance, snapshot=snap["id"], graph=graph["status"], findings=len(report["findings"]),
@@ -110,6 +153,7 @@ def review(args):
                         traversal=impact["traversal"], bounds_hit=impact.get("bounds_hit", []),
                         limitations=len(report["limitations"]) + len(report["impact"]["limitations"]),
                         report=str(output / "report.json"), html=str(output / "report.html"))
+        check_unchanged()
         return report
 
 
@@ -167,6 +211,8 @@ def parser():
         p.add_argument("--observations", help="snapshot-bound JSON from the reviewing host")
         p.add_argument("--diet-result", help="historical comparison JSON exported by diet show")
         p.add_argument("--diet-session", help="read the current Diff Diet session and reject a stale --diet-result")
+        p.add_argument("--python-root", action="append", default=[], metavar="DIR",
+                       help="additional repository-relative Python import root (repeatable)")
         p.add_argument("--timeout", type=int, default=90, help="graph backend timeout in seconds")
         if name == "review":
             p.add_argument("--action", choices=["review", "plan"], default="review")

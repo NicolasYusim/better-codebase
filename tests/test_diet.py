@@ -39,7 +39,7 @@ class DietTest(unittest.TestCase):
 
     def apply_preview(self, preview=None):
         preview = preview or json.loads((self.session / "comparison.json").read_bytes())
-        return self.run_diet("apply", "--expect-snapshot", preview["selected_snapshot"],
+        return self.run_diet("apply", "--expect-repo", self.repo, "--expect-snapshot", preview["selected_snapshot"],
                              "--expect-revision", preview["journal_revision"],
                              "--expect-approval", preview.get("approval_sha256", "unavailable"))
 
@@ -147,6 +147,95 @@ class DietTest(unittest.TestCase):
         replay.write_json(path, evidence)
         return self.run_diet("resolve", "--resolution", path, "--candidate", row["id"],
                              "--expect-revision", preview["journal_revision"])
+
+    def changing_inputs(self):
+        source = self.path / "quantity"
+        source.write_text("-1")
+        self.contract["checks"].append(dict(id="range", covers=["invalid"], argv=[
+            "{python}", "-B", "-c", "from checkout import charge\nimport sys,pathlib\n"
+            "try: charge(int(pathlib.Path(sys.argv[1]).read_text()))\n"
+            "except ValueError: pass\nelse: raise SystemExit(1)", str(source)]))
+        self.capture()
+        return source, replay.REDUCED.replace("< 1", "in (-1, 0)")
+
+    def test_conflict_survives_passing_retries_but_not_a_different_tree(self):
+        source, weak = self.changing_inputs()
+        source.write_text("-2")
+        self.assertEqual(self.propose(new=weak)["decisions"][0]["status"], "rejected")
+        source.write_text("-1")
+        retry = self.propose(new=weak)
+        row = retry["decisions"][-1]
+        self.assertEqual(row["status"], "unverified")
+        self.assertEqual(retry["check_conflicts"], {row["snapshot"]: ["range"]})
+        self.assertEqual(self.apply_preview()["status"], "already-selected")
+        source.write_text("-2")
+        fixed = self.propose()
+        self.assertEqual(self.apply_preview(fixed)["status"], "applied")
+        self.assertEqual(fixed["check_conflicts"], retry["check_conflicts"])
+
+    def test_latest_failure_blocks_earlier_success_and_legacy_confirmation(self):
+        source, weak = self.changing_inputs()
+        self.flag(self.run_diet("show")["selected_snapshot"])
+        waiting = self.propose(new=weak)
+        source.write_text("-2")
+        failed = self.propose(new=weak)
+        self.assertEqual(failed["decisions"][-1]["status"], "rejected")
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            self.confirm(failed, 0)
+        with self.assertRaisesRegex(ValueError, "changed after review"):
+            self.confirm(waiting)
+        state_path = self.session / "state.json"
+        legacy = json.loads(state_path.read_bytes())
+        legacy["schema_version"] = 4
+        journal = legacy["journal"]
+        journal["decisions"][-1].update(status="accepted")
+        journal["selected_snapshot"] = journal["decisions"][-1]["snapshot"]
+        replay.write_json(state_path, legacy)
+        self.assertEqual(self.run_diet("show")["selection_status"], "unverified")
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            self.apply_preview()
+
+    def test_flag_pending_after_budget_and_refuse_stale_review(self):
+        start = self.capture("--max-attempts", 1, "--max-checks", 4)
+        self.flag(start["selected_snapshot"])
+        waiting = self.propose(new=replay.REDUCED.replace("< 1", "in (-1, 0)"))
+        row = waiting["decisions"][0]
+
+        def mark(candidate, tree):
+            return self.run_diet("flag", "--candidate", candidate, "--snapshot", tree,
+                                 "--reason", "Also check -2", "--requirement", "invalid")
+
+        for candidate, tree in (("candidate-2", row["snapshot"]), (row["id"], row["parent_snapshot"])):
+            with self.assertRaisesRegex(ValueError, "pending"):
+                mark(candidate, tree)
+        result = mark(row["id"], row["snapshot"])
+        self.assertEqual(mark(row["id"], row["snapshot"]), result)
+        self.assertEqual(result["journal_revision"], waiting["journal_revision"] + 1)
+        self.assertEqual(result["flags"][-1]["candidate"], row["id"])
+        self.assertEqual(result["selection_gaps"], waiting["selection_gaps"])
+        self.assertEqual(result["checks_used"], 4)
+        self.assertEqual(result["decisions"], waiting["decisions"])
+        with self.assertRaisesRegex(ValueError, "changed after review"):
+            self.confirm(waiting)
+        with self.assertRaisesRegex(ValueError, "awaiting review"):
+            self.confirm(result)
+
+    def test_apply_requires_correct_local_target_even_when_preview_matches(self):
+        first = self.repo
+        self.capture()
+        preview = self.propose()
+        other = self.path / "other"
+        other.mkdir()
+        self.repo = replay.setup(other, negative=False)
+        self.session = other / "session"
+        self.capture()
+        twin = self.propose()
+        self.assertEqual(twin["approval_sha256"], preview["approval_sha256"])
+        self.repo = first
+        with self.assertRaisesRegex(ValueError, "expected repository"):
+            self.apply_preview(preview)
+        for root in (first, other / "repo"):
+            self.assertEqual((root / "pricing.py").read_text(), replay.ORIGINAL)
 
     def test_late_confirmation_preserves_history_and_budgets(self):
         self.capture("--max-attempts", 2, "--max-checks", 6)
@@ -417,7 +506,7 @@ class DietTest(unittest.TestCase):
             replay.write_json(path, state)
             with self.assertRaisesRegex(ValueError, "flag"):
                 self.apply_preview()
-        for value in (None, 1, 3, 5):
+        for value in (None, 1, 3, 6):
             replay.write_json(path, dict(json.loads(saved), schema_version=value))
             with self.assertRaises(ValueError):
                 self.apply_preview()

@@ -22,6 +22,10 @@ def impact_notes(report):
     if inventory := impact.get("indexed_candidates"):
         notes.append(f"Before traversal limits · Likely changed declarations {inventory['changed_symbols']} · "
                      f"Direct consumer paths {inventory['direct_consumer_paths']}")
+        if "direct_consumers_shown" in impact:
+            shown = impact["direct_consumers_shown"]
+            notes.append(f"Direct consumer paths shown {shown} · Outside the saved view "
+                         f"{inventory['direct_consumer_paths'] - shown}")
     if impact["truncated"] and not impact.get("bounds_hit"):
         notes.insert(0, "Traversal truncated; additional consumers may be outside the result.")
     if impact.get("traversal") == "exhausted_index":
@@ -96,6 +100,9 @@ def render_markdown(report):
             when = f"after attempt {flag['after_attempt']}" if flag["after_attempt"] else "before the first attempt"
             lines += ["", f"- Reviewer flag {when} · `{esc(flag['snapshot'])}` · Apply blocked for this snapshot. "
                       + esc(flag["reason"])]
+        for tree, checks in diet.get("check_conflicts", {}).items():
+            lines.append(f"- Conflicting check results for {esc(tree)} · {esc(', '.join(checks))}. "
+                         "Capture again with stable inputs.")
         confirmations = {event["candidate"]: event["resolution"] for event in diet.get("resolutions", [])}
         for index, decision in enumerate(diet["decisions"], 1):
             for reason in decision["proposal"].get("limitations", []):

@@ -32,13 +32,14 @@ def _coverage(state, rows):
 def _review_flags(state):
     flags = state.get("flags", [])
     version = state.get("schema_version")
-    if (type(version) is not int or version not in (1, 2, 3, 4) or not isinstance(flags, list)
+    if (type(version) is not int or version not in (1, 2, 3, 4, 5) or not isinstance(flags, list)
             or (version >= 3 and "flags" not in state) or (version == 1 and "flags" in state) or (version == 2 and not flags)):
         raise ValueError("invalid Diff Diet flag history")
     by_attempt, seen = {}, set()
     previous = 0
     for flag in flags:
-        if (not isinstance(flag, dict) or set(flag) - {"id", "snapshot", "after_attempt", "reason", "requirement"}
+        if (not isinstance(flag, dict) or set(flag) - {"id", "snapshot", "after_attempt", "reason", "requirement", "candidate"}
+                or ("candidate" in flag and (version < 5 or not _text(flag["candidate"])))
                 or not {"snapshot", "after_attempt", "reason"} <= flag.keys()
                 or ("requirement" in flag and (not _text(flag["requirement"]) or
                     flag["requirement"] not in _requirements(state)))):
@@ -96,12 +97,27 @@ def _selectable(state, review, row):
             and all(c["status"] == "passed" for c in row["checks"]))
 
 
+def _pending(row, review):
+    return (row and row["status"] == "unverified" and row.get("awaiting_review")
+            and row["parent_snapshot"] == review.chosen and "resolution" not in row)
+
+
+def _flag_target(review, flag, attempts):
+    if "candidate" in flag:
+        row = attempts.get(flag["candidate"])
+        if not _pending(row, review) or row["snapshot"] != flag["snapshot"]:
+            raise ValueError("flag requires the exact snapshot of a pending candidate for the current selection")
+    elif flag["snapshot"] != review.chosen:
+        raise ValueError("flag snapshot is not the current selection; inspect diet show before flagging")
+
+
 def _resolve(state, review, event, attempts):
     if not isinstance(event, dict) or set(event) != {"candidate", "resolution"}:
         raise ValueError("invalid resolution event")
     row = attempts.get(event["candidate"])
-    if (not row or row["status"] != "unverified" or not row.get("awaiting_review")
-            or "resolution" in row or not _selectable(state, review, row)):
+    if row and review.conflict(row["snapshot"]):
+        raise _UnverifiedAcceptance(review.conflict(row["snapshot"]))
+    if not _pending(row, review) or not _selectable(state, review, row):
         raise ValueError("only a passing replacement awaiting review of the current parent can be resolved")
     review.verify(event["resolution"], row)
     review.chosen = row["snapshot"]
@@ -131,7 +147,10 @@ def _decision(state, review, row, index):
     if tree:
         for reason in declared:
             review.record(gap(review.capture, tree, reason, requirements))
+    review.observe(checks)
     if row["status"] == "accepted":
+        if review.conflict(tree):
+            raise _UnverifiedAcceptance(review.conflict(tree))
         if (review.gaps and "resolution" not in row) or tree in review.by_tree or state["limitations"]:
             raise _UnverifiedAcceptance("accepted candidate has unresolved limitations; review again")
         if not _selectable(state, review, row):
@@ -153,7 +172,7 @@ def _replay_journal(state):
         raise ValueError("Diff Diet baseline belongs to another original")
     flags = _review_flags(state)
     events = state.get("resolutions", [])
-    if not isinstance(events, list) or ("resolutions" in state) != (state["schema_version"] == 4):
+    if not isinstance(events, list) or ("resolutions" in state) != (state["schema_version"] >= 4):
         raise ValueError("invalid late review history")
     attempts = {}
     pending = iter(events)
@@ -166,10 +185,11 @@ def _replay_journal(state):
                 event = next(pending, None)
             if flag is not None:
                 item = flag_gap(review.capture, flag)
-                if flag["snapshot"] != review.chosen or (state["schema_version"] == 4 and flag.get("id") != item["id"]):
+                _flag_target(review, flag, attempts)
+                if state["schema_version"] >= 4 and flag.get("id") != item["id"]:
                     raise ValueError("reviewer flag differs from its recorded identity or selection")
                 review.record(item)
-                review.advance("flag", item)
+                review.advance("flag", dict(item, candidate=flag["candidate"]) if "candidate" in flag else item)
         if index < len(state["decisions"]):
             row = state["decisions"][index]
             _decision(state, review, row, index)
@@ -194,7 +214,7 @@ def validate_journal(state):
         expected = "original" if review.chosen == state["original_snapshot"] else "accepted"
         if state.get("selection_status") != expected or state.get("selection_gaps") != []:
             raise ValueError("Diff Diet export differs from its decision journal")
-        if state["schema_version"] == 4 or "approval_sha256" in state:
+        if state["schema_version"] >= 4 or "approval_sha256" in state:
             if state.get("application_lossy"):
                 # An offline text rendering cannot reconstruct non-UTF-8 bytes.
                 delta = bytes.fromhex(state["application_hex"])
@@ -202,6 +222,8 @@ def validate_journal(state):
                     raise ValueError("inconsistent application patch")
             else:
                 delta = state["application_patch"].encode()
-            if any(state.get(key) != val for key, val in review.preview(delta).items()):
+            preview = review.preview(delta)
+            if (state.get("check_conflicts") != preview.get("check_conflicts")
+                    or any(state.get(key) != val for key, val in preview.items())):
                 raise ValueError("Diff Diet approval differs from its decision journal")
     return review

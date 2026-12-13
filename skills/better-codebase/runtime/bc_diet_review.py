@@ -36,6 +36,25 @@ class Review:
         self.chosen = state["original_snapshot"]
         self.gaps = {}
         self.by_tree = {}
+        self.outcomes = {}
+        self.conflicts = {}
+        self.observe(state["baseline"])
+
+    def observe(self, checks):
+        # A timeout or a skipped check says nothing about the behavioral result.
+        for check in checks:
+            if check["status"] not in ("passed", "failed"):
+                continue
+            tree, key = check["snapshot"], check["id"]
+            first = self.outcomes.setdefault((tree, key), check["status"])
+            if first != check["status"]:
+                self.conflicts.setdefault(tree, set()).add(key)
+
+    def conflict(self, tree):
+        if tree in self.conflicts:
+            return "Conflicting check results for this snapshot. Recapture with stable inputs. Checks: " + ", ".join(
+                sorted(self.conflicts[tree]))
+        return None
 
     def record(self, item):
         self.gaps[item["id"]] = item
@@ -62,6 +81,9 @@ class Review:
 
     def preview(self, delta):
         patch_hash = digest(delta)
-        return dict(review_context_sha256=self.context, review_gaps=list(self.gaps.values()),
-                    application_patch_sha256=patch_hash,
-                    approval_sha256=identity([self.context, self.chosen, self.revision, patch_hash]))
+        result = dict(review_context_sha256=self.context, review_gaps=list(self.gaps.values()),
+                      application_patch_sha256=patch_hash,
+                      approval_sha256=identity([self.context, self.chosen, self.revision, patch_hash]))
+        if self.conflicts:
+            result["check_conflicts"] = {k: sorted(v) for k, v in self.conflicts.items()}
+        return result

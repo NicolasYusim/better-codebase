@@ -636,6 +636,7 @@
     "graph": {
       "type": "object",
       "properties": {
+        "python_roots": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
         "schema_version": {
           "const": 1
         },
@@ -752,7 +753,7 @@
       "properties": {
         "schema_version": {
           "type": "integer",
-          "enum": [1, 2, 3, 4]
+          "enum": [1, 2, 3, 4, 5]
         },
         "journal_revision": {
           "type": "integer",
@@ -769,6 +770,7 @@
         "approval_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "application_patch_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "application_patch": {"type": "string"},
+        "check_conflicts": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
         "review_gaps": {"type": "array", "items": {"type": "object", "required": ["id", "reason", "requirements", "snapshot"]}},
         "resolutions": {"type": "array", "items": {"type": "object", "required": ["candidate", "resolution"]}},
         "flags": {
@@ -778,6 +780,7 @@
             "required": ["after_attempt", "snapshot", "reason"],
             "properties": {
               "requirement": {"type": "string", "minLength": 1},
+              "candidate": {"type": "string", "pattern": "^candidate-[1-9][0-9]*$"},
               "after_attempt": {"type": "integer", "minimum": 0},
               "snapshot": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
               "reason": {"type": "string", "minLength": 1}

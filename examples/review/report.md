@@ -2,7 +2,7 @@
 
 quick · review · .
 
-Snapshot 79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e (worktree). Base 9fbcd3eeca742ece311becaaa0cfc42d6a5cd497.
+Snapshot b51dcbea1df00bf847c2695bc244f4204cc9ebbd0bf5807de260645d8dc1ccd8 (worktree). Base 9fbcd3eeca742ece311becaaa0cfc42d6a5cd497.
 
 ## Coverage
 
@@ -20,6 +20,7 @@ Snapshot 79fc198f1a34f70cd6fb283eeb43181bec6ea5ae06a799a396df961457d80f3e (workt
 
 - Saved impact includes 1 of 1 indexed changed paths and 2 other potential consumer paths.
 - Before traversal limits · Likely changed declarations 2 · Direct consumer paths 2
+- Direct consumer paths shown 2 · Outside the saved view 0
 - All reachable nodes in the extracted graph were visited. Check dynamic and external consumers separately.
 
 ## Diff Diet

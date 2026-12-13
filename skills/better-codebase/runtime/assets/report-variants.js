@@ -9,13 +9,30 @@ function selectedByReview(diet, row) {
   return row.status === "accepted" || Boolean(confirmation(diet, row));
 }
 
-function keptAttempt(diet) {
-  if (!diet.selected_snapshot) return 0;
-  for (let i = diet.decisions.length - 1; i >= 0; i--) {
-    const d = diet.decisions[i];
-    if (selectedByReview(diet, d) && d.snapshot === diet.selected_snapshot) return i + 1;
+// Reconstruct the selection just before a proposal. A later confirmation
+// can select an earlier attempt, even after more rejections or flags.
+function keptAttempt(diet, before = diet.decisions.length + 1) {
+  const attempts = new Map();
+  const flags = diet.flags || [];
+  const confirmations = diet.resolutions || [];
+  let selected = 0, revision = 0, flag = 0, event = 0;
+  for (let i = 0; i < before; i++) {
+    while (true) {
+      if (confirmations[event]?.resolution.journal_revision === revision) {
+        selected = attempts.get(confirmations[event++].candidate) || 0;
+      } else if (flags[flag]?.after_attempt === i) {
+        flag++;
+      } else break;
+      revision++;
+    }
+    if (i + 1 === before) break;
+    const row = diet.decisions[i];
+    attempts.set(row.id, i + 1);
+    if (row.status === "accepted") selected = i + 1;
+    revision++;
   }
-  return 0;
+  const expected = diet.decisions[before - 1]?.parent_snapshot ?? diet.selected_snapshot;
+  return selected && diet.decisions[selected - 1].snapshot === expected ? selected : 0;
 }
 
 function patchPreview(parent, patch, files) {
@@ -107,6 +124,11 @@ function patchView(canvas, diet) {
   show(variant);
 }
 
+function attemptFlags(diet, row) {
+  return (diet.flags || []).filter(f => f.snapshot === row.snapshot &&
+    (f.candidate ? f.candidate === row.id : selectedByReview(diet, row)));
+}
+
 function reviewerNotes(parent, flags) {
   for (const flag of flags) {
     const note = el("div", undefined, parent);
@@ -134,7 +156,7 @@ function decisionView(item, detail) {
     const status = el("strong", d.status, title);
     status.dataset.decision = d.status;
     const late = confirmation(diet, d);
-    const previous = diet.decisions.findIndex(row => row.snapshot === d.parent_snapshot && selectedByReview(diet, row)) + 1;
+    const previous = keptAttempt(diet, item.attempt);
     const outcome = late ? "Initially unverified. Selected after independent review at revision " +
       (late.journal_revision + 1) + " without rerunning checks." : d.status === "accepted" ?
       (item.attempt === keptAttempt(diet) ? "This attempt produced the final patch." : "This attempt was accepted.") :
@@ -144,7 +166,14 @@ function decisionView(item, detail) {
     if (!late && !failed && d.reason && d.reason !== d.proposal.reduction) el("p", d.reason, detail).className = "note";
     checks(detail, d.checks);
     if (!d.checks?.length) el("p", "No checks recorded for this attempt.", detail);
-    if (selectedByReview(diet, d)) reviewerNotes(detail, (diet.flags || []).filter(f => f.snapshot === d.snapshot));
+    reviewerNotes(detail, attemptFlags(diet, d));
+    const conflict = diet.check_conflicts?.[d.snapshot];
+    if (conflict?.length) {
+      const message = el("div", undefined, detail);
+      message.className = "reviewer-flag";
+      el("strong", "Conflicting check results", message);
+      el("p", conflict.join(", ") + " passed and failed on this snapshot. Capture again with stable inputs.", message);
+    }
     for (const reason of d.proposal.limitations || []) el("p", "Declared gap · " + reason, detail);
     const resolution = late || d.resolution;
     if (resolution && selectedByReview(diet, d)) {

@@ -2,6 +2,15 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.2.9] - 2026-12-13
+
+- Keep a failing check visible across retries of the same snapshot. Conflicting results block selection and late confirmation. Capture again with stable inputs or review a different repair.
+- Use `diet flag --candidate` with the pending snapshot to record a new gap after the final attempt. New journals use format 5.
+- **Upgrade note.** Pass the intended checkout root as `--expect-repo` to `diet apply`, including for older sessions. Keep the three preview arguments.
+- Stage the reports and graph cache together. Restore the previous files if installation fails. Show the selection at each attempt in the offline report.
+- Add repeatable `--python-root` paths to graph extraction. Mark competing Python entry points as uncertain and reserve space for helper, API and consumer chains in bounded impact results.
+- [Replay conflicting checks and pending reviews](evals/results/0.2.9-diet-history/README.md) on the public checkout fixture.
+
 ## [0.2.8] - 2026-12-13
 
 - Review **Changes to apply** from the original checkout to the selected tree. Pass its `approval_sha256` as `--expect-approval` alongside the snapshot and revision. Preview older sessions again before applying.

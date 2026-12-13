@@ -573,7 +573,7 @@ function renderEntries() {
       b.setAttribute("aria-controls","detail");
       el("small",n.id + " · " + n.kind,b);
       if (confirmation(report.diet, n.value)) el("small", "Selected after review", b);
-      if (selectedByReview(report.diet, n.value) && report.diet.flags?.some(f => f.snapshot === n.value.snapshot))
+      if (attemptFlags(report.diet, n.value).length)
         el("small", "Reviewer flag", b).className = "flag-label";
     } else el("small",n.kind+(n.path && n.path !== n.label ? " · "+n.path : ""),b);
   }

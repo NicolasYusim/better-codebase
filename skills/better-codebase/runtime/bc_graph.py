@@ -13,7 +13,7 @@ import tempfile
 import tokenize
 import time
 from collections import defaultdict, deque
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from bc_core import VERSION, atomic_text, external_dir, git, identity, safe_path
 
@@ -132,10 +132,10 @@ LANGUAGES = {
 }
 
 
-def python_extract(tree, paths, timeout):
+def python_extract(tree, paths, timeout, *, roots=()):
     manifest = tree.parent / "python-inputs.json"
     output = tree.parent / "python-rows.json"
-    manifest.write_text(json.dumps(paths), encoding="utf-8")
+    manifest.write_text(json.dumps(dict(paths=paths, roots=roots)), encoding="utf-8")
     worker = Path(__file__).resolve().with_name("graph_worker.py")
     result = subprocess.run([sys.executable, "-I", "-S", "-B", str(worker), str(tree), str(manifest), str(output)],
                             cwd=tree.parent, capture_output=True, timeout=timeout)
@@ -144,11 +144,23 @@ def python_extract(tree, paths, timeout):
     return json.loads(output.read_text(encoding="utf-8"))
 
 
-def build(repo, snap, output_dir=None, mode="auto", timeout=120):
+def cache_text(graph):
+    return json.dumps(dict(graph, cache_digest=_cache_digest(graph)), ensure_ascii=True)
+
+
+def build(repo, snap, output_dir=None, mode="auto", timeout=120, *, write_cache=True, python_roots=()):
     if mode not in ("auto", "off", "build", "refresh") or timeout <= 0:
         raise ValueError("invalid graph mode or timeout")
+    roots = set()
+    for raw in python_roots:
+        path = PurePosixPath(raw.replace("\\", "/"))
+        if (not raw.strip() or path.is_absolute() or PureWindowsPath(raw).drive or ".." in path.parts
+                or not any(path in PurePosixPath(f).parents and f.endswith((".py", ".pyi")) for f in snap["files"])):
+            raise ValueError("--python-root must name a repository-relative directory with indexed Python files")
+        roots.add(path.as_posix())
     graph = dict(schema_version=SCHEMA, snapshot=snap["id"], status="disabled", nodes=[], edges=[],
                  changed=list(snap["changed"]), limitations=list(LIMITS), metrics={}, producer=PRODUCER,
+                 python_roots=sorted(roots),
                  extractor_version=VERSION)
     if mode == "off":
         graph["limitations"].append("Graph disabled; use direct source inspection.")
@@ -182,7 +194,7 @@ def build(repo, snap, output_dir=None, mode="auto", timeout=120):
             module = LANGUAGES[name][1]
             if module is None:
                 versions[name] = {"python": sys.version.split()[0], "extractor": VERSION, "available": True}
-                parsers[name] = python_extract
+                parsers[name] = partial(python_extract, roots=graph["python_roots"])
             else:
                 try:
                     backend = importlib.import_module(module)
@@ -204,7 +216,7 @@ def build(repo, snap, output_dir=None, mode="auto", timeout=120):
         packaged = Path(__file__).resolve().parent
         revision = identity({f: hashlib.sha256((packaged / f).read_bytes()).hexdigest()
                              for f in resources if (packaged / f).is_file()})
-        graph_id = identity([PRODUCER, snap["id"], SCHEMA, VERSION, revision, versions])
+        graph_id = identity([PRODUCER, snap["id"], SCHEMA, VERSION, revision, versions, graph["python_roots"]])
         graph.update(graph_id=graph_id, engine_revision=revision, versions=versions)
         if mode == "auto" and cache and cache.is_file() and not cache.is_symlink():
             expected_producers = {f"{PRODUCER} {lang}" for lang in parsers}
@@ -212,6 +224,7 @@ def build(repo, snap, output_dir=None, mode="auto", timeout=120):
                 previous = validate_graph(json.loads(cache.read_text(encoding="utf-8")))
                 if ("cache_digest" in previous and previous.get("graph_id") == graph_id and previous["snapshot"] == snap["id"]
                         and previous["producer"] == PRODUCER and previous.get("engine_revision") == revision
+                        and previous.get("python_roots") == graph["python_roots"]
                         and previous.get("versions") == versions and previous["status"] in ("ready", "partial")
                         and previous.get("cacheable") and all(
                             e["producer"] in expected_producers
@@ -274,8 +287,8 @@ def build(repo, snap, output_dir=None, mode="auto", timeout=120):
             graph["cacheable"] = not failed
             graph["metrics"] = {"mode": "full rebuild", "seconds": time.perf_counter() - start}
             validate_graph(graph)
-            if cache:
-                atomic_text(cache, json.dumps(dict(graph, cache_digest=_cache_digest(graph)), ensure_ascii=True))
+            if cache and write_cache:
+                atomic_text(cache, cache_text(graph))
     except (ValueError, OSError, TypeError, KeyError, subprocess.TimeoutExpired) as exc:
         graph.update(status="unavailable", nodes=[], edges=[], cacheable=False)
         graph["limitations"].append(f"Graph unavailable ({exc}); use search and read sources.")
@@ -336,8 +349,16 @@ def _impact_seeds(graph, nodes, seeds, limit):
     touched = set(graph.get("changed_symbols", []))
     called = {k for k, group in incoming.items() if any(graph["edges"][i]["relation"] == "calls"
                                                        for i in group.values())}
+    # A touched helper may be reached through an unchanged public function in
+    # the same file. Reserve its actual call edge before spending all seeds.
+    via = {}
+    for index, edge in enumerate(graph["edges"]):
+        src, dst = edge["source"], edge["target"]
+        if (dst in touched and dst not in incoming and src in called and edge["relation"] == "calls"
+                and nodes[src]["path"] == nodes[dst]["path"]):
+            via.setdefault(dst, (src, index))
     groups = defaultdict(deque)
-    for key in sorted(seeds, key=lambda k: (k not in touched, k not in called, k not in incoming)):
+    for key in sorted(seeds, key=lambda k: (k not in touched, k not in called, k not in via, k not in incoming)):
         groups[nodes[key]["path"]].append(key)
     # A large addition may leave every existing public entry point untouched.
     # Keep the first edited declaration, then make room for a caller's endpoint.
@@ -349,12 +370,20 @@ def _impact_seeds(graph, nodes, seeds, limit):
                 group.insert(1, endpoint)
     pending = deque(groups.values())
     ordered = []
+    bridges = []
     consumers = set()
     while pending and len(ordered) + min(limit // 2, len(consumers)) < limit:
         group = pending.popleft()
         key = group.popleft()
         ordered.append(key)
         consumers.update(incoming.get(key, ()))
+        if key in via:
+            endpoint, edge_id = via[key]
+            if endpoint in group and len(ordered) + 1 + min(limit // 2, len(consumers) + 1) <= limit:
+                group.remove(endpoint)
+                ordered.append(endpoint)
+                bridges.append(edge_id)
+                consumers.update(incoming[endpoint])
         if group:
             pending.append(group)
 
@@ -370,7 +399,7 @@ def _impact_seeds(graph, nodes, seeds, limit):
             queues.append(queue)
     inventory = dict(changed_symbols=len(touched & starts),
                      direct_consumer_paths=len({p for group in incoming.values() for p in group}))
-    return ordered, list(first.values()), inventory
+    return ordered, list(first.values()) + bridges, inventory
 
 
 def query(graph, operation, term="", target=None, limit=40):
@@ -449,8 +478,9 @@ def query(graph, operation, term="", target=None, limit=40):
         queue = deque((k, 0) for k in picked)
         for edge_id in priority:
             edge = graph["edges"][edge_id]
-            picked[edge["source"]] = (edge["target"], edge_id)
-            queue.append((edge["source"], 1))
+            if edge["source"] not in picked:
+                picked[edge["source"]] = (edge["target"], edge_id)
+                queue.append((edge["source"], 1))
             links.append(edge_id)
         found = None
         while queue:
@@ -496,6 +526,10 @@ def query(graph, operation, term="", target=None, limit=40):
         represented = {nodes[k]["path"] for k in picked} - {None}
         answer["path_coverage"] = dict(indexed=len(indexed), represented=len(represented & indexed),
                                        consumers=len(represented - indexed))
+        starts = set(seeds)
+        direct = {nodes[graph["edges"][i]["source"]]["path"] for i in links
+                  if graph["edges"][i]["target"] in starts} - indexed - {None}
+        answer["direct_consumers_shown"] = len(direct)
         if paths and graph["status"] != "ready":
             issues.append(f"Graph extraction is {graph['status']}; consumer coverage is uncertain.")
         answer["traversal"] = ("no_changes" if not paths else "partial" if issues else "exhausted_index")

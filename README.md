@@ -1,7 +1,7 @@
 # Better Codebase
 
 [![Validate](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml/badge.svg)](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml)
-[![Version](https://img.shields.io/badge/version-0.2.8-006553)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.9-006553)](CHANGELOG.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-335867)](LICENSE)
 [![Clients](https://img.shields.io/badge/clients-Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Mistral%20Vibe%20%C2%B7%20Antigravity-364751)](#install)
 
@@ -190,6 +190,8 @@ The first command captures the diff and builds the graph together. Keep this dir
 
 [![The checkout dependency map in presentation mode, with possible calls highlighted and an unresolved reference to ValueError.](assets/dependency-map.png)](https://nicolasyusim.github.io/better-codebase/report.html)
 
+For a Python project with additional import directories, add `--python-root path/to/modules` to `review` or `map`. Repeat it for each repository-relative root. Inspect ambiguous imports against the actual entry point. [Graph coverage and limits](skills/better-codebase/references/graph.md)
+
 Choose **Export ZIP** to preview the archive. **Download summary** shares only counts as HTML and JSON. It separates review checks, baselines, independent checks, budget used, initial verdicts and later confirmations. **Download full report** includes the interactive HTML and its entire snapshot JSON. Keep it private. Paths, branches, patches, source, check output and reviewer notes can identify your project. Markdown stays beside the local report. Omit `--out` for stdout and no persistent cache. [Runtime and input format](skills/better-codebase/references/workflow.md) · [Interactive report](https://nicolasyusim.github.io/better-codebase/report.html)
 
 Better Codebase builds its own directed graph from the captured source. The Python analyzer uses the standard library. Language adapters can use a local syntax parser to resolve imports, definitions and potential calls. Auto reuses a matching cache and map forces a rebuild. The report records which files the analyzers handled, along with unresolved targets and parser failures. [Supported languages, setup and queries](skills/better-codebase/references/graph.md)
@@ -207,10 +209,12 @@ The attempt stays **Accepted** in the history. The selection becomes **Unverifie
 
 If a replacement passed every check and awaits only independent review, [confirm it with `diet resolve`](skills/better-codebase/references/diff-diet.md#confirm-a-checked-replacement) even after both budgets run out.
 
-**Apply only the preview you approved.** In **Variants → Changes to apply**, inspect the exact edit from the captured checkout to the final tree. Save `selected_snapshot`, `journal_revision` and `approval_sha256` from that preview as `SNAPSHOT`, `REVISION` and `APPROVAL`. Version 0.2.8 requires all three. Run `diet show` on older sessions and review the new preview before applying.
+If you spot a gap on a pending replacement, pass its ID with `diet flag --candidate candidate-2` and its full candidate snapshot. A check that both passes and fails on the same snapshot blocks that snapshot. Investigate the inputs and capture again before trusting a retry.
+
+**Apply only the preview you approved.** In **Variants → Changes to apply**, inspect the exact edit from the captured checkout to the final tree. Save `selected_snapshot`, `journal_revision` and `approval_sha256` from that preview as `SNAPSHOT`, `REVISION` and `APPROVAL`. Version 0.2.9 also requires the intended checkout root. Set `PROJECT` independently of the session. Run `diet show` on older sessions and review the new preview before applying.
 
 ```sh
-python3 "$BC" diet apply --session "$SESSION" \
+python3 "$BC" diet apply --session "$SESSION" --expect-repo "$PROJECT" \
   --expect-snapshot "$SNAPSHOT" --expect-revision "$REVISION" --expect-approval "$APPROVAL"
 ```
 
@@ -240,6 +244,10 @@ The evaluation scenarios include the four original quick cases with expected fin
 To compare the skill with an ordinary review, give each fresh session only the case’s `repo/` directory. Use the same model version and prompt, with the same tools, permissions and runtime budget. Keep the answer key in `oracle.json` out of both sessions until scoring. The rubric counts false positives as well as correct findings, including suggestions presented as optional cleanup.
 
 Run `python3 evals/harness.py fixtures` for the four quick fixture baselines. The harness records raw host responses or startup failures and supports independent scoring. The repository also includes targeted regression cases. [Evaluation protocol](evals/README.md) · [Verified tools and platforms](evals/results/0.2.0-compatibility.md)
+
+### Can a passing retry erase a failure?
+
+One command tested −1, then −2 against the same patch. The first input passed. The second exposed a missing guard. Diff Diet 0.2.9 retains both outcomes and refuses to confirm the earlier success. [Replay the experiment](evals/results/0.2.9-diet-history/README.md).
 
 ### What exactly did you approve?
 

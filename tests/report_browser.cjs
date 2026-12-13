@@ -392,6 +392,20 @@ async function main() {
   assert.match(await page.locator("#detail").innerText(), /Selected after independent review at revision 5/);
   assert.match(await page.locator(".resolved-flag").innerText(), /charge\(−2\)/);
   assert.equal(await page.locator("[data-decision]").getAttribute("data-decision"), "unverified");
+  const cycle = structuredClone(sample);
+  const [first, second, third] = cycle.diet.decisions;
+  first.status = "rejected";
+  second.status = "accepted";
+  second.parent_snapshot = cycle.diet.original_snapshot;
+  third.parent_snapshot = second.snapshot;
+  third.snapshot = cycle.diet.selected_snapshot = cycle.diet.original_snapshot;
+  cycle.diet.flags = [];
+  cycle.diet.check_conflicts = { [first.snapshot]: ["range"] };
+  await page.goto(render("cycle", cycle) + "#view=variants&attempt=1");
+  assert.match(await page.locator("#detail").innerText(), /The original patch stayed in place/);
+  assert.match(await page.locator("#detail").innerText(), /range passed and failed/);
+  assert.doesNotMatch(await page.locator("#detail").innerText(), /attempt 3 stayed/);
+
   const unchanged = structuredClone(sample);
   unchanged.diet.selected_snapshot = unchanged.diet.original_snapshot;
   unchanged.diet.reduced_patch = unchanged.diet.original_patch;

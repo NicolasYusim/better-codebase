@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -170,6 +171,43 @@ class ReviewWorkflow(unittest.TestCase):
         self.assertEqual(changed["source_freshness"], "changed")
         self.assertTrue(changed["requires_reinspection"])
 
+    def test_report_install_failure_restores_all_output_files(self):
+        sys.path.insert(0, str(self.script.parent))
+        try:
+            import bc
+        finally:
+            sys.path.pop(0)
+        self.cli("review", "--repo", self.repo, "--graph", "build", "--out", self.out)
+        prior = {p.name: p.read_bytes() for p in self.out.iterdir()}
+        self.file.write_text("def changed(): return 3\n")
+        replacement = self.cli("review", "--repo", self.repo, "--graph", "build")
+        replace = Path.replace
+
+        def interrupt(path, target):
+            if path.name == "graph-cache.json" and path.parent.name == ".bc-publish":
+                raise OSError("simulated write failure")
+            return replace(path, target)
+
+        with patch.object(Path, "replace", interrupt), self.assertRaisesRegex(OSError, "simulated"):
+            bc.publish(self.out, replacement, lambda: None)
+        self.assertEqual(prior, {p.name: p.read_bytes() for p in self.out.iterdir()})
+
+    def test_failed_review_never_mixes_filtered_reports_and_unfiltered_caches(self):
+        (self.repo / "extra.py").write_text("def excluded_symbol(): return 1\n")
+        args = ("review", "--repo", self.repo, "--graph", "build", "--out", self.out)
+        filtered = ("--exclude", "extra.py")
+        for first, second in ((filtered, ()), ((), filtered)):
+            result = self.cli(*args, *first)
+            prior = {p.name: p.read_bytes() for p in self.out.iterdir()}
+            self.assertEqual(b"excluded_symbol" in prior["graph-cache.json"], not first)
+            observations = self.work / "stale.json"
+            observations.write_text(json.dumps({"snapshot": result["snapshot"]}))
+            error = self.cli(*args, *second, "--observations", observations, ok=False)
+            self.assertIn("snapshot", error)
+            self.assertEqual(prior, {p.name: p.read_bytes() for p in self.out.iterdir()})
+        self.cli(*args, *filtered)
+        self.assertFalse(any(b"excluded_symbol" in p.read_bytes() for p in self.out.iterdir()))
+
     def test_graph_off_does_not_leave_a_stale_cache_beside_filtered_reports(self):
         self.cli("review", "--repo", self.repo, "--graph", "build", "--out", self.out)
         prior = {p: p.read_bytes() for p in self.out.iterdir()}
@@ -236,6 +274,34 @@ class ReviewWorkflow(unittest.TestCase):
         self.assertEqual("no_changes", empty["traversal"])
         self.assertFalse(empty["truncated"])
         self.assertIn("No changed paths", md)
+
+    def test_explicit_python_roots_are_local_and_part_of_cache_identity(self):
+        for name in ("one", "two"):
+            directory = self.repo / "libs" / name
+            directory.mkdir(parents=True)
+            (directory / "prices.py").write_text("def total(): return 1\n")
+        self.file.write_text("from prices import total\ntotal()\n")
+
+        def graph(*args):
+            self.cli("review", "--repo", self.repo, "--out", self.out, *args)
+            return json.loads((self.out / "report.json").read_bytes())["graph"]
+
+        root = ("--python-root", "libs/one")
+        other = ("--python-root", "libs/two")
+        default = graph()
+        one = graph(*root)
+        self.assertNotEqual(one["graph_id"], default["graph_id"])
+        self.assertEqual(graph(*root)["metrics"]["mode"], "cache")
+        self.assertEqual(["libs_one_prices_total"], [e["target"] for e in one["edges"] if e["relation"] == "imports"])
+        both = graph(*root, *other)
+        self.assertEqual(both["status"], "partial")
+        self.assertEqual(both["python_roots"], ["libs/one", "libs/two"])
+        self.assertEqual(graph(*other, *root)["metrics"]["mode"], "cache")
+        self.assertEqual({"libs_one_prices_total", "libs_two_prices_total"},
+                         {e["target"] for e in both["edges"] if e["relation"] == "imports"
+                          and e["resolution"] == "possible"})
+        for bad in ("../elsewhere", str(self.repo), "missing", "billing.py"):
+            self.assertIn("--python-root", self.cli("map", "--repo", self.repo, "--python-root", bad, ok=False))
 
     def test_python_extractor_byte_change_invalidates_cached_graph(self):
         def auto():

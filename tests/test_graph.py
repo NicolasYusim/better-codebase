@@ -167,6 +167,42 @@ class StructuralGraph(unittest.TestCase):
             self.assertEqual(sum(n["id"].endswith("_total") for n in result["nodes"]), shown)
         self.assertEqual(graph.query(data, "impact", limit=500)["path_coverage"]["consumers"], 41)
 
+    def test_budget_includes_real_helper_api_consumer_chains(self):
+        for i in range(41):
+            self.write(f"m{i}.py", "def adjust(): return 1\ndef total(): return adjust()\n")
+            self.write(f"c{i}.py", f"from m{i} import total\ndef use(): return total()\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "indirect consumers")
+        for i in range(41):
+            self.write(f"m{i}.py", "def adjust(): return 2\ndef total(): return adjust()\n")
+        data = graph.build(self.repo, snapshot(self.repo, diff=True))
+        for limit in (1, 2, 3, 40, 80, 500):
+            result = graph.query(data, "impact", limit=limit)
+            self.assertLessEqual(len(result["nodes"]), limit)
+            self.assertEqual(result["indexed_candidates"]["direct_consumer_paths"], 41)
+            calls = {(e["source"], e["target"]) for e in result["edges"] if e["relation"] == "calls"}
+            complete = sum((f"c{i}_use", f"m{i}_total") in calls and
+                           (f"m{i}_total", f"m{i}_adjust") in calls for i in range(41))
+            self.assertEqual(complete, min(41, limit // 3))
+            self.assertEqual(result["direct_consumers_shown"], complete)
+
+    def test_entry_point_imports_preserve_both_possible_dependencies(self):
+        self.write("apps/cli.py", "from pricing import total\nprint(total())\n")
+        self.write("apps/pricing.py", "def total(): return 11\n")
+        self.write("pricing.py", "def total(): return 88\n")
+        for args, expected in ((["apps/cli.py"], b"11"), (["-m", "apps.cli"], b"88")):
+            self.assertEqual(subprocess.check_output([sys.executable, "-E", "-B", *args],
+                                                     cwd=self.repo).strip(), expected)
+        data = self.build()
+        self.assertEqual(data["status"], "partial")
+        self.assertIn("entry point", " ".join(data["limitations"]))
+        for relation in ("imports", "calls"):
+            edges = [e for e in data["edges"] if e["source"] == "apps_cli"
+                     and e["relation"] == relation and not e["target"].endswith(":calls:print")]
+            self.assertEqual({e["target"] for e in edges}, {"pricing_total", "apps_pricing_total"})
+            self.assertEqual({e["resolution"] for e in edges}, {"possible"})
+        self.assertGreater(graph.query(data, "impact", "apps/pricing.py")["direct_consumers_shown"], 0)
+
     def test_impact_retains_touched_symbol_and_later_consumer_before_duplicate_calls(self):
         body = "def unused(): return 1\n" + "".join(f"def f{i}(): pass\n" for i in range(50))
         self.write("many.py", body)

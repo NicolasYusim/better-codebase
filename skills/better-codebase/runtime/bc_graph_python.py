@@ -22,7 +22,9 @@ class Scope:
 
 
 class PythonGraph:
-    def __init__(self):
+    def __init__(self, roots):
+        self.roots = {Path(p).parts for p in ("src", *roots)}
+        self.trees = []
         self.nodes = {}
         self.scopes = {}
         self.modules = defaultdict(set)
@@ -61,8 +63,9 @@ class PythonGraph:
         scope = Scope(key, path, module, "file")
         self.scopes[key] = scope
         self.modules[module].add(key)
-        if parts[:1] == ["src"] and len(parts) > 1:
-            self.modules[".".join(parts[1:])].add(key)
+        for prefix in self.roots:
+            if tuple(parts[:len(prefix)]) == prefix and len(parts) > len(prefix):
+                self.modules[".".join(parts[len(prefix):])].add(key)
         try:
             tree = ast.parse((root / path).read_bytes(), filename=path)
         except (SyntaxError, ValueError, RecursionError) as exc:
@@ -70,7 +73,7 @@ class PythonGraph:
             self.diagnostics.append(f"Python parse failure in {path}:{getattr(exc, 'lineno', None) or '?'}: {exc}")
             return
         self.inputs.append(path)
-        Index(self, scope).visit(tree)
+        self.trees.append((scope, tree))
 
     def named_targets(self, module, name, attrs, seen):
         qualified = f"{module}.{name}"
@@ -90,8 +93,9 @@ class PythonGraph:
                                       "dynamic or unresolved; inspect declarations and submodule load order.")
                 return set()
         elif owners:
+            self.uncertain = True
             self.named_issues.add(f"Named import {qualified}: more than one local module matches {module}.")
-            return set()
+            return set().union(*(self.targets(("node", k), (name, *attrs), seen) for k in owners))
         # No indexed attribute. A namespace package need not have an __init__.py.
         return self.targets(("module", qualified), attrs, seen)
 
@@ -102,6 +106,9 @@ class PythonGraph:
             return set()
         seen = seen | {state}
         kind, value = binding
+        if kind == "alternatives":
+            self.uncertain = True
+            return set().union(*(self.targets(choice, attrs, seen) for choice in value))
         if kind == "module":
             # Prefer the package binding for a plain package import. An explicit
             # submodule load can replace it, so keep that case conservative.
@@ -116,6 +123,9 @@ class PythonGraph:
             for size in range(len(attrs), -1, -1):
                 module = ".".join([value, *attrs[:size]])
                 if self.modules.get(module):
+                    if len(self.modules[module]) > 1:
+                        self.uncertain = True
+                        self.named_issues.add(f"Multiple Python import roots match {module}. Check import order.")
                     return set().union(*(self.targets(("node", k), attrs[size:], seen)
                                          for k in self.modules[module]))
         if kind == "export":
@@ -147,7 +157,12 @@ class PythonGraph:
         return set()
 
     def finish(self):
+        # Index imports only after all potential entry points and aliases are known.
+        for scope, tree in self.trees:
+            Index(self, scope).visit(tree)
+        self.trees.clear()
         for scope, relation, args, line, column in self.pending:
+            self.uncertain = False
             if relation in ("calls", "references"):
                 targets = self.lookup(scope, args) if args else set()
                 if relation == "calls":
@@ -155,7 +170,8 @@ class PythonGraph:
                 text = ".".join(args) or "<dynamic expression>"
             else:
                 targets = self.targets(args)
-                text = ".".join(args[1]) if args[0] == "export" else args[1]
+                display = args[1][0] if args[0] == "alternatives" else args
+                text = ".".join(display[1]) if display[0] == "export" else display[1]
             if not targets:
                 if relation == "references":
                     continue
@@ -163,7 +179,7 @@ class PythonGraph:
                 self.nodes.setdefault(key, dict(id=key, label=text, kind="unresolved", path=None, line=None))
                 self.edge(scope, key, relation, line, resolution="unresolved", column=column)
                 continue
-            resolution = "possible" if relation == "calls" or len(targets) > 1 else "resolved"
+            resolution = "possible" if self.uncertain or relation == "calls" or len(targets) > 1 else "resolved"
             for target in sorted(targets):
                 self.edge(scope, target, relation, line, resolution=resolution, column=column)
         self.diagnostics.extend(sorted(self.named_issues))
@@ -247,12 +263,27 @@ class Index(ast.NodeVisitor):
 
     visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = visit_definition
 
+    def import_binding(self, module, name=None, *, relative=False):
+        def binding(path):
+            return ("module", path) if name is None else ("export", (path, name))
+
+        # Running a nested script directly adds its directory to sys.path.
+        # A module launch may instead use a different file with the same name.
+        parent = Path(self.scope.path).parent.parts
+        sibling = ".".join((*parent, module))
+        if (not relative and parent and self.g.modules.get(sibling)
+                and self.g.modules[sibling] != self.g.modules.get(module)):
+            self.g.named_issues.add(f"Python import {module} in {self.scope.path} depends on the entry point. "
+                                    "Check the script directory and import roots.")
+            return ("alternatives", (binding(module), binding(sibling)))
+        return binding(module)
+
     def visit_Import(self, node):
         for alias in node.names:
             local = alias.asname or alias.name.split(".")[0]
             self.record_module_load(alias.name)
-            self.bind(local, ("module", alias.name if alias.asname else local))
-            self.pending(node, "imports", ("module", alias.name))
+            self.bind(local, self.import_binding(alias.name if alias.asname else local))
+            self.pending(node, "imports", self.import_binding(alias.name))
 
     def visit_ImportFrom(self, node):
         module = node.module or ""
@@ -266,13 +297,13 @@ class Index(ast.NodeVisitor):
                 package = package[:len(package) - node.level + 1]
                 module = ".".join([*package, *([module] if module else [])])
         self.record_module_load(module)
-        self.pending(node, "imports_from", ("module", module))
+        self.pending(node, "imports_from", self.import_binding(module, relative=node.level))
         for alias in node.names:
             if alias.name == "*":
                 self.scope.wildcard = True
                 self.g.diagnostics.append(f"Wildcard import at {self.scope.path}:{node.lineno}; inspect its exports.")
                 continue
-            binding = ("export", (module, alias.name))
+            binding = self.import_binding(module, alias.name, relative=node.level)
             local = alias.asname or alias.name
             if (self.scope.kind == "file" and module == self.scope.module and local == alias.name and
                     Path(self.scope.path).stem == "__init__" and local not in self.scope.bindings):
@@ -333,8 +364,8 @@ class Index(ast.NodeVisitor):
     visit_ListComp = visit_SetComp = visit_DictComp = visit_GeneratorExp = visit_Lambda
 
 
-def extract(root, files):
-    graph = PythonGraph()
+def extract(root, files, roots=()):
+    graph = PythonGraph(roots)
     for path in sorted(files):
         graph.add_file(root, path)
     return graph.finish()

@@ -14,7 +14,7 @@ import tempfile
 import time
 
 from bc_diet_journal import (_UnverifiedAcceptance, _coverage, _replay_journal, _requirements,
-                             _revision, _strings, _text, _resolve, validate_journal)
+                             _revision, _strings, _text, _resolve, _flag_target, validate_journal)
 from bc_diet_review import flag_gap
 from bc_process import run_managed
 
@@ -296,9 +296,9 @@ def _load_state(session):
         return state
     journal = state.pop("journal", None)
     keys = {"decisions", "selected_snapshot", "flags", "journal_revision"}
-    if state["schema_version"] == 4:
+    if state["schema_version"] >= 4:
         keys.add("resolutions")
-    if (state["schema_version"] not in (2, 3, 4) or not isinstance(journal, dict) or set(journal) != keys
+    if (state["schema_version"] not in (2, 3, 4, 5) or not isinstance(journal, dict) or set(journal) != keys
             or keys.intersection(state) or not isinstance(journal["decisions"], list)
             or not isinstance(journal["flags"], list) or (state["schema_version"] == 2 and not journal["flags"])
             or type(journal["journal_revision"]) is not int or journal["journal_revision"] != _revision(journal)):
@@ -341,7 +341,7 @@ def _save(session, state):
         # Older runtimes ignore unknown fields. Move both required fields into
         # the journal so they cannot apply a selection without reading its flags.
         journal = {key: stored.pop(key) for key in ("decisions", "selected_snapshot", "flags")}
-        if state["schema_version"] == 4:
+        if state["schema_version"] >= 4:
             journal["resolutions"] = stored.pop("resolutions")
         stored["journal"] = dict(journal, journal_revision=_revision(state))
     _json(session / "state.json", stored)
@@ -458,7 +458,7 @@ def capture(args):
         for name in contract.get("consumers", []):
             _git(store, "cat-file", "-e", f"{tree}:{name}", store=store)
         _git(store, "update-ref", "refs/diet/original", tree, store=store)
-        state = {"schema_version": 4, "flags": [], "resolutions": [], **limits, "checks_used": 0, "source": source, "base": base,
+        state = {"schema_version": 5, "flags": [], "resolutions": [], **limits, "checks_used": 0, "source": source, "base": base,
                  "original_snapshot": tree, "selected_snapshot": tree, "index_snapshot": staged,
                  "asset_digests": digests,
                  "contract": contract, "review_snapshot_id": review_snapshot,
@@ -539,9 +539,10 @@ def checked_comparison(session, exported):
 
 def _upgrade(state, review):
     if state["schema_version"] < 4:
-        state.update(schema_version=4, resolutions=[])
+        state["resolutions"] = []
         for flag in state.setdefault("flags", []):
             flag["id"] = flag_gap(review.capture, flag)["id"]
+    state["schema_version"] = 5
 
 
 def flag(args):
@@ -552,14 +553,15 @@ def flag(args):
     with _locked(session):
         state = _load_state(session)
         review = _replay_journal(state)
-        if args.snapshot != state["selected_snapshot"]:
-            raise ValueError("snapshot is not the current selection; inspect diet show before flagging")
+        row = dict(snapshot=args.snapshot, reason=reason, after_attempt=len(state["decisions"]))
+        if args.candidate is not None:
+            row["candidate"] = args.candidate
+        _flag_target(review, row, {d["id"]: d for d in state["decisions"]})
         if args.requirement is not None and args.requirement not in _requirements(state):
             raise ValueError("unknown flagged requirement")
         if not any(f["snapshot"] == args.snapshot and f["reason"] == reason
                    and f.get("requirement") == args.requirement for f in state.get("flags", ())):
             _upgrade(state, review)
-            row = dict(snapshot=args.snapshot, reason=reason, after_attempt=len(state["decisions"]))
             if args.requirement is not None:
                 row["requirement"] = args.requirement
             row["id"] = flag_gap(review.capture, row)["id"]
@@ -611,10 +613,13 @@ def propose(args):
         if "reason" not in row:
             row["checks"] = _run_checks(session, state, candidate)
             row["unverified"] = _coverage(state, row["checks"])
+            review.observe(row["checks"])
             statuses = {check["status"] for check in row["checks"]}
             unchecked = dict.fromkeys([*review.by_tree.get(candidate, ()), *proposal.get("limitations", [])])
             if "failed" in statuses:
                 row["reason"] = "candidate failed an agreed check"
+            elif review.conflict(candidate):
+                row.update(status="unverified", reason=review.conflict(candidate))
             elif unchecked:
                 row.update(status="unverified", reason="Unchecked behavior: " + " / ".join(unchecked))
             elif row["unverified"] or statuses - {"passed"} or state["limitations"]:
@@ -639,6 +644,7 @@ def resolve(args):
             raise ValueError("journal changed after review; inspect diet show")
         event = dict(candidate=args.candidate, resolution=_read(args.resolution))
         _resolve(state, review, event, {row["id"]: row for row in state["decisions"]})
+        _upgrade(state, review)
         state["resolutions"].append(event)
         state["selected_snapshot"] = review.chosen
         state.pop("structural_comparison", None)
@@ -709,6 +715,8 @@ def apply(args):
             raise ValueError("selection or journal changed after review; inspect diet show before applying")
         expected = state["source"]
         root = Path(expected["root"]).resolve(strict=True)
+        if not args.expect_repo.strip() or Path(args.expect_repo).resolve(strict=True) != root:
+            raise ValueError("expected repository differs from the captured checkout")
         original, selected = expected["tree"], state["selected_snapshot"]
         # Reconstruct the universe from retained Git objects, also for 0.2.0 sessions.
         retained = _tree_names(store, original) | _tree_names(store, selected)
@@ -827,7 +835,8 @@ def add_parser(subparsers):
     proposal.add_argument("--patch", required=True)
     proposal.add_argument("--resolution", help="separate reviewer evidence bound to this patch and journal")
     warning = ops.add_parser("flag", help="record a missing check without spending an attempt")
-    warning.add_argument("--snapshot", required=True, help="full selected_snapshot from diet show")
+    warning.add_argument("--snapshot", required=True, help="full selected or pending snapshot from diet show")
+    warning.add_argument("--candidate", help="pending replacement ID instead of the current selection")
     warning.add_argument("--reason", required=True, help="behavior that remains unverified")
     warning.add_argument("--requirement", help="affected criterion or public contract ID")
     confirm = ops.add_parser("resolve", help="review a checked replacement without another attempt")
@@ -835,6 +844,7 @@ def add_parser(subparsers):
     confirm.add_argument("--expect-revision", required=True, type=int)
     confirm.add_argument("--resolution", required=True)
     write = ops.add_parser("apply", help="apply the exact reviewed preview to the captured source")
+    write.add_argument("--expect-repo", required=True, help="intended local checkout root")
     write.add_argument("--expect-snapshot", required=True, help="full selected_snapshot from the approved preview")
     write.add_argument("--expect-revision", required=True, type=int, help="journal_revision from that preview")
     write.add_argument("--expect-approval", required=True, help="approval_sha256 from the approved preview")

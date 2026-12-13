@@ -8,5 +8,5 @@ from bc_graph_python import extract
 
 if __name__ == "__main__":
     root, manifest, output = map(Path, sys.argv[1:])
-    paths = json.loads(manifest.read_text(encoding="utf-8"))
-    output.write_text(json.dumps(extract(root, paths)), encoding="utf-8")
+    spec = json.loads(manifest.read_text(encoding="utf-8"))
+    output.write_text(json.dumps(extract(root, spec["paths"], spec["roots"])), encoding="utf-8")

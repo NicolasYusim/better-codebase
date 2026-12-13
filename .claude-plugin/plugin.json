@@ -1,6 +1,6 @@
 {
   "name": "better-codebase",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Review code with snapshot-bound evidence, trace diff impact, and verify smaller patches locally.",
   "author": {
     "name": "Better Codebase contributors"
