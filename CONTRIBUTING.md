@@ -79,9 +79,13 @@ If the official skill creator is available, also validate every changed skill:
 python3 /path/to/skill-creator/scripts/quick_validate.py skills/<skill-name>
 ```
 
-For Claude Code plugin changes, run `claude plugin validate .` when Claude Code
-is installed. For Codex plugin changes, run the current plugin validator before
-publishing.
+For Claude Code plugin changes, run `claude plugin validate . --strict` when
+Claude Code is installed. Keep contributor instructions in [AGENTS.md](AGENTS.md).
+[.claude/CLAUDE.md](.claude/CLAUDE.md) imports them for work in this checkout.
+In a fresh Claude Code session, use `/context all` to confirm the import under
+Memory files. Installed users get their instructions from the eight skills.
+
+For Codex plugin changes, run the current plugin validator before publishing.
 
 Mistral Vibe and Google Antigravity both discover the eight skills from
 the root [Agent Plugins 1.0 manifest](plugin.json) and `skills/`. Keep the

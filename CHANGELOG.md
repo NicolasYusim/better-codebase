@@ -2,6 +2,11 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.2.5] - 2026-12-13
+
+- Load shared contributor instructions through `.claude/CLAUDE.md`. The plugin now passes strict Claude Code validation and still provides the same eight skills.
+- Check the import in repository validation and flag a misplaced root `CLAUDE.md` before release.
+
 ## [0.2.4] - 2026-12-13
 
 - Retain a reviewer’s declared check gaps for the resulting Diff Diet tree even when the reviewer rejects it before checks run. A passing retry of the same code stays unverified.

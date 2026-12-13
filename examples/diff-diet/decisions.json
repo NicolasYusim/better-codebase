@@ -31,7 +31,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.2093
+        "seconds": 0.1105
       },
       {
         "id": "invalid",
@@ -49,7 +49,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.1863
+        "seconds": 0.1081
       },
       {
         "id": "negative",
@@ -67,7 +67,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.1353
+        "seconds": 0.1393
       }
     ],
     "snapshot": "56f52ce388cc9988d0a7d6c5709e6d3b1d2679e6",
@@ -109,7 +109,7 @@
         "exit_code": 0,
         "output": "",
         "truncated": false,
-        "seconds": 0.201
+        "seconds": 0.1093
       },
       {
         "id": "invalid",
@@ -127,7 +127,7 @@
         "exit_code": 1,
         "output": "charge(0) returned 0\n",
         "truncated": false,
-        "seconds": 0.1279
+        "seconds": 0.1585
       },
       {
         "id": "negative",
@@ -145,7 +145,7 @@
         "exit_code": 1,
         "output": "charge(-1) returned -2\n",
         "truncated": false,
-        "seconds": 0.1117
+        "seconds": 0.1556
       }
     ],
     "snapshot": "bfed04c0798b47fc076de2f347fe224cb255f029",

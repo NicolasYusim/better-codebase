@@ -1,7 +1,7 @@
 # Better Codebase
 
 [![Validate](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml/badge.svg)](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml)
-[![Version](https://img.shields.io/badge/version-0.2.4-006553)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.5-006553)](CHANGELOG.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-335867)](LICENSE)
 [![Clients](https://img.shields.io/badge/clients-Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Mistral%20Vibe%20%C2%B7%20Antigravity-364751)](#install)
 

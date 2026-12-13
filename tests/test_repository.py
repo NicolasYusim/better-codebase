@@ -65,6 +65,27 @@ policy: {allow_implicit_invocation: false}
 
 
 class RepositoryDocsTests(unittest.TestCase):
+    def test_claude_imports_contributor_rules_outside_the_plugin_root(self):
+        with tempfile.TemporaryDirectory() as name, patch.object(v, "ROOT", Path(name)):
+            instructions = v.ROOT / ".claude" / "CLAUDE.md"
+            instructions.parent.mkdir()
+            (v.ROOT / "AGENTS.md").write_text("Shared rules\n", encoding="utf-8")
+
+            def claude_errors():
+                errors = []
+                v.validate_repository_docs(errors)
+                return [error for error in errors if "CLAUDE.md" in error]
+
+            self.assertTrue(claude_errors())
+            for invalid in ("@AGENTS.md", "[Read the rules](../AGENTS.md)", "`@../AGENTS.md`"):
+                with self.subTest(invalid=invalid):
+                    instructions.write_text(invalid, encoding="utf-8")
+                    self.assertTrue(claude_errors())
+            instructions.write_text("@../AGENTS.md\n", encoding="utf-8")
+            self.assertEqual(claude_errors(), [])
+            (v.ROOT / "CLAUDE.md").touch()
+            self.assertTrue(claude_errors())
+
     def test_links_in_private_run_captures_are_outside_repository_docs(self):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name).resolve()

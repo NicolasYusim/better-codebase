@@ -415,13 +415,19 @@ def validate_repository_docs(errors: list[str]) -> None:
         "CONTRIBUTING.md",
         "CHANGELOG.md",
         "AGENTS.md",
-        "CLAUDE.md",
+        ".claude/CLAUDE.md",
         ".github/workflows/validate.yml",
         ".github/pull_request_template.md",
     )
     for relative in required:
         if not (ROOT / relative).is_file():
             errors.append(f"missing {relative}")
+
+    if (ROOT / "CLAUDE.md").exists():
+        errors.append("CLAUDE.md at the plugin root triggers a Claude Code warning. Use .claude/CLAUDE.md.")
+    instructions = ROOT / ".claude" / "CLAUDE.md"
+    if instructions.is_file() and instructions.read_text(encoding="utf-8").strip() != "@../AGENTS.md":
+        errors.append(".claude/CLAUDE.md must import the shared contributor instructions with @../AGENTS.md")
 
     readme_path = ROOT / "README.md"
     if readme_path.is_file():
