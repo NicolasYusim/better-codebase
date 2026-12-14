@@ -1,6 +1,6 @@
 # Choose a client
 
-Install once per project. The package contains one orchestrator and seven specialist skills. Start with a read-only review in a trusted checkout.
+Install Git and Python 3.10 or later for the local runtime. Choose one installation method. The package contains one orchestrator and seven specialist skills. Start with a read-only review in a trusted checkout.
 
 ## Codex
 
@@ -42,8 +42,8 @@ npx skills@1.10.0 add NicolasYusim/better-codebase --agent antigravity antigravi
 
 In an existing CLI session, run `/skills reload`, then `/better-codebase`. In the IDE, inspect **Customizations** and ask the agent to use the skill.
 
-See [native plugin alternatives](https://github.com/NicolasYusim/better-codebase/blob/v0.3.2/README.md#install). Review the client's permissions before running checks.
+See [native plugin alternatives](https://github.com/NicolasYusim/better-codebase/blob/v0.3.3/README.md#install). Review the client's permissions before running checks.
 
 ---
 
-[Wiki home](Home.md) · [Demo](https://nicolasyusim.github.io/better-codebase/) · [Release notes](https://github.com/NicolasYusim/better-codebase/releases/tag/v0.3.2)
+[Wiki home](Home.md) · [Demo](https://nicolasyusim.github.io/better-codebase/) · [Release notes](https://github.com/NicolasYusim/better-codebase/releases/tag/v0.3.3)

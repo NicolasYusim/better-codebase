@@ -105,9 +105,11 @@ def review(args):
                        or args.out or args.observations or args.diet_result or args.diet_session or args.tool or args.check):
         raise ValueError("--brief is for quick review only, without graph, reports or evidence inputs")
 
-    with tempfile.TemporaryDirectory(prefix="bc-source-") as temp, contextlib.ExitStack() as stack:
+    with contextlib.ExitStack() as stack:
+        # Only a historical tree needs to be materialized outside the checkout.
+        temp = stack.enter_context(tempfile.TemporaryDirectory(prefix="bc-source-")) if args.commit else None
         snap = snapshot(args.repo, args.scope, args.base, commit=args.commit, exclude=args.exclude,
-                        diff=args.diff, materialize=temp if args.commit else None)
+                        diff=args.diff, materialize=temp)
         root = Path(temp if args.commit else snap["root"])
         def check_unchanged():
             if not args.commit and snap["id"] != snapshot(args.repo, args.scope, args.base, exclude=args.exclude,

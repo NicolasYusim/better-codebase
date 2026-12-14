@@ -73,6 +73,24 @@ class ReviewWorkflow(unittest.TestCase):
             self.assertIn("--brief", self.cli("review", "--repo", self.repo, "--brief", *flags, ok=False))
         self.assertFalse(self.out.exists())
 
+    def test_worktree_brief_needs_no_writable_temp_directory(self):
+        # Deny temporary storage inside the installed process even on privileged CI runners.
+        script = (
+            "import runpy, sys, tempfile\n"
+            "def deny(*args, **kwargs): raise PermissionError('no scratch space')\n"
+            "tempfile.mkdtemp = deny\n"
+            "sys.argv = sys.argv[1:]\n"
+            "runpy.run_path(sys.argv[0], run_name='__main__')"
+        )
+        process = subprocess.run(
+            [sys.executable, "-I", "-c", script, str(self.script),
+             "review", "--repo", str(self.repo), "--brief", "--diff"],
+            cwd=self.work, capture_output=True, encoding="utf-8")
+        self.assertEqual(process.returncode, 0, process.stderr)
+        summary = json.loads(process.stdout)
+        self.assertEqual(summary["paths"], ["billing.py"])
+        self.assertEqual(summary["snapshot"], self.review("--diff")["snapshot"]["id"])
+
     def test_diff_summary_and_query_keep_one_snapshot(self):
         summary = self.cli("review", "--repo", self.repo, "--base", "HEAD", "--diff", "--graph", "build",
                            "--out", self.out)

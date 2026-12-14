@@ -1,0 +1,4 @@
+parent {"empty": [[[], 0], [[], 1], [[], 1], [[], 1]], "matching": [9], "supplied": [[null], [null], [null], [null]], "tests": 28}
+patch {"empty": [[[], 0], [[null], 1], [[null], 1], [[null], 1]], "matching": [9], "supplied": [[null], [null], [null], [null]], "tests": 28}
+repair {"empty": [[[], 0], [[], 0], [[], 0], [[], 0]], "matching": [], "supplied": [[null], [null], [null], [null]], "tests": 28}
+upstream {"empty": [[[], 0], [[], 0], [[], 0], [[], 0]], "matching": [], "supplied": [[null], [null], [null], [null]], "tests": 30}

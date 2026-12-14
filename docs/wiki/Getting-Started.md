@@ -4,6 +4,8 @@ Try the [recorded checkout](https://nicolasyusim.github.io/better-codebase/#expe
 
 ## Review a local diff
 
+Install Git and Python 3.10 or later. Using the Skills CLI also requires Node.js and npm.
+
 1. Choose your client in [Client Guides](Client-Guides.md). Open a trusted Git checkout with an uncommitted change.
 2. Invoke the skill. In Codex, try the following request.
 
@@ -18,7 +20,7 @@ $better-codebase quick review my diff. Follow the callers. Show the strongest fi
 With Git and Python 3.10 or later, run these commands in a POSIX shell. They create a fresh checkout and a disposable example outside it. No model account is required.
 
 ```sh
-git clone --depth 1 --branch v0.3.2 https://github.com/NicolasYusim/better-codebase.git
+git clone --depth 1 --branch v0.3.3 https://github.com/NicolasYusim/better-codebase.git
 cd better-codebase
 WORK="$(mktemp -d)"
 python3 -B examples/diff-diet/replay.py --report "$WORK/checkout"
@@ -30,4 +32,4 @@ Continue with the [Diff Diet Cookbook](Diff-Diet-Cookbook.md).
 
 ---
 
-[Wiki home](Home.md) · [Demo](https://nicolasyusim.github.io/better-codebase/) · [Release notes](https://github.com/NicolasYusim/better-codebase/releases/tag/v0.3.2)
+[Wiki home](Home.md) · [Demo](https://nicolasyusim.github.io/better-codebase/) · [Release notes](https://github.com/NicolasYusim/better-codebase/releases/tag/v0.3.3)

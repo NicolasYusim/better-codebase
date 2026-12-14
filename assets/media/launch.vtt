@@ -22,7 +22,7 @@ The active case changes back to −1.
 Diff Diet replays −2 and blocks application.
 
 00:00:22.000 --> 00:00:27.000
-Restore the range check. Both cases pass.
+Restore quantity < 1. Both cases pass.
 
 00:00:27.000 --> 00:00:30.000
-Try Diff Diet in Better Codebase.
+Skills for Codex, Claude Code, Mistral Vibe and Antigravity.

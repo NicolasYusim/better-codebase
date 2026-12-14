@@ -7,10 +7,10 @@ WEBVTT
 Both guards reject −1 and zero.
 
 00:00:06.000 --> 00:00:09.600
-The retained input −2 exposes a regression.
+Active −1. Retained −2 blocks application.
 
 00:00:09.600 --> 00:00:12.500
-Restore the full range check.
+Use quantity < 1. Both pass.
 
 00:00:12.500 --> 00:00:15.000
-Try Diff Diet in Better Codebase.
+Skills for Codex, Claude Code, Mistral Vibe and Antigravity.

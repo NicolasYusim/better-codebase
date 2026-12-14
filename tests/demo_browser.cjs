@@ -140,12 +140,22 @@ async function main() {
     assert.ok(await page.locator("#cinema[open]").isVisible());
     await page.keyboard.press("Escape");
     await page.waitForFunction(()=>!document.querySelector("#cinema").open && document.querySelector("#cinema video").paused);
+    for (const target of ["experiment","install"]) {
+      await page.locator(".film").click();
+      await page.locator(`.film-next a[href="#${target}"]`).click();
+      await page.waitForURL(base+"index.html#"+target);
+      await page.waitForFunction(()=>!document.querySelector("#cinema").open && document.querySelector("#cinema video").paused);
+    }
     await page.goto(base + "universe.html");
     await page.locator("#selected").selectOption("bc_core.py");
     assert.ok(await page.locator("#rows a").count() > 0);
     assert.match(await page.locator("#rows a").first().getAttribute("href"), /runtime\/bc.*py#L[0-9]+/);
     await page.goto(base + "media.html");
     assert.equal(await page.locator("#deck a").count(),7);
+    assert.deepEqual(await page.locator("#cinema .next a").evaluateAll(
+      links=>links.map(a=>a.getAttribute("href"))), ["index.html#experiment","index.html#install"]);
+    assert.equal(await page.locator('#cinema a[href*="better-codebase-media-"]').count(),0);
+    assert.equal(await page.locator('#press a[href*="better-codebase-media-"]').count(),1);
     for (const film of ["launch","vertical","walkthrough","architecture","loop"]) {
       await page.locator('nav a[href="#'+film+'"]').click();
       await page.waitForFunction(key=>document.querySelector("video").dataset.kind===key,film);

@@ -27,8 +27,8 @@ python3 "$BC" diet restore --session "$SESSION" --variant original --out "$RECOV
 
 Use `--variant reduced` or `--variant index` with separate destinations to compare alternatives. Inspect differences and preserve unrelated edits. A session contains private source and evidence. Keep it local.
 
-[Recovery reference](https://github.com/NicolasYusim/better-codebase/blob/v0.3.2/skills/better-codebase/references/diff-diet.md#recover-or-apply)
+[Recovery reference](https://github.com/NicolasYusim/better-codebase/blob/v0.3.3/skills/better-codebase/references/diff-diet.md#recover-or-apply)
 
 ---
 
-[Wiki home](Home.md) · [Demo](https://nicolasyusim.github.io/better-codebase/) · [Release notes](https://github.com/NicolasYusim/better-codebase/releases/tag/v0.3.2)
+[Wiki home](Home.md) · [Demo](https://nicolasyusim.github.io/better-codebase/) · [Release notes](https://github.com/NicolasYusim/better-codebase/releases/tag/v0.3.3)

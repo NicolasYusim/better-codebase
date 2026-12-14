@@ -40,7 +40,7 @@ function studio(canvas) {
   }
   function header() {
     brand(52,59,.87);
-    type("DIFF DIET   /   0.3.2",W-52,56,15,blue,true,"right");
+    type("DIFF DIET   /   0.3.3",W-52,56,15,blue,true,"right");
   }
   function art(lines,sub,style="extended",tag="",slide=0) {
     start();
@@ -80,7 +80,7 @@ function studio(canvas) {
     const size=min(wide?W*.073:80,(wide?W*.92:1130)/Math.max(...lines.map(x=>x.length))*1.03);
     lines.forEach((line,i)=>type(line,x,(wide?296:200)+i*size*1.04,size,i?blue:ink));
     if(sub) type(sub,x,wide?525:H-129,wide?24:21,"#bbcdda",false,"left",480);
-    type(tag||"DIFF DIET   /   0.3.2",x,wide?H-70:H-68,17,blue,true);
+    type(tag||"DIFF DIET   /   0.3.3",x,wide?H-70:H-68,17,blue,true);
   }
   function network(t) {
     // Source dependencies as a receding flight path, with luminous moving probes.
@@ -134,17 +134,55 @@ function studio(canvas) {
     ctx.restore();
   }
   function signature(t,label){
-    field(t,.5,blue,.36);
+    field(t,.5,blue,.31);
     const f=smooth(t*1.6);
-    ctx.save();ctx.translate(W/2,H*.43+14*(1-f));ctx.scale(.89+.11*f,.89+.11*f);
-    brand(-236,0,1.95);
-    type(label,0,103,wide?55:49,blue,false,"center");
-    type("github.com/NicolasYusim/better-codebase",0,194,wide?25:24,ink,true,"center");
+    ctx.save();ctx.translate(W/2,H*.41+14*(1-f));ctx.scale(.92+.08*f,.92+.08*f);
+    brand(-236,-25,1.95);
+    type(label,0,73,wide?58:56,blue,false,"center");
+    if(wide){
+      type("Skills for Codex, Claude Code, Mistral Vibe and Antigravity.",0,143,33,ink,false,"center",550);
+    }else{
+      type("Skills for Codex, Claude Code,",0,157,38,ink,false,"center",550);
+      type("Mistral Vibe and Antigravity.",0,202,38,ink,false,"center",550);
+    }
+    type("github.com/NicolasYusim/better-codebase",0,wide?219:296,wide?24:23,blue,true,"center");
     ctx.restore();
+  }
+  // Keep the inputs fixed while the guard and result change underneath.
+  function replay(t,elapsed,repairAt){
+    const fixed=elapsed>=repairAt;
+    const accent=fixed?mint:gold;
+    const cx=W/2,cy=H*.48;
+    field(t,.5,accent,.45);
+    const show=(delay,draw)=>{
+      const p=smooth((elapsed-delay)*3.5);
+      ctx.save();ctx.globalAlpha=p;ctx.translate(0,(1-p)*22);
+      draw();ctx.restore();
+    };
+    const input=(x,y,label,value,color)=>{
+      const w=wide?382:544,h=wide?138:150;
+      const panel=ctx.createLinearGradient(x-w/2,y-h/2,x+w/2,y+h/2);
+      panel.addColorStop(0,color+"32");panel.addColorStop(.5,"#0c1927");panel.addColorStop(1,"#060d17");
+      ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,23);ctx.fillStyle=panel;ctx.fill();
+      ctx.strokeStyle=color+"ac";ctx.lineWidth=1.7;ctx.stroke();
+      type(label,x-w/2+35,y+15,wide?43:55,ink);
+      type(value,x+w/2-30,y+28,wide?84:89,color,true,"right");
+    };
+    show(0,()=>input(wide?cx-211:cx,wide?cy-60:cy-156,"Active","−1",blue));
+    show(.24,()=>input(wide?cx+211:cx,wide?cy-60:cy+26,"Retained","−2",gold));
+    const progress=smooth((elapsed-repairAt)*3.5);
+    show(.6,()=>{
+      const guard=fixed?"if quantity < 1:":"if quantity in (−1, 0):";
+      type(guard,cx,wide?cy-187:cy-304,wide?37:38,fixed?mint:ink,true,"center");
+      const y=wide?cy+172:cy+262;
+      ctx.translate(cx,y);ctx.scale(1+.055*sin(PI*progress),1+.055*sin(PI*progress));
+      type(fixed?"Accepted":"Apply blocked",0,0,wide?100:80,accent,false,"center");
+      if(fixed)type("charge(−2) → ValueError",0,wide?65:82,wide?36:34,ink,true,"center");
+    });
   }
   function portrait(t){
     if(t>=12.5){signature(t-12.5,"Try Diff Diet");return}
-    field(t,.48,t<3?red:t<6?blue:mint,.65);
+    if(t<6)field(t,.48,t<3?red:blue,.65);
     if(t<3){
       const f=smooth(t/2.9);
       rig({t,range:true,only:1,stage:"extended",z:1.98-.69*f,cy:.43,roll:-.21+.36*f,yaw:.52-f,pitch:1.08,feed:false,pulse:f});
@@ -154,9 +192,7 @@ function studio(canvas) {
       rig({t,range:true,stage:"basic",spread:1.42,cy:.54,yaw:-.65+.6*f,z:1.12,roll:-.14,pitch:.74,pulse:f});
       caption("Two guards.","One blind spot.",blue,"Both handle −1 and 0.",(t-3)*4);
     }else{
-      const fix=t>=9.6,p=fix?t-9.6:t-6;
-      frameImage(fix?"case3":"case2",W*.5,H*.53,615,1,1+.04*smooth(p/3));
-      caption(fix?"Repair the":"The test",fix?"range.":"came back.",fix?mint:gold,fix?"−2 → ValueError":"Apply blocked.",p*5);
+      replay(t,t-6,3.6);
     }
     header();
   }
@@ -183,12 +219,7 @@ function studio(canvas) {
       if(!bad)caption("A later edit.","A new test.",gold,"Try charge(−2)",(t-10)*2.4);
       else caption("A negative","price.",red,"Expected ValueError",(t-13.1)*3);
     }else{
-      const good=t>=22,t0=good?t-22:t-17;
-      const p=smooth(t0/4.9);
-      field(t,.76,good?mint:gold,.56);
-      frameImage(good?"case3":"case2",W*.738,H*.52,598,1,.96+.049*p);
-      if(!good) caption("Back to −1.","−2 stays.",gold,"diet recheck  /  apply blocked",(t-17)*2.6);
-      else caption("Restore the","range.",mint,"charge(−2) → ValueError",t0*2.6);
+      replay(t,t-17,5);
     }
     header();
   }

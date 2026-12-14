@@ -18,9 +18,9 @@ async function main(){
       await Promise.all([document.fonts.load('670 55px "Space Grotesk"'),document.fonts.load('500 22px "IBM Plex Mono"')]);
       window.scene=studio(document.querySelector("canvas"));
     });
-    if(["stills","launch","architecture","vertical"].includes(job)){
+    if(job==="architecture"){
       const shots=path.resolve(output,"../caps");
-      const files=["case2","case3","map","orbit","trace","variants","atlas"];
+      const files=["orbit","trace","variants","atlas"];
       await p.evaluate(async entries=>{
         window.shots={};
         for(const [name,data] of entries){
@@ -51,7 +51,7 @@ async function main(){
         [["Try Diff Diet.","See the proof."],"github.com/NicolasYusim/better-codebase","extended"]];
       for(const [i,slide] of slides.entries())await png("slide-"+(i+1),1080,1350,"art",...slide,"DIFF DIET   /   0"+(i+1)+"   —   07",i+1);
     }else if(job==="stills"){
-      for(const t of [1,4,8,12,15,19,24,28]){
+      for(const t of [1,4,8,12,15,17,19,21,24,28]){
         await png("wide"+t,960,540,"film",t,30);
         await png("tall"+t,450,800,"film",t/2,15);
       }

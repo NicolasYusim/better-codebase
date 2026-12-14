@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Films and media kit · Better Codebase</title>
-<meta name="description" content="Watch the checkout experiment, follow the evidence and download the films, slides and original artwork.">
+<title>Films · Better Codebase</title>
+<meta name="description" content="See how Diff Diet replays an earlier test on a later patch. Try the experiment or install Better Codebase for your coding agent.">
 <meta property="og:image" content="https://nicolasyusim.github.io/better-codebase/preview.png">
 <style>@@FONTS@@
 @@IDENTITY@@
@@ -30,6 +30,17 @@ nav a span{margin-left:auto}
 video{display:block;width:100%;aspect-ratio:16/9;max-height:76vh;background:#020407;border:1px solid var(--rule);border-radius:1rem;box-shadow:0 2rem 4rem #0006}
 video[data-kind="vertical"]{aspect-ratio:9/16;width:auto;height:68vh;max-width:100%;margin:auto}
 .actions{margin-top:1.4rem;justify-content:space-between}
+.next{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1.2rem}
+.next a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;text-align:center;line-height:1.25}
+.secondary{padding:.86rem 1.12rem;color:var(--ink);border:1px solid var(--strong-border);border-radius:2rem;font-weight:600}
+.next a:hover{text-decoration:none;box-shadow:0 0 0 2px var(--accent)}
+#press{border-top:1px solid var(--rule);padding-top:clamp(2rem,4vw,3.5rem)}
+#press .actions{justify-content:flex-start;gap:.3rem 1.6rem}
+#press a,.support a{display:inline-flex;align-items:center;min-height:44px}
+.support{display:flex;align-items:center;gap:.1rem 1rem;flex-wrap:wrap;margin-top:.65rem;font-size:.9rem}
+.support a{color:var(--secondary)}
+#spec{margin-right:auto}
+@media(max-width:550px){.next a{width:100%}.next{gap:.55rem}.support{justify-content:center}#spec{width:100%;text-align:center}}
 .primary{padding:.86rem 1.12rem;background:var(--accent);color:#051627;font-weight:700;border-radius:2rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1.6rem}
 .grid img{display:block;aspect-ratio:1.92;width:100%;object-fit:contain;border-radius:.7rem;background:#030509;border:1px solid var(--rule);margin-bottom:.5rem}
@@ -38,7 +49,7 @@ video[data-kind="vertical"]{aspect-ratio:9/16;width:auto;height:68vh;max-width:1
 #deck{display:flex;gap:.8rem;overflow:auto;scroll-snap-type:x proximity;padding:.8rem .2rem;perspective:1100px}
 #deck a{flex:1 0 max(13%,165px);scroll-snap-align:start}
 #deck img{width:100%;display:block;aspect-ratio:4/5;border:1px solid var(--rule);border-radius:1rem}
-#spec{display:block;margin-top:.8rem}
+#spec{display:block;color:var(--muted)}
 video[data-kind=walkthrough]{aspect-ratio:16/10}
 @media(max-width:920px){
  #cinema{gap:.5rem;margin-top:1.2rem}
@@ -53,10 +64,12 @@ video[data-kind=walkthrough]{aspect-ratio:16/10}
  #deck a:hover,.grid a:hover{transform:translateY(-6px)}
  @keyframes in{from{opacity:.3;transform:translateY(10px)}}
  #cinema{animation:in .4s ease-out}
+ .next a{transition:transform .2s ease-out}
+ .next a:hover{transform:translateY(-2px)}
 }
 </style></head>
 <body>
-<header>@@BRAND@@ <a href="index.html">← Try the experiment</a></header>
+<header>@@BRAND@@ <a href="index.html">← Back to demo</a></header>
 <main>
 <section id="cinema" aria-labelledby="title">
 <div>
@@ -72,19 +85,29 @@ video[data-kind=walkthrough]{aspect-ratio:16/10}
 </nav>
 </div>
 <div>
-<video controls playsinline preload="metadata" aria-label="Checkout experiment" poster="media/launch.jpg"><track kind="captions" srclang="en" label="English"></video>
-<small id="spec"></small>
-<div class="actions"><a id="save" download>Save film ↓</a>
-<a id="captions" download>Captions ↓</a>
-<a class="primary" href="https://github.com/NicolasYusim/better-codebase/releases/download/v{{version}}/better-codebase-media-{{version}}.zip">Download media kit ↓</a></div>
+<video controls playsinline preload="none" aria-label="Checkout experiment" poster="media/launch.jpg"><track kind="captions" srclang="en" label="English"></video>
+<div class="next">
+<a class="primary" href="index.html#experiment">Try the experiment ↗</a>
+<a class="secondary" href="index.html#install">Install Better Codebase</a>
+</div>
+<div class="support"><small id="spec"></small>
+<a id="save" download>Save film ↓</a><a id="captions" download>Captions ↓</a></div>
 </div></section>
 <section aria-labelledby="deckTitle">
 <small>THE CHECKOUT STORY　/　07 SLIDES</small>
 <h2 id="deckTitle">Two patches. One missing test.</h2>
-<p>Save a slide or download the complete carousel for a post.</p>
+<p>In the slides, −1 returns −2 when the guard checks only zero. In the launch film, a later guard handles −1 but returns −4 for −2. Both examples use recorded checks.</p>
 <div id="deck"></div>
 <div class="actions">
-<a class="primary" href="https://github.com/NicolasYusim/better-codebase/releases/download/v{{version}}/better-codebase-slides-{{version}}.pdf">Carousel PDF ↓</a>
+<a href="https://github.com/NicolasYusim/better-codebase/releases/download/v{{version}}/better-codebase-slides-{{version}}.pdf">Seven slides (PDF) ↓</a>
+</div>
+</section>
+<section id="press" aria-labelledby="pressTitle">
+<small>FOR WRITERS AND SPEAKERS</small>
+<h2 id="pressTitle">Press resources</h2>
+<p>Use the full kit for original films or the smaller archive for slides, screenshots, logos and captions.</p>
+<div class="actions">
+<a href="https://github.com/NicolasYusim/better-codebase/releases/download/v{{version}}/better-codebase-media-{{version}}.zip">Media kit with films ↓</a>
 <a href="https://github.com/NicolasYusim/better-codebase/releases/download/v{{version}}/better-codebase-press-{{version}}.zip">Light kit without films ↓</a>
 <a href="https://github.com/NicolasYusim/better-codebase/blob/v{{version}}/press/README.md">Brand guide ↗</a>
 </div>
@@ -92,7 +115,7 @@ video[data-kind=walkthrough]{aspect-ratio:16/10}
 <section aria-labelledby="stills">
 <small>ARTWORK　/　SCREENSHOTS</small>
 <h2 id="stills">The experiment, frame by frame.</h2>
-<p>Save an individual image below. The complete kit includes full-resolution films, seven slides, logos, captions and notes on the recorded results.</p>
+<p>Choose an image to save it.</p>
 <div class="grid">
 <a download href="media/github.jpg"><img src="media/github.jpg" alt="">GitHub cover ↓</a>
 <a download href="preview.png"><img loading="lazy" src="preview.png" alt="">Social preview ↓</a>
@@ -115,8 +138,8 @@ const deck=document.querySelector("#deck");
 });
 const sizes={{sizes}};
 const films={
-  launch:"A passing patch returns a negative price. Watch a missing test follow the code into the next review.",
-  vertical:"One small edit changes checkout behavior. Watch the comparison in portrait.",
+  launch:"A checkout returns −4. Diff Diet keeps the failing input and replays it against the next patch.",
+  vertical:"The active test returns to −1. See why Diff Diet still checks −2.",
   walkthrough:"Follow the recorded checks, revisit a failing input and trace the call in the report.",
   architecture:"Follow a static dependency from its module to a source line and inspect the decision history.",
   loop:"Two guards under the same test. A silent six-second loop."

@@ -114,3 +114,10 @@ if (lastGlass.getContext("2d")) {
   const finish=()=>renderEnd({stage:"extended",cx:.59,z:1.12,yaw:.42,pitch:.75,roll:.12,spread:1.27,t:4,detail:.38});
   document.fonts.ready.then(finish);
 }
+for(const link of filmDialog.querySelectorAll(".film-next a")){
+  link.addEventListener("click",e=>{
+    if(e.metaKey||e.shiftKey||e.ctrlKey||e.altKey) return;
+    filmDialog.close();
+    (link.hash==="#install"?element("client"):toggle).focus({preventScroll:true});
+  });
+}

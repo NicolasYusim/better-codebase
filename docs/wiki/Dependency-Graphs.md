@@ -11,7 +11,7 @@ Open the [checkout report](https://nicolasyusim.github.io/better-codebase/report
 
 ## Build a local report
 
-Set `BC` to the absolute path of the [entry point](https://github.com/NicolasYusim/better-codebase/blob/v0.3.2/skills/better-codebase/runtime/bc.py) and `PROJECT` to a trusted checkout with an uncommitted diff.
+Set `BC` to the absolute path of the [entry point](https://github.com/NicolasYusim/better-codebase/blob/v0.3.3/skills/better-codebase/runtime/bc.py) and `PROJECT` to a trusted checkout with an uncommitted diff.
 
 ```sh
 RUN="$(mktemp -d)"
@@ -24,4 +24,4 @@ Open `report.html` in that directory. Give standalone maps their own output dire
 
 ---
 
-[Wiki home](Home.md) · [Demo](https://nicolasyusim.github.io/better-codebase/) · [Release notes](https://github.com/NicolasYusim/better-codebase/releases/tag/v0.3.2)
+[Wiki home](Home.md) · [Demo](https://nicolasyusim.github.io/better-codebase/) · [Release notes](https://github.com/NicolasYusim/better-codebase/releases/tag/v0.3.3)

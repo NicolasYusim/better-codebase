@@ -2,6 +2,15 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.3.3] - 2026-12-14
+
+- Run a Quick Review of working files without allocating a temporary source tree. Commit reviews still materialize the selected revision.
+- Reproduce an installed-skill review of a historical more-itertools patch and check the repair against the upstream implementation.
+- Put Python and Git requirements before installation and move the research history into the experiment guide.
+- Follow the films straight into the recorded comparison or client setup. Keep downloads together in the press section.
+- Show the active and retained cases at reading size in the launch and portrait films. Distinguish the two checkout examples in captions and accompanying copy.
+- Keep the format 8 journal and verification behavior from 0.3.2.
+
 ## [0.3.2] - 2026-12-14
 
 - Keep additional verified inputs and unfinished declared cases across Diff Diet reductions. Check input freshness before applying a patch or attaching live results. Write format 8 and read earlier journals with their original schedules.
