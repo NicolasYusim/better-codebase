@@ -116,9 +116,11 @@ repository-wide formatting.
 
 Regenerate the [checkout example](README.md#replay-the-demo) with the release runtime. Copy only the portable files from the replay's `publish/` directory into the matching `examples/` directories. Compare the seven new matrix results with `examples/diff-diet/results.json` and review any changes before replacing it. Keep local reports, sessions, machine paths, tool fingerprints and private study captures out of the release. Preserve required [third-party notices](THIRD_PARTY_NOTICES.md).
 
-Build with `python3 -B scripts/build_pages.py /tmp/bc-pages` using a new directory. Inspect the demo, preview image, report, results and replay ZIP. The [Pages workflow](.github/workflows/pages.yml) publishes the assembled site, including the films and gallery, after **Validate** succeeds on a push to `main`. Push the release commit and its matching version tag together. The tag must resolve to the current main commit. If the tag arrived later, dispatch the workflow from `main` after checking CI. Keep the Pages environment restricted to `main`. Before the first deployment, select **GitHub Actions** as the [Pages source](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). Verify the deployed demo, report and downloads before listing the demo as the repository website.
+Build the site in a fresh directory with `python3 -B scripts/build_pages.py /tmp/bc-pages`. Inspect the demo, report, graph, films and captions. Keep only web playback files in `assets/media/`. Keep original film exports, slides, promotional artwork and release copy outside the repository.
 
-Follow the [media instructions](press/README.md) for artwork, browser captures and films. Keep the web encodes in `assets/media/` and full-resolution masters in the release. Use a fresh build directory for each validation. Check both the browser player and the ZIP downloads after deployment.
+The [Pages workflow](.github/workflows/pages.yml) publishes after **Validate** succeeds on a push to `main` with a matching version tag. Push the release commit and tag together. For a presentation-only correction, dispatch Pages manually from `main` after checking the diff against the release tag. The workflow rejects changes outside the site, its tests, contributor notes and deployment workflow. Keep the Pages environment restricted to `main`.
+
+For a GitHub release, use `python3 -B scripts/build_pages.py --offline /tmp/bc-offline` in a fresh directory. Zip the contents of that directory as the only release attachment. Verify that the checkout and report work offline and the film links open the online player. Keep the replay ZIP inside the demo.
 
 ## Prepare a Codex directory package
 

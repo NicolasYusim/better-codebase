@@ -34,7 +34,7 @@ def module_atlas():
     return json.dumps(dict(files=names, links=sorted(edges), version=VERSION))
 
 
-def build(out):
+def build(out, *, offline=False):
     data = json.loads((DIET / "results.json").read_bytes())
     report = json.loads((REVIEW / "report.json").read_bytes())
     validate_report(report)
@@ -48,6 +48,9 @@ def build(out):
     out.mkdir(parents=True)
     demo = ROOT / "demo"
     page = (demo / "index.html").read_text(encoding="utf8")
+    player = "" if offline else (demo / "cinema.html").read_text(encoding="utf8").strip()
+    films = "https://nicolasyusim.github.io/better-codebase/media.html" if offline else "media.html"
+    page = page.replace("{{cinema}}", player).replace("{{films}}", films)
     for key, value in identity().items():
         page = page.replace("@@" + key + "@@", value)
     page = page.replace("@@THEME_JS@@", (ASSETS / "theme.js").read_text(encoding="utf8"))
@@ -58,7 +61,8 @@ def build(out):
     shutil.copyfile(REVIEW / "report.html", out / "report.html")
     shutil.copyfile(ROOT / "assets/preview.png", out / "preview.png")
     shutil.copyfile(DIET / "results.json", out / "results.json")
-    for name in ("media", "universe"):
+    pages = ("universe",) if offline else ("media", "universe")
+    for name in pages:
         page = (demo / (name+".html")).read_text(encoding="utf8")
         for key, value in identity().items():
             page = page.replace("@@"+key+"@@",value)
@@ -68,13 +72,14 @@ def build(out):
         page = page.replace("{{atlas}}",module_atlas()).replace("{{version}}",VERSION)
         (out / (name+".html")).write_text(page,encoding="utf8",newline="\n")
     artwork = {
-        "media": ("cover.jpg", "github.jpg", "story.jpg", "x.jpg",
+        "media": ("cover.jpg",
                   "launch.jpg", "vertical.jpg", "architecture.jpg", "walkthrough.jpg",
-                  *(f"slide{i}.jpg" for i in range(1, 8)),
                   *(name + suffix for name in ("launch", "vertical", "loop", "walkthrough", "architecture")
                     for suffix in (".mp4", ".vtt"))),
         "gallery": ("map.jpg", "orbit.jpg", "trace.jpg", "variants.jpg", "atlas.jpg"),
     }
+    if offline:
+        del artwork["media"]
     for folder, names in artwork.items():
         (out / folder).mkdir()
         for name in names:
@@ -98,4 +103,6 @@ def build(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new directory to publish")
-    build(parser.parse_args().output.resolve())
+    parser.add_argument("--offline", action="store_true", help="link to the live films instead of bundling a player and video files")
+    args = parser.parse_args()
+    build(args.output.resolve(), offline=args.offline)

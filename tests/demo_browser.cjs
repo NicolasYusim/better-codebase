@@ -151,17 +151,17 @@ async function main() {
     assert.ok(await page.locator("#rows a").count() > 0);
     assert.match(await page.locator("#rows a").first().getAttribute("href"), /runtime\/bc.*py#L[0-9]+/);
     await page.goto(base + "media.html");
-    assert.equal(await page.locator("#deck a").count(),7);
+    assert.equal(await page.locator("#deck, #press, a[download]").count(),0);
     assert.deepEqual(await page.locator("#cinema .next a").evaluateAll(
       links=>links.map(a=>a.getAttribute("href"))), ["index.html#experiment","index.html#install"]);
-    assert.equal(await page.locator('#cinema a[href*="better-codebase-media-"]').count(),0);
-    assert.equal(await page.locator('#press a[href*="better-codebase-media-"]').count(),1);
     for (const film of ["launch","vertical","walkthrough","architecture","loop"]) {
       await page.locator('nav a[href="#'+film+'"]').click();
       await page.waitForFunction(key=>document.querySelector("video").dataset.kind===key,film);
       const video = await page.locator("video").getAttribute("src");
       assert.equal(video,"media/"+film+".mp4");
-      assert.equal(await page.locator("#save").getAttribute("href"),video);
+      const captions = await page.locator("video track").getAttribute("src");
+      assert.equal(captions,"media/"+film+".vtt");
+      assert.ok(fs.statSync(path.join(directory,captions)).size>0);
       assert.ok(fs.statSync(path.join(directory,video)).size>0);
       await page.setViewportSize({width:320,height:844});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

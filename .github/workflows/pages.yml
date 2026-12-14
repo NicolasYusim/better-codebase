@@ -30,15 +30,24 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Match the main commit to the release tag
+      - name: Verify the release or a manual site correction
         id: verify
         run: |
           tag="v$(jq -er '.version' plugin.json)"
           if [[ "$(git rev-parse --verify -q "refs/tags/$tag^{commit}")" == "$GITHUB_SHA" ]]; then
             echo 'release=true' >> "$GITHUB_OUTPUT"
           elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            echo "::error::The main commit must match $tag"
-            exit 1
+            # Keep the release immutable when correcting only the public presentation.
+            git merge-base --is-ancestor "refs/tags/$tag" "$GITHUB_SHA"
+            git diff --quiet "refs/tags/$tag" "$GITHUB_SHA" -- . \
+              ':(exclude)demo/' ':(exclude)assets/media/' ':(exclude)press/' \
+              ':(exclude)scripts/build_pages.py' ':(exclude)CONTRIBUTING.md' \
+              ':(exclude)tests/demo_browser.cjs' ':(exclude)tests/test_demo.py' \
+              ':(exclude).github/workflows/pages.yml' || {
+                echo "::error::Changes beyond the site require a matching release tag"
+                exit 1
+              }
+            echo 'release=true' >> "$GITHUB_OUTPUT"
           else
             echo "Skipping an untagged main commit"
           fi

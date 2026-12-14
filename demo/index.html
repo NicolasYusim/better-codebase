@@ -27,7 +27,7 @@
     @@BRAND@@
     <span class="product" id="version"></span>
     <a class="navlink" href="#tour">Explore</a>
-    <a class="navlink" href="media.html">Films</a>
+    <a class="navlink" href="{{films}}">Films</a>
     @@THEME@@
     <a class="github" href="https://github.com/NicolasYusim/better-codebase">GitHub ↗</a>
     <a class="install" href="#install">Install</a>
@@ -40,7 +40,7 @@
       <h1 id="question">Both passed.<br><span>One was wrong.</span></h1>
       <p>Diff Diet keeps declared test inputs and replays them against later patches, even when the active test changes.</p>
       <div class="launchers"><a class="primary" href="#experiment">Try the experiment <span>↘</span></a>
-      <a class="film" href="media.html#launch">▶　Watch 30s</a></div>
+      <a class="film" href="{{films}}#launch">▶　Watch 30s</a></div>
     </div>
     <div class="object"><canvas id="optic" aria-hidden="true"></canvas>
       <button type="button" id="motion" aria-label="Pause animation">Ⅱ</button></div>
@@ -207,19 +207,10 @@
       </div>
     </div>
   </details>
-  <footer><a href="https://github.com/NicolasYusim/better-codebase/wiki">Wiki ↗</a><a href="https://github.com/NicolasYusim/better-codebase">GitHub ↗</a><a href="media.html">Films ↗</a> Seven recorded runs <a href="results.json" download>Results (JSON) ↓</a><a href="replay.zip" download>Replay kit (ZIP) ↓</a></footer>
+  <footer><a href="https://github.com/NicolasYusim/better-codebase/wiki">Wiki ↗</a><a href="https://github.com/NicolasYusim/better-codebase">GitHub ↗</a><a href="{{films}}">Films ↗</a> Seven recorded runs <a href="results.json" download>Results (JSON) ↓</a><a href="replay.zip" download>Replay kit (ZIP) ↓</a></footer>
   <noscript>Enable JavaScript to compare the patches, or download the recorded results.</noscript>
 </main>
-<dialog id="cinema" aria-label="The test that stayed">
-  <form method="dialog"><a href="media.html">All films ↗</a><button aria-label="Close film">Close ×</button></form>
-  <video controls playsinline preload="none" poster="media/launch.jpg" src="media/launch.mp4">
-    <track kind="captions" srclang="en" label="English" src="media/launch.vtt">
-  </video>
-  <div class="film-next">
-    <a class="primary" href="#experiment">Try the experiment ↘</a>
-    <a href="#install">Install Better Codebase</a>
-  </div>
-</dialog>
+{{cinema}}
 <script type="application/json" id="results">{{results}}</script>
 <script>@@THEME_JS@@
 {{optics.js}}

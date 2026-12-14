@@ -11,6 +11,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DemoTest(unittest.TestCase):
+    def test_offline_release_links_to_films_without_bundling_them(self):
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp) / "offline"
+            subprocess.run([sys.executable, "-B", str(ROOT / "scripts/build_pages.py"),
+                            "--offline", str(out)], check=True)
+            self.assertFalse((out / "media").exists())
+            self.assertFalse((out / "media.html").exists())
+            self.assertTrue((out / "replay.zip").is_file())
+            page = (out / "index.html").read_text(encoding="utf8")
+            self.assertIn('href="https://nicolasyusim.github.io/better-codebase/media.html#launch"', page)
+            self.assertNotIn("<video", page)
+            self.assertNotIn('href="media.html', page)
+
     def test_release_archive_replays_the_matrix(self):
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp).resolve()
@@ -23,6 +36,11 @@ class DemoTest(unittest.TestCase):
                           (public / "index.html").read_text(encoding="utf8"))
             self.assertEqual({p.stem for p in (public / "media").glob("*.mp4")},
                              {"launch", "vertical", "walkthrough", "loop", "architecture"})
+            self.assertEqual({p.stem for p in (public / "media").glob("*.jpg")},
+                             {"cover", "launch", "vertical", "walkthrough", "architecture"})
+            films = (public / "media.html").read_text(encoding="utf8")
+            self.assertNotIn("/releases/download/", films)
+            self.assertNotIn("media kit", films.lower())
             for name in ("media.html", "universe.html"):
                 page = (public / name).read_text(encoding="utf8")
                 self.assertNotIn("{{atlas}}", page)

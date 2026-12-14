@@ -74,15 +74,26 @@ for(const a of chapters) a.addEventListener("click",e=>{
 for(const a of document.querySelectorAll(".panorama a,#openView,.layers a[href^=report]"))
   a.addEventListener("click",()=>saveChapter("tour"));
 
-const filmDialog=element("cinema"),filmPlayer=filmDialog.querySelector("video");
-document.querySelector(".film").onclick=e=>{
-  if(e.metaKey||e.shiftKey||e.ctrlKey||e.altKey||!filmDialog.showModal) return;
-  e.preventDefault(); filmDialog.showModal();
-  arrive(filmDialog,{transform:"translateY(10px) scale(.94)",opacity:.25});
-  filmPlayer.play().catch(()=>{/* Native controls remain available. */});
-};
-filmDialog.onclose=filmDialog.oncancel=()=>filmPlayer.pause();
-filmDialog.onclick=e=>{if(e.target===filmDialog)filmDialog.close()};
+const filmDialog=element("cinema");
+if(filmDialog){
+  const filmPlayer=filmDialog.querySelector("video");
+  document.querySelector(".film").onclick=e=>{
+    if(e.metaKey||e.shiftKey||e.ctrlKey||e.altKey||!filmDialog.showModal) return;
+    e.preventDefault(); filmDialog.showModal();
+    arrive(filmDialog,{transform:"translateY(10px) scale(.94)",opacity:.25});
+    filmPlayer.play().catch(()=>{/* Native controls remain available. */});
+  };
+  filmDialog.onclose=filmDialog.oncancel=()=>filmPlayer.pause();
+  filmDialog.onclick=e=>{if(e.target===filmDialog)filmDialog.close()};
+  for(const link of filmDialog.querySelectorAll(".film-next a")){
+    link.addEventListener("click",e=>{
+      if(e.metaKey||e.shiftKey||e.ctrlKey||e.altKey) return;
+      filmDialog.close();
+      (link.hash==="#install"?element("client"):toggle).focus({preventScroll:true});
+    });
+  }
+}
+
 
 const probes=[
   ["Checkout","−2 items","charge zero for a nonpositive count"],
@@ -113,11 +124,4 @@ if (lastGlass.getContext("2d")) {
   const renderEnd=opticalBench(lastGlass);
   const finish=()=>renderEnd({stage:"extended",cx:.59,z:1.12,yaw:.42,pitch:.75,roll:.12,spread:1.27,t:4,detail:.38});
   document.fonts.ready.then(finish);
-}
-for(const link of filmDialog.querySelectorAll(".film-next a")){
-  link.addEventListener("click",e=>{
-    if(e.metaKey||e.shiftKey||e.ctrlKey||e.altKey) return;
-    filmDialog.close();
-    (link.hash==="#install"?element("client"):toggle).focus({preventScroll:true});
-  });
 }
