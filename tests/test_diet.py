@@ -203,6 +203,96 @@ class DietTest(unittest.TestCase):
         self.capture(*(arg for key, value in options.items() for arg in ("--"+key.replace("_", "-"), value)))
         return source, weak
 
+    def refresh_selection(self, preview):
+        return self.run_diet("recheck", "--snapshot", preview["selected_snapshot"],
+                             "--expect-revision", preview["journal_revision"])
+
+    def test_a_baseline_replays_and_correct_repair_passes(self):
+        source, weak = self.retained_input("-2")
+        source.write_text("-1")
+        broken = self.propose(new=weak)
+        self.assertEqual(broken["decisions"][0]["status"], "rejected")
+        self.assertEqual(broken["decisions"][0]["checks"][-1]["replay_of"],
+                         broken["baseline"][-1]["case_sha256"])
+        self.assertEqual(self.apply_preview(self.propose())["status"], "applied")
+
+    def test_b_successful_recheck_stays_required_for_replacements(self):
+        source, weak = self.retained_input()
+        first = self.propose()
+        source.write_text("-2")
+        passed = self.refresh_selection(first)
+        self.assertEqual(passed["selection_status"], "accepted")
+        source.write_text("-1")
+        result = self.propose(replay.REDUCED, weak)
+        self.assertEqual(result["decisions"][-1]["status"], "rejected")
+        self.assertEqual(result["decisions"][-1]["checks"][-1]["replay_of"],
+                         passed["rechecks"][-1]["checks"][2]["case_sha256"])
+        self.assertEqual(result["selected_snapshot"], first["selected_snapshot"])
+        self.assertEqual(self.apply_preview(result)["status"], "applied")
+        self.assertEqual((self.repo / "pricing.py").read_text(), replay.REDUCED)
+
+    def test_c_failure_across_distinct_cases_is_not_instability(self):
+        source, weak = self.retained_input()
+        first = self.propose(new=weak)
+        source.write_text("-2")
+        failed = self.refresh_selection(first)
+        source.write_text("-1")
+        result = self.refresh_selection(failed)
+        self.assertEqual(result["selection_status"], "unverified")
+        self.assertFalse(result.get("check_conflicts"))
+        self.assertEqual(self.apply_preview(self.propose(weak, replay.REDUCED))["status"], "applied")
+
+    def test_d_timeout_on_declared_input_survives_switch(self):
+        source, weak = self.retained_input()
+        first = self.propose(new=weak)
+        source.write_text("-2")
+        runner = bc_diet.run_managed
+
+        def delay_case(argv, **kwargs):
+            if argv[-1].endswith("case") and Path(argv[-1]).read_text() == "-2":
+                raise subprocess.TimeoutExpired(argv, 1)
+            return runner(argv, **kwargs)
+
+        with patch.object(bc_diet, "run_managed", delay_case):
+            slow = self.refresh_selection(first)
+        self.assertEqual(slow["rechecks"][-1]["checks"][2]["status"], "timeout")
+        source.write_text("-1")
+        result = self.refresh_selection(slow)
+        self.assertEqual(result["rechecks"][-1]["checks"][-1]["status"], "failed")
+        self.assertEqual(result["selection_status"], "unverified")
+        with self.assertRaisesRegex(ValueError, "unresolved"):
+            self.apply_preview(result)
+        self.assertEqual(self.propose(weak, replay.REDUCED)["selection_status"], "accepted")
+
+    def test_e_changed_live_input_blocks_apply_and_report(self):
+        source, weak = self.retained_input()
+        first = self.propose()
+        source.write_text("-2")
+        self.assertEqual(self.run_diet("show")["selection_status"], "unverified")
+        with self.assertRaisesRegex(ValueError, "changed after review"):
+            self.apply_preview(first)
+        with self.assertRaises(ValueError), bc_diet.checked_comparison(self.session, None):
+            self.fail("stale inputs")
+        self.assertEqual(self.apply_preview(self.refresh_selection(first))["status"], "applied")
+
+    def test_f_preflight_refuses_partial_recheck_without_spending_checks(self):
+        for budget in (6, 7, 10):
+            with self.subTest(budget=budget):
+                source, weak = self.retained_input(max_checks=budget)
+                first = self.propose()
+                source.write_text("-2")
+                stale = self.run_diet("show")
+                self.assertEqual(stale["recheck_cost"], 4)
+                if budget == 10:
+                    self.assertEqual(self.refresh_selection(first)["selection_status"], "accepted")
+                else:
+                    with self.assertRaisesRegex(ValueError, "need 4"):
+                        self.refresh_selection(first)
+                    self.assertEqual(self.run_diet("show"), stale)
+                    self.assertEqual(stale["selection_status"], "unverified")
+                self.doCleanups()
+                self.setUp()
+
     def test_selection_requires_late_counterexample_even_after_last_attempt(self):
         source, weak = self.retained_input(max_attempts=2)
         self.propose(new=weak)
@@ -640,7 +730,7 @@ class DietTest(unittest.TestCase):
             replay.write_json(path, state)
             with self.assertRaisesRegex(ValueError, "flag"):
                 self.apply_preview()
-        for value in (None, 1, 3, 8):
+        for value in (None, 1, 3, 9):
             replay.write_json(path, dict(json.loads(saved), schema_version=value))
             with self.assertRaises(ValueError):
                 self.apply_preview()

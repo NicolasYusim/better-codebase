@@ -2,6 +2,15 @@
 
 All notable changes to Better Codebase are documented here.
 
+## [0.3.2] - 2026-12-14
+
+- Keep additional verified inputs and unfinished declared cases across Diff Diet reductions. Check input freshness before applying a patch or attaching live results. Write format 8 and read earlier journals with their original schedules.
+- Estimate recheck cost before spending checks. Distinguish failures on different declared inputs from conflicting outcomes on identical inputs.
+- Separate baseline replays from counterexamples, additional verified cases and pending checks in shared reports.
+- [Replay six input protocols](evals/results/0.3.2-inputs/README.md) using the public checkout fixture.
+- Follow the two patches through the interactive demo, resume the selected replay and gallery view, and open the cited evidence directly.
+- Explore five films, caption files, slides and a lightweight media kit. Read the [project Wiki](https://github.com/NicolasYusim/better-codebase/wiki).
+
 ## [0.3.1] - 2026-12-14
 
 - Suspend an earlier Diff Diet selection when a later failure reveals a missing input. Require that evidence before applying or exporting a verified comparison.

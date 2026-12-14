@@ -15,7 +15,7 @@ import time
 
 from bc_diet_journal import (_UnverifiedAcceptance, _coverage, _replay_journal, _requirements,
                              _revision, _strings, _text, _resolve, _flag_target, validate_journal,
-                             check_plan, missing_inputs, history, selection_gaps)
+                             check_plan, input_key, missing_inputs, history, selection_gaps)
 from bc_diet_review import flag_gap
 from bc_process import run_managed
 
@@ -308,7 +308,7 @@ def _load_state(session):
         keys.add("resolutions")
     if state["schema_version"] >= 7:
         keys.add("rechecks")
-    if (state["schema_version"] not in (2, 3, 4, 5, 6, 7) or not isinstance(journal, dict) or set(journal) != keys
+    if (state["schema_version"] not in (2, 3, 4, 5, 6, 7, 8) or not isinstance(journal, dict) or set(journal) != keys
             or keys.intersection(state) or not isinstance(journal["decisions"], list)
             or not isinstance(journal["flags"], list) or (state["schema_version"] == 2 and not journal["flags"])
             or type(journal["journal_revision"]) is not int or journal["journal_revision"] != _revision(journal)):
@@ -333,6 +333,13 @@ def _summary(session, state):
         review = _replay_journal(state)
         preview.update(review.preview(delta))
         reasons = selection_gaps(state, review)
+        if chosen != orig:
+            current = _current_inputs(state)
+            if state["schema_version"] >= 8:
+                preview["recheck_cost"] = len(list(check_plan(state, history(state), current)))
+            stale = _stale_inputs(state, review, current)
+            if stale:
+                reasons.append("Current inputs missing or unverified. Run diet recheck for " + ", ".join(stale))
     except _UnverifiedAcceptance as exc:
         # Keep old journals inspectable. Apply, propose and review still reject them.
         reasons = [str(exc)]
@@ -386,13 +393,7 @@ def _case_input(session, check, replay, row, argv, folder):
     cache = session / "cases"
     cache.mkdir(exist_ok=True)
     path = cache / replay if replay else Path(check["case_file"])
-    if path.resolve() != path or not path.is_file():
-        raise ValueError("case file missing or redirected")
-    with path.open("rb") as stream:
-        data = stream.read(1048577)
-    if len(data) > 1048576:
-        raise ValueError("case file exceeds one MiB")
-    digest = hashlib.sha256(data).hexdigest()
+    data, digest = _case_bytes(path)
     if replay and digest != replay:
         raise ValueError("counterexample bytes changed")
     row["case_sha256"] = digest
@@ -401,6 +402,16 @@ def _case_input(session, check, replay, row, argv, folder):
     target = folder / "case"
     target.write_bytes(data)
     argv[check["argv"].index("{case}")] = str(target)
+
+
+def _case_bytes(path):
+    if path.resolve() != path or not path.is_file():
+        raise ValueError("case file missing or redirected")
+    with path.open("rb") as stream:
+        data = stream.read(1048577)
+    if len(data) > 1048576:
+        raise ValueError("case file exceeds one MiB")
+    return data, hashlib.sha256(data).hexdigest()
 
 
 def _external_inputs(check):
@@ -417,6 +428,30 @@ def _external_inputs(check):
                     digest.update(chunk)
             hashes[index] = digest.hexdigest()
     return identity(hashes) if hashes else None
+
+
+def _current_inputs(state):
+    """Inspect only the live contract, never paths supplied by a detached report."""
+    current = []
+    for check in state["contract"]["checks"]:
+        row = dict(id=check["id"], status="passed")
+        try:
+            if "case_file" in check:
+                row["case_sha256"] = _case_bytes(Path(check["case_file"]))[1]
+            if state["schema_version"] >= 6:
+                row["input_digest"] = _external_inputs(check)
+        except (OSError, RuntimeError, ValueError):
+            row["status"] = "blocked"
+        current.append(row)
+    return current
+
+
+def _stale_inputs(state, review, current):
+    if review.chosen == state["original_snapshot"]:
+        return []
+    batches = [d for d in history(state) if d["snapshot"] == review.chosen and d["checks"]]
+    passed = {input_key(c) for c in batches[-1]["checks"] if c["status"] == "passed"} if batches else set()
+    return [c["id"] for c in current if c["status"] == "blocked" or input_key(c) not in passed]
 
 
 def _run_checks(session, state, tree):
@@ -519,7 +554,7 @@ def capture(args):
         for name in contract.get("consumers", []):
             _git(store, "cat-file", "-e", f"{tree}:{name}", store=store)
         _git(store, "update-ref", "refs/diet/original", tree, store=store)
-        state = {"schema_version": 7, "rechecks": [], "flags": [], "resolutions": [], **limits, "checks_used": 0, "source": source, "base": base,
+        state = {"schema_version": 8, "rechecks": [], "flags": [], "resolutions": [], **limits, "checks_used": 0, "source": source, "base": base,
                  "original_snapshot": tree, "selected_snapshot": tree, "index_snapshot": staged,
                  "asset_digests": digests,
                  "contract": contract, "review_snapshot_id": review_snapshot,
@@ -866,6 +901,9 @@ def apply(args):
         if current != expected:
             raise ValueError("working bytes changed; capture a new session")
         changed = _names(_diff(store, original, selected, [], "--name-only", "-z"))
+        if _stale_inputs(state, review, _current_inputs(state)):
+            raise ValueError("current inputs missing or changed after review; run diet recheck")
+        _verify_assets(session / "acceptance", state["asset_digests"])
         _preflight_ignore(root, store, selected, retained, changed)
         _apply_checked(root, store, expected, selected, retained, changed, delta)
         return {"status": "applied", "snapshot": state["selected_snapshot"], "repo": str(root)}
@@ -957,8 +995,10 @@ def recheck(args):
             raise ValueError("selection or journal changed; inspect diet show")
         if review.chosen == state["original_snapshot"]:
             raise ValueError("no selected reduction to recheck")
-        if state["checks_used"] >= state["max_checks"]:
-            raise ValueError("check budget exhausted")
+        needed = len(list(check_plan(state, history(state), _current_inputs(state))))
+        remaining = state["max_checks"] - state["checks_used"]
+        if needed > remaining:
+            raise ValueError(f"check budget exhausted: need {needed}, have {remaining}; recapture")
         checks = _run_checks(session, state, review.chosen)
         state["rechecks"].append(dict(journal_revision=review.revision, after_attempt=len(state["decisions"]),
                                      snapshot=review.chosen, checks=checks, unverified=_coverage(state, checks)))

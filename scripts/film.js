@@ -40,7 +40,7 @@ function studio(canvas) {
   }
   function header() {
     brand(52,59,.87);
-    type("DIFF DIET   /   0.3.1",W-52,56,15,blue,true,"right");
+    type("DIFF DIET   /   0.3.2",W-52,56,15,blue,true,"right");
   }
   function art(lines,sub,style="extended",tag="",slide=0) {
     start();
@@ -55,8 +55,8 @@ function studio(canvas) {
         ["A   if quantity < 1:",mint],["B   if quantity == 0:",blue],
         ["charge(3)  →  6",ink]
       ]:[
-        ["CURRENT      charge(−1)",blue],["REPLAY       charge(−2)",gold],
-        ["if quantity < 1:",mint]
+        ["INPUT        charge(−1)",blue],["FAIL         returns −2",red],
+        ["FIX          use < 1",mint]
       ];
       source.forEach(([line,color],i)=>{
         const y=384+105*i;
@@ -80,7 +80,7 @@ function studio(canvas) {
     const size=min(wide?W*.073:80,(wide?W*.92:1130)/Math.max(...lines.map(x=>x.length))*1.03);
     lines.forEach((line,i)=>type(line,x,(wide?296:200)+i*size*1.04,size,i?blue:ink));
     if(sub) type(sub,x,wide?525:H-129,wide?24:21,"#bbcdda",false,"left",480);
-    type(tag||"DIFF DIET   /   0.3.1",x,wide?H-70:H-68,17,blue,true);
+    type(tag||"DIFF DIET   /   0.3.2",x,wide?H-70:H-68,17,blue,true);
   }
   function network(t) {
     // Source dependencies as a receding flight path, with luminous moving probes.
@@ -98,64 +98,125 @@ function studio(canvas) {
       }
     }ctx.restore();
   }
-  function film(t,duration){
-    start();
-    const time=t*24/duration;
-    const x=wide?73:43,y=wide?305:200;
-    const title=(a,b,c=blue)=>{
-      const s=wide?75:66;
-      type(a,x,y,s);type(b,x,y+s*1.04,s,c);
-    };
-    const line=(a,c=ink)=>type(a,x,wide?522:H-211,wide?25:27,c,true);
-    const fade=(v)=>{ctx.fillStyle="rgba(3,6,12,"+clip(v)+")";ctx.fillRect(0,0,W,H);};
-    const base={cx:wide?.732:.5,cy:wide?.51:.55,yaw:-.55+.10*sin(time*.75),pitch:.7+.04*cos(time),
-      roll:-.15+.08*sin(time*.9),spread:1.33,t:time,z:wide?1.05:1.12,stage:"basic"};
-    if(time<4){
-      network(time);
-      const p=smooth(time/3.5);
-      fade(.32+.5*p);
-      rig({...base,cx:.5,cy:.55,z:3.9-3.04*p,spread:.15+1.3*p,yaw:1.26-p*1.87,
-         pitch:.19+p*.55,opacity:smooth(time/1.6),feed:false});
-      type("Which patch would you ship?",W/2,H*.92,wide?42:37,ink,false,"center");
-    }else if(time<9){
-      const p=(time-4)/5;
-      rig({...base,yaw:-.9+.85*p,z:1+p*.11,spread:1.5-.17*p,pulse:(p*2)%1});
-      title("Two patches.","Both passed.");
-      line("charge(3)   charge(0)",mint);
-    }else if(time<13){
-      const p=(time-9)/4;
-      rig({...base,only:1,cx:wide?.715:.5,cy:wide?.24:.38,z:1.42-.18*p,yaw:.32-p*.86,pitch:.98-.18*p,
-        stage:"gap",pulse:p});
-      title("One missing","check.",gold);line("What about −1?",gold);
-    }else if(time<17){
-      const p=(time-13)/4;
-      rig({...base,only:1,cy:wide?.22:.38,z:1.30+.19*p,yaw:-.52+.78*p,pitch:.86+.24*p,
-        stage:"extended",pulse:clip(p*1.9)});
-      title("Expected", "ValueError.",mint);line("charge(−1) → −2",red);
-    }else if(time<20){
-      const p=(time-17)/3;
-      network(time);fade(.78);
-      const labels=["checkout.py  /  charge()","pricing.py  /  total()","if quantity == 0:"];
-      labels.forEach((v,i)=>{const m=clip(p*4-i);type(v,W/2+(1-m)*45,H/2+92*(i-1),wide?48:33,i===2?red:i?blue:ink,true,"center")});
-      type("Patch B · follow the caller",W/2,H*.79,25,ink,false,"center");
-    }else if(time<22){
-      const p=(time-20)/2;
-      rig({...base,stage:"extended",repair:true,pulse:p,z:1.1-p*.18,yaw:-.26-p*.54});
-      title("Keep the","guard.",mint);line("charge(−1) → ValueError",mint);
-    }else{
-      const p=(time-22)/2;
-      ctx.save();ctx.translate(W/2,H/2);ctx.scale(1+p*.04,1+p*.04);
-      brand(-231,0,1.84);type("Try Diff Diet",0,84,40,blue,false,"center");ctx.restore();
-      type("github.com/NicolasYusim/better-codebase",W/2,H*.79,wide?24:22,ink,true,"center");
+  // A travelling focus plane. The filaments meet at the position of the active check.
+  function field(t,center,color,energy=1){
+    ctx.save();ctx.globalCompositeOperation="lighter";
+    const x0=W*center,y0=H*.51;
+    for(let i=0;i<90;i++){
+      const q=(i-45)/45,a=1+cos(i*2.4+t*.7);
+      ctx.beginPath();
+      ctx.moveTo(-40,y0+H*(.28*q+.21*sin(.9*t+q*2)));
+      ctx.bezierCurveTo(x0*.62,y0-H*.55*q,x0*.77,y0+q*36,x0,y0+q*6);
+      ctx.bezierCurveTo(x0+(W-x0)*.47,y0+q*11,W*.86,y0+q*H*.35,W+40,y0+q*H*.58-H*.21*cos(t+q*3));
+      ctx.lineWidth=i%13?.65:1.4;ctx.globalAlpha=energy*(.026+.095*a);ctx.strokeStyle=color;ctx.stroke();
     }
-    if(time<22)header();
-    for(const at of [4,9,13,17,20,22])fade(.78*(1-smooth(Math.abs(time-at)/.17)));
+    const flare=ctx.createRadialGradient(x0,y0,0,x0,y0,W*.27);
+    flare.addColorStop(0,"#ffffff");flare.addColorStop(.025,color);flare.addColorStop(.21,color+"39");flare.addColorStop(1,color+"00");
+    ctx.translate(x0,y0);ctx.scale(1,.13);ctx.translate(-x0,-y0);ctx.globalAlpha=.88*energy;ctx.fillStyle=flare;ctx.fillRect(0,0,W,H);
+    ctx.restore();
+  }
+  function frameImage(key,x,y,w,progress,scale=1){
+    const image=window.shots[key],h=w*image.height/image.width;
+    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+    ctx.shadowColor="#000b";ctx.shadowBlur=44;
+    ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,20);ctx.fillStyle="#091420";ctx.fill();ctx.clip();
+    ctx.shadowBlur=0;ctx.globalAlpha*=smooth(progress);
+    ctx.drawImage(image,-w/2,-h/2,w,h);
+    ctx.restore();
+  }
+  function caption(a,b,c,sub,progress){
+    ctx.save();
+    const x=wide?66:50,y=wide?290:218,s=wide?65:68;
+    ctx.translate(0,(1-smooth(progress))*30);
+    ctx.globalAlpha=smooth(progress);
+    type(a,x,y,s);type(b,x,y+s*1.09,s,c);
+    type(sub,x,wide?y+154:1034,wide?24:31,ink,true);
+    ctx.restore();
+  }
+  function signature(t,label){
+    field(t,.5,blue,.36);
+    const f=smooth(t*1.6);
+    ctx.save();ctx.translate(W/2,H*.43+14*(1-f));ctx.scale(.89+.11*f,.89+.11*f);
+    brand(-236,0,1.95);
+    type(label,0,103,wide?55:49,blue,false,"center");
+    type("github.com/NicolasYusim/better-codebase",0,194,wide?25:24,ink,true,"center");
+    ctx.restore();
+  }
+  function portrait(t){
+    if(t>=12.5){signature(t-12.5,"Try Diff Diet");return}
+    field(t,.48,t<3?red:t<6?blue:mint,.65);
+    if(t<3){
+      const f=smooth(t/2.9);
+      rig({t,range:true,only:1,stage:"extended",z:1.98-.69*f,cy:.43,roll:-.21+.36*f,yaw:.52-f,pitch:1.08,feed:false,pulse:f});
+      caption("Negative","price?",red,"charge(−2) → −4",t*5+.55);
+    }else if(t<6){
+      const f=smooth((t-3)/3);
+      rig({t,range:true,stage:"basic",spread:1.42,cy:.54,yaw:-.65+.6*f,z:1.12,roll:-.14,pitch:.74,pulse:f});
+      caption("Two guards.","One blind spot.",blue,"Both handle −1 and 0.",(t-3)*4);
+    }else{
+      const fix=t>=9.6,p=fix?t-9.6:t-6;
+      frameImage(fix?"case3":"case2",W*.5,H*.53,615,1,1+.04*smooth(p/3));
+      caption(fix?"Repair the":"The test",fix?"range.":"came back.",fix?mint:gold,fix?"−2 → ValueError":"Apply blocked.",p*5);
+    }
+    header();
+  }
+  function film(t){
+    start();if(!wide){portrait(t);return}
+    if(t>=27){signature(t-27,"Try Diff Diet");return}
+    const base={t:t*.86,range:true,stage:"basic",cx:.73,cy:.5,spread:1.3,pitch:.79,yaw:-.46,roll:-.08};
+    if(t<3){
+      const p=smooth(t/3);
+      field(t,.5,red,.32+.63*p);
+      ctx.save();ctx.translate(W/2,H*.48);ctx.scale(1.5-.53*p,1.5-.53*p);
+      type("−4",0,28,196,red,true,"center");ctx.restore();
+      type("charge(−2)   /   expected ValueError",W/2,H*.77,28,ink,true,"center");
+    }else if(t<10){
+      const p=smooth((t-3)/3),b=smooth((t-6)/4);
+      rig({...base,cx:.52+.21*p,cy:.29+.21*p,z:3.46-2.38*p+.09*b,yaw:1.08-1.82*p+.45*b,
+        pitch:.32+.36*p+.03*b,roll:.35-.49*p,spread:.76+.59*p,pulse:b,feed:p>.52});
+      caption("Two guards.","Both passed.",blue,"charge(−1)    charge(0)",(t-4.8)*1.4);
+    }else if(t<17){
+      const p=smooth((t-10)/2),bad=t>=13.1,k=smooth((t-13.1)/3.9);
+      field(t,.72,bad?red:gold,.5);
+      rig({...base,stage:bad?"extended":"gap",only:1,cy:.5-.18*p,cx:.72,z:1.17+.31*p+.09*k,
+        pitch:.71+.34*p,yaw:-.29+.73*p-.83*k,pulse:bad?k:p,roll:-.14+.24*p-.14*k});
+      if(!bad)caption("A later edit.","A new test.",gold,"Try charge(−2)",(t-10)*2.4);
+      else caption("A negative","price.",red,"Expected ValueError",(t-13.1)*3);
+    }else{
+      const good=t>=22,t0=good?t-22:t-17;
+      const p=smooth(t0/4.9);
+      field(t,.76,good?mint:gold,.56);
+      frameImage(good?"case3":"case2",W*.738,H*.52,598,1,.96+.049*p);
+      if(!good) caption("Back to −1.","−2 stays.",gold,"diet recheck  /  apply blocked",(t-17)*2.6);
+      else caption("Restore the","range.",mint,"charge(−2) → ValueError",t0*2.6);
+    }
+    header();
+  }
+  function architecture(t){
+    start();
+    if(t>=12.5){signature(t-12.5,"Explore the graph");return}
+    const i=Math.floor(t/3.125),p=t/3.125-i;
+    const [key,label,sub]=[
+      ["atlas","Imports","Across modules"],
+      ["orbit","Orbit","Around total()"],
+      ["trace","Trace","checkout.py:5"],
+      ["variants","Variants","Inspect each attempt"]
+    ][i];
+    ctx.save();ctx.globalAlpha=.46;network(t*.85);ctx.restore();
+    const f=smooth(p*4);
+    frameImage(key,W*.66+110*(1-f),H*.51,812,f,.95+.08*smooth(p));
+    type("0"+(i+1)+"   /   04",55,266,21,blue,true);
+    type(label,53,348,62,ink);
+    type(sub,55,405,22,mint,true);
+    type("Static evidence   /   Repository Review",55,655,20,blue,true);
+    header();
   }
   function loop(t){
-    start();const a=t*PI/4;rig({t:3+sin(a)*1.4,stage:"extended",z:1.14,spread:1.38,cx:.74,
-      yaw:-.57+.37*sin(a),pitch:.76+.12*cos(a),roll:-.1+.08*cos(a),pulse:.5-.5*cos(a)});
+    start();const a=t*PI/3;
+    rig({t:3+sin(a)*1.6,stage:"extended",z:1.12+.05*sin(a),spread:1.31,cx:.74,
+      yaw:-.55+.32*sin(a),pitch:.72+.09*cos(a),roll:-.1+.08*cos(a),pulse:.5-.5*cos(a)});
     brand(72,101,1.1);type("Both passed.",68,302,88);type("One was wrong.",68,394,83,blue);
     type("Test 03   /   charge(−1)",73,552,25,mint,true);
   }
-  return {art,film,loop};
+  return {art,film,loop,architecture};
 }

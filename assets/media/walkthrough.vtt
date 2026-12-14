@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.500
+Which simplification preserves the error?
+
+00:00:02.500 --> 00:00:05.500
+Both patches pass the first two checks.
+
+00:00:05.500 --> 00:00:08.500
+A reviewer flags the missing negative case.
+
+00:00:08.500 --> 00:00:11.500
+Patch B returns −2 for −1.
+
+00:00:11.500 --> 00:00:14.500
+The equality check lets negative quantities through.
+
+00:00:14.500 --> 00:00:17.500
+A different patch rejects −1 and zero.
+
+00:00:17.500 --> 00:00:20.000
+A failure on −2 blocks the selection.
+
+00:00:20.000 --> 00:00:23.000
+Recheck still tries −2 after switching back.
+
+00:00:23.000 --> 00:00:25.500
+Restore the guard. Both cases pass.
+
+00:00:25.500 --> 00:00:28.500
+Orbit shows neighbors of total().
+
+00:00:28.500 --> 00:00:31.000
+Trace the call to checkout.py, line 5.
+
+00:00:31.000 --> 00:00:35.000
+Try Better Codebase on your next diff.

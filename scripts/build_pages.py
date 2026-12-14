@@ -51,7 +51,7 @@ def build(out):
     for key, value in identity().items():
         page = page.replace("@@" + key + "@@", value)
     page = page.replace("@@THEME_JS@@", (ASSETS / "theme.js").read_text(encoding="utf8"))
-    for file in ("demo.css", "demo.js", "optics.js", "showcase.css", "showcase.js"):
+    for file in ("demo.css", "demo.js", "optics.js", "showcase.css", "showcase.js", "chapters.js", "chapters.css"):
         page = page.replace("{{" + file + "}}", (demo / file).read_text(encoding="utf8"))
     page = page.replace("{{results}}", json.dumps(data, ensure_ascii=True).replace("<", "\\u003c"))
     (out / "index.html").write_text(page, encoding="utf8", newline="\n")
@@ -62,11 +62,17 @@ def build(out):
         page = (demo / (name+".html")).read_text(encoding="utf8")
         for key, value in identity().items():
             page = page.replace("@@"+key+"@@",value)
+        if name == "media":
+            sizes = {f.stem: f"{f.stat().st_size / 1e6:.1f} MB" for f in (ROOT/"assets/media").glob("*.mp4")}
+            page = page.replace("{{sizes}}", json.dumps(sizes, sort_keys=True))
         page = page.replace("{{atlas}}",module_atlas()).replace("{{version}}",VERSION)
         (out / (name+".html")).write_text(page,encoding="utf8",newline="\n")
     artwork = {
         "media": ("cover.jpg", "github.jpg", "story.jpg", "x.jpg",
-                  "launch.mp4", "loop.mp4", "vertical.mp4", "walkthrough.mp4"),
+                  "launch.jpg", "vertical.jpg", "architecture.jpg", "walkthrough.jpg",
+                  *(f"slide{i}.jpg" for i in range(1, 8)),
+                  *(name + suffix for name in ("launch", "vertical", "loop", "walkthrough", "architecture")
+                    for suffix in (".mp4", ".vtt"))),
         "gallery": ("map.jpg", "orbit.jpg", "trace.jpg", "variants.jpg", "atlas.jpg"),
     }
     for folder, names in artwork.items():

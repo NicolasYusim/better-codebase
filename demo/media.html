@@ -35,6 +35,25 @@ video[data-kind="vertical"]{aspect-ratio:9/16;width:auto;height:68vh;max-width:1
 .grid img{display:block;aspect-ratio:1.92;width:100%;object-fit:contain;border-radius:.7rem;background:#030509;border:1px solid var(--rule);margin-bottom:.5rem}
 @media(max-width:920px){#cinema{grid-template-columns:100%}nav{grid-template-columns:1fr 1fr;column-gap:1rem}section{margin-top:2rem}nav a{font-size:.95rem;gap:.3rem}nav a[aria-current]::before{display:none}}
 @media(max-width:500px){nav span{font-size:.72rem}.brand{font-size:1rem}header{gap:.6rem;font-size:.88rem}}
+#deck{display:flex;gap:.8rem;overflow:auto;scroll-snap-type:x proximity;padding:.8rem .2rem;perspective:1100px}
+#deck a{flex:1 0 max(13%,165px);scroll-snap-align:start}
+#deck img{width:100%;display:block;aspect-ratio:4/5;border:1px solid var(--rule);border-radius:1rem}
+#spec{display:block;margin-top:.8rem}
+video[data-kind=walkthrough]{aspect-ratio:16/10}
+@media(max-width:920px){
+ #cinema{gap:.5rem;margin-top:1.2rem}
+ h1{font-size:clamp(1.75rem,7.8vw,3rem)}
+ nav{margin:.65rem 0}
+ nav a{min-height:44px}
+ video[data-kind=vertical]{height:min(65svh,150vw)}
+ .actions{justify-content:flex-start;gap:.85rem}
+}
+@media(prefers-reduced-motion:no-preference){
+ #deck a,.grid a{transition:transform .28s ease-out}
+ #deck a:hover,.grid a:hover{transform:translateY(-6px)}
+ @keyframes in{from{opacity:.3;transform:translateY(10px)}}
+ #cinema{animation:in .4s ease-out}
+}
 </style></head>
 <body>
 <header>@@BRAND@@ <a href="index.html">← Try the experiment</a></header>
@@ -42,20 +61,34 @@ video[data-kind="vertical"]{aspect-ratio:9/16;width:auto;height:68vh;max-width:1
 <section id="cinema" aria-labelledby="title">
 <div>
 <small>FILMS　/　{{version}}</small>
-<h1 id="title">Diff Diet</h1>
+<h1 id="title">The test that stayed.</h1>
 <p id="synopsis" aria-live="polite"></p>
 <nav aria-label="Choose a film">
-<a href="#launch">Launch film <span>00:24</span></a>
-<a href="#vertical">Vertical <span>00:18</span></a>
-<a href="#walkthrough">Walkthrough <span>00:32</span></a>
-<a href="#loop">Silent loop <span>00:08</span></a>
+<a href="#launch">Launch film <span>00:30</span></a>
+<a href="#vertical">Vertical <span>00:15</span></a>
+<a href="#walkthrough">Walkthrough <span>00:35</span></a>
+<a href="#architecture">Graph <span>00:15</span></a>
+<a href="#loop">Silent loop <span>00:06</span></a>
 </nav>
 </div>
 <div>
-<video controls playsinline preload="none" aria-label="Checkout experiment" poster="media/cover.jpg"></video>
+<video controls playsinline preload="metadata" aria-label="Checkout experiment" poster="media/launch.jpg"><track kind="captions" srclang="en" label="English"></video>
+<small id="spec"></small>
 <div class="actions"><a id="save" download>Save film ↓</a>
+<a id="captions" download>Captions ↓</a>
 <a class="primary" href="https://github.com/NicolasYusim/better-codebase/releases/download/v{{version}}/better-codebase-media-{{version}}.zip">Download media kit ↓</a></div>
 </div></section>
+<section aria-labelledby="deckTitle">
+<small>THE CHECKOUT STORY　/　07 SLIDES</small>
+<h2 id="deckTitle">Two patches. One missing test.</h2>
+<p>Save a slide or download the complete carousel for a post.</p>
+<div id="deck"></div>
+<div class="actions">
+<a class="primary" href="https://github.com/NicolasYusim/better-codebase/releases/download/v{{version}}/better-codebase-slides-{{version}}.pdf">Carousel PDF ↓</a>
+<a href="https://github.com/NicolasYusim/better-codebase/releases/download/v{{version}}/better-codebase-press-{{version}}.zip">Light kit without films ↓</a>
+<a href="https://github.com/NicolasYusim/better-codebase/blob/v{{version}}/press/README.md">Brand guide ↗</a>
+</div>
+</section>
 <section aria-labelledby="stills">
 <small>ARTWORK　/　SCREENSHOTS</small>
 <h2 id="stills">The experiment, frame by frame.</h2>
@@ -73,11 +106,20 @@ video[data-kind="vertical"]{aspect-ratio:9/16;width:auto;height:68vh;max-width:1
 </div></section></main>
 <footer><a href="index.html#experiment">Replay the checks ↗</a><a href="https://github.com/NicolasYusim/better-codebase">GitHub ↗</a></footer>
 <script>
+const deck=document.querySelector("#deck");
+["Both passed","Two shorter guards","Zero rejected","Reviewer flags a gap","B returns −2","Repair the guard","Try Diff Diet"].forEach((label,i)=>{
+  const link=document.createElement("a"),img=new Image();
+  img.alt=label+" · Save slide "+(i+1);
+  img.loading="lazy";img.src=link.href="media/slide"+(i+1)+".jpg";link.download="";
+  link.append(img);deck.append(link);
+});
+const sizes={{sizes}};
 const films={
-  launch:"Both patches passed two checks. See what happened when we tried a negative quantity.",
+  launch:"A passing patch returns a negative price. Watch a missing test follow the code into the next review.",
   vertical:"One small edit changes checkout behavior. Watch the comparison in portrait.",
   walkthrough:"Follow the recorded checks, revisit a failing input and trace the call in the report.",
-  loop:"Two guards under the same test. A silent eight-second loop."
+  architecture:"Follow a static dependency from its module to a source line and inspect the decision history.",
+  loop:"Two guards under the same test. A silent six-second loop."
 };
 const player=document.querySelector("video"), save=document.getElementById("save");
 function choose(){
@@ -89,11 +131,16 @@ function choose(){
   document.getElementById("synopsis").textContent=films[film];
   player.pause();
   player.dataset.kind=film;
-  player.poster=film==="vertical"?"media/story.jpg":film==="walkthrough"?"gallery/trace.jpg":"media/cover.jpg";
+  player.poster="media/"+(film==="loop"?"cover":film)+".jpg";
+  document.getElementById("spec").textContent=(film==="vertical"?"720 × 1280":film==="walkthrough"?"1280 × 800":"1280 × 720")+" · MP4 · "+sizes[film];
+  player.querySelector("track").src=document.getElementById("captions").href="media/"+film+".vtt";
+  document.getElementById("title").textContent=({launch:"The test that stayed.",vertical:"A negative price.",walkthrough:"Inside Diff Diet.",architecture:"Follow the call.",loop:"Both passed."})[film];
   player.src=save.href="media/"+film+".mp4";
   save.download="better-codebase-{{version}}-"+film+".mp4";
   player.loop=film==="loop";
   player.load();
+  if (matchMedia("(max-width:920px)").matches && location.hash)
+    requestAnimationFrame(()=>player.scrollIntoView({block:"center"}));
 }
 window.addEventListener("hashchange",choose);
 choose();

@@ -35,6 +35,10 @@ async function main() {
     await page.locator("#zero.fail").first().waitFor();
     await page.locator("#experiment").evaluate(el=>el.scrollIntoView());
     await shoot("diff-diet");
+    for (let step=0; step<4; step++) {
+      await page.locator(".sample").screenshot({path:path.join(output,"case"+step+".png")});
+      await page.locator("#caseNext").click();
+    }
     await page.goto(source("report.html"));
     await page.locator("#present").click();
     await shoot("map");

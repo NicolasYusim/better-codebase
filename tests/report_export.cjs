@@ -62,12 +62,29 @@ async function checkReportExport(browser,directory,url,report) {
     await page.waitForFunction(() => document.getElementById("exportReport").dataset.state === "error");
     assert.equal(await button.getAttribute("aria-busy"), null);
     assert.match(await page.locator("#exportStatus").innerText(), /Could not export/);
+    const historyCounts = await page.evaluate(()=>{
+      const data = JSON.parse(document.getElementById("data").textContent);
+      const probe = {id:"case",case_sha256:"a",status:"passed"};
+      data.diet.baseline = [probe];
+      data.diet.decisions = [];
+      data.diet.rechecks = [{after_attempt:0,checks:[
+        {...probe,case_sha256:"b"}, {...probe,replay_of:"a"},
+        {...probe,case_sha256:"c",status:"failed"}, {...probe,case_sha256:"c",replay_of:"c"},
+        {...probe,case_sha256:"d",status:"timeout"}
+      ]}];
+      return shareableReport(data).counts;
+    });
+    assert.equal(historyCounts["Baseline checks replayed"],1);
+    assert.equal(historyCounts["Counterexamples replayed"],1);
+    assert.equal(historyCounts["Additional verified cases"],2);
+    assert.equal(historyCounts["Pending checks"],1);
     const summary = await saveArchive(page,directory,"export-summary",true);
     assert.deepEqual(summary.json, {kind:"shareable-summary",counts:{
       "Changed paths":report.snapshot.changed.length, "Indexed nodes":report.graph.nodes.length,
       "Recorded findings":report.findings.length, "Review checks":report.checks.length, "Review baseline":3,
       "Domains reviewed":2, "Domains blocked":0, "Review checks failed":0, "Review checks incomplete":0,
       "Snapshots with conflicting results":0, "Counterexamples replayed":0,
+      "Baseline checks replayed":0, "Additional verified cases":0, "Pending checks":0,
       "Independent checks":3, "Diet baseline":3, "Diet checks used":12,
       "Patch attempts":3, "Accepted attempts":2, "Rejected attempts":1, "Unverified attempts":0,
       "Reviewer flags":1, "Declared gaps":0, "Reviewed replacements":1, "Late confirmations":0

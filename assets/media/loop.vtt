@@ -1,0 +1,7 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.000
+Both passed. One was wrong.
+
+00:00:03.000 --> 00:00:06.000
+For −1, B returns −2. A raises ValueError.

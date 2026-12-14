@@ -29,13 +29,19 @@ for(let i=0;i<6;i++) {
   const root=[55,73.42,65.41,49,55,73.42][i];
   for(const [j,f] of [1,2,3,4.5].entries())voice((i*4-.0)*scale,(i===5?4:6)*scale,root*f,.087/(1+j*.55),j%2?.46:-.46,"pad");
 }
-for(const [i,beat] of [1,4,6.48,8.95,12.95,17,20,22].entries()){
-  voice((beat-.56)*scale,.82*scale,110,.24,i%2?.56:-.5,"air");
-  voice(beat*scale,.92,beat===12.95?39:58,.21,0,"kick");
+const vertical=process.argv[2]==="vertical";
+const cuts=vertical?[.6,3,6,9.6,12.5]:[.6,3,6,10,13.1,17,22,27];
+for(const [i,beat] of cuts.entries()){
+  voice(beat-.54,.82,110,.24,i%2?.56:-.5,"air");
+  voice(beat,.92,beat===13.1?39:58,.21,0,"kick");
 }
 for(const [s,f] of [[.38,880],[1.28,659],[4.52,587],[6.88,880],[9,440],[9.22,466],[13,220],[13.18,165],[17,392],[17.76,494],[18.5,587],[20.4,659],[21,880],[22.14,587],[22.34,880],[22.56,1175]]){
   voice(s*scale,1.37,f,.118,s%2-1);
   voice(s*scale+.19,1.1,f,.034,1-s%2);
+}
+for(const [i,t] of cuts.entries()) {
+  voice(t+.04,.64,i%2?587:1175,.062,-.5);
+  voice(t+.15,.64,i%2?880:784,.062,.5);
 }
 const pcm=Buffer.alloc(N*4);
 wave.forEach((v,i)=>pcm.writeInt16LE(Math.round(Math.tanh(v*1.55)*29700*Math.min(1,(2*N-i)/rate)),2*i));

@@ -32,7 +32,7 @@ def _coverage(state, rows):
 def _review_flags(state):
     flags = state.get("flags", [])
     version = state.get("schema_version")
-    if (type(version) is not int or version not in (1, 2, 3, 4, 5, 6, 7) or not isinstance(flags, list)
+    if (type(version) is not int or version not in (1, 2, 3, 4, 5, 6, 7, 8) or not isinstance(flags, list)
             or (version >= 3 and "flags" not in state) or (version == 1 and "flags" in state) or (version == 2 and not flags)):
         raise ValueError("invalid Diff Diet flag history")
     by_attempt, seen = {}, set()
@@ -80,8 +80,15 @@ def required_inputs(state, earlier, *, final=False):
                 yield row
     for decision in earlier:
         for row in decision["checks"]:
-            if row["status"] == "failed" and (row.get("case_sha256") or row.get("input_digest")):
+            case = row.get("case_sha256")
+            if row["status"] == "failed" and (case or row.get("input_digest")):
                 yield row
+            elif case and (state["schema_version"] >= 8 or final):
+                # A verification on a selected tree is a commitment, even
+                # when it passed. Unfinished declared cases must be retried.
+                if (row["status"] in ("timeout", "blocked") or "after_attempt" in decision
+                        or decision.get("status") == "accepted" or decision.get("awaiting_review")):
+                    yield row
 
 
 def check_plan(state, earlier, current):
@@ -95,6 +102,8 @@ def check_plan(state, earlier, current):
     seen = set()
     for row in required_inputs(state, earlier):
         case = row.get("case_sha256")
+        # One replay per distinct set of case bytes. Unavailable external
+        # fingerprints still fail the full input_key comparison in missing_inputs.
         key = (row["id"], case)
         if not case or key in seen:
             continue
@@ -144,7 +153,8 @@ def _verify_checks(state):
         for row, (spec, replay) in zip(rows, plan):
             if row.get("replay_of") != replay:
                 raise ValueError("missing or reordered counterexample")
-            if row["status"] in ("passed", "failed"):
+            if (row["status"] in ("passed", "failed")
+                    or state["schema_version"] >= 8 and (row["status"] == "timeout" or "case_sha256" in row)):
                 case = row.get("case_sha256")
                 if (("case_file" in spec) != bool(case)
                         or (case and (len(case) != 64 or any(c not in "0123456789abcdef" for c in case)))

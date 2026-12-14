@@ -25,7 +25,7 @@ function opticalBench(canvas) {
   }
   function stroke(style,width){ctx.strokeStyle=style;ctx.lineWidth=width;ctx.stroke();}
   function frame({t=0,yaw=-.55,pitch=.56,roll=-.14,z=1,cx=.5,cy=.5,pan=0,spread=1,
-      stage="extended",pulse=0,opacity=1,light=false,feed=true,only=null,detail=1,repair=false}={}) {
+      stage="extended",pulse=0,opacity=1,light=false,feed=true,only=null,detail=1,repair=false,range=false}={}) {
     const w=canvas.width,h=canvas.height;
     ctx.clearRect(0,0,w,h);ctx.save();
     ctx.translate(w*cx,h*cy);ctx.scale(z*Math.min(w/810,h/735),z*Math.min(w/810,h/735));
@@ -107,6 +107,16 @@ function opticalBench(canvas) {
       haze(lo+60,mid-35,236,c,.47,.75);
       haze(hi-14,mid+36,155,c,.63);
       haze(center[0]+29,mid-120,155,"#80c0ff",.24,.48);
+      // Project reflected softboxes and a thin dispersion band on the polished bevel.
+      ctx.save();
+      ctx.globalCompositeOperation="screen";
+      const edge=sin(t*.58+j)*215;
+      for(const [dx,color] of [[-4,"#62aeff22"],[0,"#f4ffff36"],[3,"#ffbd791f"]]) {
+        const x=edge+dx;
+        path([project(x-37,y-8,145),project(x-26,y-8,145),project(x+35,y-8,-145),project(x+34,y-8,-145)],true);
+        ctx.fillStyle=color;ctx.fill();
+      }
+      ctx.restore();
       const sweep=lo+(hi-lo)*(.45+.57*sin(t*.52+j));
       ctx.fillStyle=stops(ctx.createLinearGradient(sweep-115,mid-55,sweep+120,mid+15),
         [[0,"#bcffff00"],[.39,"#8ccbff05"],[.52,"#e5feff20"],[.53,"#ffffff08"],[1,"#ffffff00"]]);
@@ -131,7 +141,7 @@ function opticalBench(canvas) {
         ctx.fillStyle=color;ctx.fillText(str,0,0);ctx.restore();
       }
       engrave("PATCH  /  "+id,-178,-68,18,c);
-      engrave(rule,-174,24,72,"#f8fcff");
+      engrave(rule,-174,24,rule.length>5?47:72,"#f8fcff");
       engrave(caption,-172,86,21,c);
       for(let i=0;i<24;i++){
         const x=62+5*i;
@@ -148,7 +158,7 @@ function opticalBench(canvas) {
       ctx.restore();
     }
     if(feed){if(only!==1)rails(-1,colors.jade);if(only!==-1)rails(1,col);}
-    if(only!==-1)glass(1,col,"B",repair?"< 1":"== 0",repair?"REPAIRED":stage==="extended"?"RETURNS  −2":stage==="gap"?"UNVERIFIED":"2 / 2 PASSED");
+    if(only!==-1)glass(1,col,range?"RANGE":"B",repair?"< 1":range?"in (−1, 0)":"== 0",repair?"REPAIRED":stage==="extended"?(range?"RETURNS  −4":"RETURNS  −2"):stage==="gap"?"UNVERIFIED":"2 / 2 PASSED");
     if(only!==1)glass(-1,colors.jade,"A","< 1",stage==="extended"?"VALUEERROR":"2 / 2 PASSED");
     ctx.restore();
   }

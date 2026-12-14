@@ -96,7 +96,8 @@ async function main() {
                            ["results.json", "application/json"], ["replay.zip", "application/zip"], ["preview.png", "image/png"]]);
     if (["media.html","universe.html"].includes(name)) types.set(name,"text/html");
     if (/^media\/[a-z]+\.mp4$/.test(name)) types.set(name,"video/mp4");
-    if (/^media\/[a-z]+\.jpg$/.test(name)) types.set(name,"image/jpeg");
+    if (/^media\/[a-z]+\.vtt$/.test(name)) types.set(name,"text/vtt");
+    if (/^media\/[a-z0-9]+\.jpg$/.test(name)) types.set(name,"image/jpeg");
     if (/^gallery\/[a-z]+\.jpg$/.test(name)) types.set(name,"image/jpeg");
     if (!req.url.startsWith(prefix) || !types.has(name)) return res.writeHead(404).end();
     res.writeHead(200, {"Content-Type": types.get(name)});
@@ -125,12 +126,27 @@ async function main() {
       await page.locator("#nextView").click();
       assert.ok((await page.locator("#openView").innerText()).includes(label));
     }
+    await page.locator("#caseNext").click();
+    await page.reload();
+    await page.waitForFunction(()=>document.querySelector("#caseIndex").textContent.startsWith("02"));
+    await page.locator("#nextView").click();
+    await page.reload();
+    await page.waitForFunction(()=>document.querySelector("#openView").textContent.includes("Trace"));
+    await page.locator("#theme").click();
+    assert.match(await page.locator("#openView").getAttribute("href"),/theme=light/);
+    assert.match(await page.locator(".layers a").nth(2).getAttribute("href"),/mode=trace&step=2/);
+    assert.match(await page.locator(".layers a").nth(3).getAttribute("href"),/view=variants&attempt=3/);
+    await page.locator(".film").click();
+    assert.ok(await page.locator("#cinema[open]").isVisible());
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(()=>!document.querySelector("#cinema").open && document.querySelector("#cinema video").paused);
     await page.goto(base + "universe.html");
     await page.locator("#selected").selectOption("bc_core.py");
     assert.ok(await page.locator("#rows a").count() > 0);
     assert.match(await page.locator("#rows a").first().getAttribute("href"), /runtime\/bc.*py#L[0-9]+/);
     await page.goto(base + "media.html");
-    for (const film of ["launch","vertical","walkthrough","loop"]) {
+    assert.equal(await page.locator("#deck a").count(),7);
+    for (const film of ["launch","vertical","walkthrough","architecture","loop"]) {
       await page.locator('nav a[href="#'+film+'"]').click();
       await page.waitForFunction(key=>document.querySelector("video").dataset.kind===key,film);
       const video = await page.locator("video").getAttribute("src");

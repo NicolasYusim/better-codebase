@@ -38,6 +38,7 @@ class Review:
         self.chosen = state["original_snapshot"]
         self.gaps = {}
         self.by_tree = {}
+        self.distinguish_cases = state["schema_version"] >= 8
         self.outcomes = {}
         self.conflicts = {}
         self.observe(state["baseline"])
@@ -48,7 +49,11 @@ class Review:
             if check["status"] not in ("passed", "failed"):
                 continue
             tree, key = check["snapshot"], check["id"]
-            first = self.outcomes.setdefault((tree, key), check["status"])
+            # Older contracts and unbound command arguments cannot attest to
+            # equivalent inputs. Keep the conservative conflict rule there.
+            case = check.get("case_sha256") if self.distinguish_cases else None
+            identity = (tree, key, case, check.get("input_digest") if case else None)
+            first = self.outcomes.setdefault(identity, check["status"])
             if first != check["status"]:
                 self.conflicts.setdefault(tree, set()).add(key)
 

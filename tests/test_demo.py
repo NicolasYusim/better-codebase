@@ -22,7 +22,7 @@ class DemoTest(unittest.TestCase):
             self.assertIn('property="og:image" content="https://nicolasyusim.github.io/better-codebase/preview.png"',
                           (public / "index.html").read_text(encoding="utf8"))
             self.assertEqual({p.stem for p in (public / "media").glob("*.mp4")},
-                             {"launch", "vertical", "walkthrough", "loop"})
+                             {"launch", "vertical", "walkthrough", "loop", "architecture"})
             for name in ("media.html", "universe.html"):
                 page = (public / name).read_text(encoding="utf8")
                 self.assertNotIn("{{atlas}}", page)

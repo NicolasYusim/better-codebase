@@ -125,3 +125,7 @@ Follow the [media instructions](press/README.md) for artwork, browser captures a
 Run `python3 scripts/check_repo.py` on the release checkout, then `python3 -B scripts/build_plugin.py /tmp/better-codebase-codex.zip`. The ZIP includes the Codex manifest, light and dark icons, license and tracked skill paths with their runtime and notices. Review the contents and confirm the version before uploading. The demo replay ZIP serves a different purpose.
 
 [OpenAI submission](https://developers.openai.com/plugins/deploy/submission) is a separate step. Check the verified publisher name that the directory will display and review automated findings before submitting. Keep account details, verification records and credentials outside the package and repository.
+
+## Publish the guides
+
+Review [the versioned guides](docs/wiki/Home.md) with the release. The GitHub Wiki uses the same file names and Markdown. Remove the `.md` extension from local page links when copying the guides to the Wiki. Preserve the Wiki sidebar and keep command details in the linked runtime references.

@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.125
+Follow static imports across modules.
+
+00:00:03.125 --> 00:00:06.250
+Orbit around the neighbors of total().
+
+00:00:06.250 --> 00:00:09.375
+Trace a call at checkout.py, line 5.
+
+00:00:09.375 --> 00:00:12.500
+Compare the recorded decisions in Variants.
+
+00:00:12.500 --> 00:00:15.000
+Explore the Better Codebase graph.

@@ -3,10 +3,11 @@ if (optic.getContext("2d")) {
   const draw = opticalBench(optic);
   const motion = element("motion");
   let playing=true, visible=false, frame=0, clock=0, last=0, angle=0, target=0, tilt=0;
+  let stacked=false;
   function paint(now=0) {
     frame=0;
     const still = reducedMotion.matches || !playing;
-    const mobile = optic.clientWidth<1000;
+    const mobile = stacked;
     if (!still && now) clock+=Math.min(55,now-last)*.001;
     last=now;
     angle+=(target-angle)*.12;
@@ -24,8 +25,10 @@ if (optic.getContext("2d")) {
   function refresh() {
     cancelAnimationFrame(frame);
     const d=Math.min(1.75,devicePixelRatio,2000/Math.max(1,optic.clientWidth));
-    optic.width=Math.round(optic.clientWidth*d);
-    optic.height=Math.round(optic.clientHeight*d);
+    stacked=getComputedStyle(optic).getPropertyValue("--stacked").trim()==="1";
+    const w=Math.round(optic.clientWidth*d),h=Math.round(optic.clientHeight*d);
+    if (optic.width!==w) optic.width=w;
+    if (optic.height!==h) optic.height=h;
     paint();
   }
   new ResizeObserver(refresh).observe(optic);
@@ -53,6 +56,8 @@ let caseStep=0;
 function showRetained() {
   const record=data.retained, i=caseStep;
   element("caseIndex").textContent=["01 / Initial selection","02 / New failure","03 / Selection recheck","04 / Repair"][i];
+  element("liveInput").textContent=i===1?"charge(−2)":"charge(−1)";
+  element("keptInput").textContent=i===0?"—":i===1?"−2 saved":"charge(−2)";
   element("caseRule").textContent=i===3?"if quantity < 1:":"if quantity in (−1, 0):";
   const status=record.selections[i];
   element("caseStatus").parentNode.dataset.result=status;
@@ -66,11 +71,18 @@ function showRetained() {
   element("caseHash").textContent=i?"Retained input · SHA-256 "+record.digest.slice(0,12)+"…":"Recorded checkout run";
   element("caseNext").textContent=["Try −2 →","Recheck the selection →","Repair the guard →","Replay ↺"][i];
 }
-element("caseNext").onclick=()=>{caseStep=(caseStep+1)%4;showRetained()};
+element("caseNext").onclick=()=>{caseStep=(caseStep+1)%4;showRetained();saveChapter("replay");
+  if (!reducedMotion.matches) {
+    const el=element("caseIndex").parentElement;
+    for (const node of el.querySelectorAll("#caseIndex,#liveInput,#caseResult,#caseStatus")) {
+      node.animate([{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"none"}],{duration:280,easing:"ease-out"});
+    }
+    if (caseStep===1) element("keptInput").animate([{transform:"translateX(-80%)",opacity:0},{transform:"none",opacity:1}],{duration:520,easing:"cubic-bezier(.22,.84,.2,1)"});
+  }};
 showRetained();
 const panorama=document.querySelector(".panorama"), views=[...panorama.children];
 let currentView=1, touchStart;
-function selectView(index) {
+function selectView(index,save=true) {
   currentView=(index+views.length)%views.length;
   for(const [i,v] of views.entries()){
     const slot=(i-currentView+7)%5-2;
@@ -80,6 +92,7 @@ function selectView(index) {
     v.tabIndex=slot?-1:0;
     v.setAttribute("aria-hidden",String(Boolean(slot)));
   }
+  if(save) saveChapter("tour");
   const item=views[currentView];
   element("openView").textContent="Open "+item.dataset.title+" ↗";
   element("openView").href=item.href;
@@ -98,9 +111,10 @@ panorama.addEventListener("touchend",e=>{
   const delta=e.changedTouches[0].clientX-touchStart;
   if(Math.abs(delta)>44)selectView(currentView+(delta<0?1:-1));
 });
-selectView(1);
+selectView(1,false);
 function openExperiment(){
   const params=new URLSearchParams(location.hash.slice(1));
+  if (params.has("chapter")) return restoreChapter(true);
   if (params.has("patch")) element(params.has("inspect")?"inspect":"experiment").scrollIntoView({block:"start"});
 }
 window.addEventListener("load",openExperiment);

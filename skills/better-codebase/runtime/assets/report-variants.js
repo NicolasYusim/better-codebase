@@ -197,6 +197,7 @@ function decisionView(item, detail) {
       ["Candidate snapshot",d.snapshot || "Not materialized"]]);
   } else el("p", diet.decisions.length ? "No attempts match these filters." : "No attempts recorded.", detail);
   for (const event of diet.rechecks || []) {
+    if (event.snapshot !== item?.value.snapshot) continue;
     const group=el("details",undefined,detail);
     el("summary","Selection recheck · revision "+(event.journal_revision+1),group);
     checks(group,event.checks);

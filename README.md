@@ -2,20 +2,15 @@
 
 [<picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/media/cover.jpg"><img src="assets/media/replay.webp" width="100%" alt="Both patches passed. One was wrong. Test charge(-1) in the interactive demo."></picture>](https://nicolasyusim.github.io/better-codebase/)
 
-**How much of your AI-generated diff do you actually need?**
+**Both passed. One was wrong.**
 
-Better Codebase traces affected callers, tests smaller patches against the same independent checks and keeps the inputs that exposed a regression. Review the evidence before you apply a change.
+Two patches cut the same eight lines down to four. Only one still rejected negative quantities.
 
-**[Try the experiment ↗](https://nicolasyusim.github.io/better-codebase/#experiment)** · [Watch the 24s film](https://nicolasyusim.github.io/better-codebase/media.html#launch) · [Install](#install) · [Run a review](#use) · [Read the experiments](#reproducible-evals)
+Better Codebase helps you decide how much of an AI-generated diff to keep. Trace affected callers, compare smaller patches against independent checks and carry verified inputs into the next reduction.
 
-[![Validate](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml/badge.svg)](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml)
-[![Version](https://img.shields.io/badge/version-0.3.1-006553)](CHANGELOG.md)
-[![MIT license](https://img.shields.io/badge/license-MIT-335867)](LICENSE)
-[![Clients](https://img.shields.io/badge/clients-Codex%20%C2%B7%20Claude%20Code%20%C2%B7%20Mistral%20Vibe%20%C2%B7%20Antigravity-364751)](#install)
+**[Try the interactive demo ↗](https://nicolasyusim.github.io/better-codebase/#experiment)**　·　[Watch the 30s film](https://nicolasyusim.github.io/better-codebase/media.html#launch)　·　[Install](#install)
 
-**[1 · Compare](https://nicolasyusim.github.io/better-codebase/#patch=B&step=basic) → [2 · Flag the gap](https://nicolasyusim.github.io/better-codebase/#patch=B&step=gap) → [3 · Test −1](https://nicolasyusim.github.io/better-codebase/#patch=B&step=extended)**
-
-[Orbit](https://nicolasyusim.github.io/better-codebase/report.html#mode=orbit) · [Trace](https://nicolasyusim.github.io/better-codebase/report.html#mode=trace) · [Module atlas](https://nicolasyusim.github.io/better-codebase/universe.html) · [Offline demo](https://github.com/NicolasYusim/better-codebase/releases/download/v0.3.1/better-codebase-demo-0.3.1.zip) · [Films and media kit](https://nicolasyusim.github.io/better-codebase/media.html)
+Codex · Claude Code · Mistral Vibe · Google Antigravity
 
 ## Diff Diet in one checkout
 
@@ -50,6 +45,8 @@ $better-codebase diet preview my checkout change. Keep the existing public error
 ```
 
 A review is read-only by default. A preview tests candidates in disposable trees. Only an explicit `diet apply` writes the selected reduction to your checkout. Keeping the original patch is a valid result.
+
+[Getting started](docs/wiki/Getting-Started.md) · [Client guides](docs/wiki/Client-Guides.md) · [Evidence guide](docs/wiki/Understanding-Evidence.md)
 
 ## Install
 
@@ -221,7 +218,7 @@ If a replacement passed every check and awaits only independent review, [confirm
 
 If you spot a gap on a pending replacement, pass its ID with `diet flag --candidate candidate-2` and its full candidate snapshot. A check that both passes and fails on the same snapshot blocks that snapshot. Investigate the inputs and capture again before trusting a retry.
 
-**Upgrading to 0.3.1** · Open existing sessions directly. Start a format 7 capture for selection rechecks. A preflight checks Git conversions against the approved bytes before writing. Keep the checkout idle while applying.
+**Upgrading to 0.3.2** · Open earlier journals directly. Start a fresh format 8 capture to retain additional verified cases and retry unfinished declared inputs. A changed input can block application and live report export. Use `diet show` to inspect current gaps and the estimated recheck cost. A preflight checks Git conversions against the approved bytes before writing. Keep the checkout idle while applying.
 
 **Apply only the preview you approved.** In **Variants → Changes to apply**, inspect the exact edit from the captured checkout to the final tree. Save `selected_snapshot`, `journal_revision` and `approval_sha256` from that preview as `SNAPSHOT`, `REVISION` and `APPROVAL`. Version 0.2.9 also requires the intended checkout root. Set `PROJECT` independently of the session. Run `diet show` on older sessions and review the new preview before applying.
 
@@ -245,6 +242,8 @@ python3 scripts/build_pages.py /tmp/bc-demo
 In [Variants](https://nicolasyusim.github.io/better-codebase/report.html#view=variants), a guard that lists only −1 and zero passes three checks. A reviewer flags the missing −2 case. Removing the guard fails, then the third attempt restores the original range check inline. The output directory contains the local review in `report/` and a copy for sharing in `publish/` that uses paths relative to the fixture. [Source graph](examples/review/graph.json) · [Review](examples/review/report.md) · [Original patch](examples/diff-diet/original.patch) · [Reduced patch](examples/diff-diet/reduced.patch) · [Changes to apply](examples/diff-diet/application.patch) · [Decisions](examples/diff-diet/decisions.json)
 
 ## Reproducible evals
+
+[Can a passing test be forgotten?](evals/results/0.3.2-inputs/README.md) Six deterministic protocols exercise baseline replay, passing cases, failures, timeouts, stale inputs and budget limits. Run `python3 -B evals/experiments/verified_inputs.py` from the release root. No model is required.
 
 [Does a later failure block an earlier selection?](evals/results/0.3.1-retention/README.md) Rechecks blocked 12 seeded regressions and accepted 12 correct controls when the active input reverted. This tests the runtime on synthetic cases. It does not measure how often agents catch bugs in real projects.
 
@@ -298,6 +297,14 @@ Each HTML follow-up ran in a fresh session with the same prompt. All 18 HTML pat
 ### DiagramPrinter on Better Codebase 0.2.1
 
 The same ten-minute review protocol ran on Emily Bache’s Python DiagramPrinter kata. Seventeen of 18 trajectories passed both implementation stages. In six within-block comparisons, ordinary Sol supplied the preferred refactor four times and Better Codebase with the graph enabled twice. One graph-off review timed out. Every accepted refactor changed physical printing, and every HTML print-preview patch passed when applied directly to the original kata. Two refactors added public routing tests that remained useful during the HTML change. [Results and exact patches](evals/results/0.2.1-diagram-printer/README.md) · [Preview gallery](evals/results/0.2.1-diagram-printer/outputs/index.html)
+
+## Project resources
+
+[Guides for this release](docs/wiki/Home.md) · [Wiki](https://github.com/NicolasYusim/better-codebase/wiki) · [Offline demo](https://github.com/NicolasYusim/better-codebase/releases/download/v0.3.2/better-codebase-demo-0.3.2.zip) · [Films and media kit](https://nicolasyusim.github.io/better-codebase/media.html) · [Changelog](CHANGELOG.md)
+
+[![Validate](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml/badge.svg)](https://github.com/NicolasYusim/better-codebase/actions/workflows/validate.yml)
+[![Version](https://img.shields.io/badge/version-0.3.2-006553)](CHANGELOG.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-335867)](LICENSE)
 
 ## Development
 

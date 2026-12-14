@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.000
+[Music] A negative price for −2 items.
+
+00:00:03.000 --> 00:00:06.000
+Both guards reject −1 and zero.
+
+00:00:06.000 --> 00:00:09.600
+The retained input −2 exposes a regression.
+
+00:00:09.600 --> 00:00:12.500
+Restore the full range check.
+
+00:00:12.500 --> 00:00:15.000
+Try Diff Diet in Better Codebase.

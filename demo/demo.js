@@ -17,15 +17,20 @@ function fragmentFor(variant, inspect=false) {
 }
 function rememberDemo(inspect = new URLSearchParams(location.hash.slice(1)).has("inspect")) {
   history.replaceState({
+    ...history.state,
     variant: choices.find(input=>input.checked).value,
     extended: toggle.checked,
     gap,
     theme: document.documentElement.dataset.theme
   }, "", fragmentFor(choices.find(input=>input.checked).value,inspect===true));
 }
-element("theme").addEventListener("click", () => rememberDemo());
+element("theme").addEventListener("click", () => {
+  const chapter=new URLSearchParams(location.hash.slice(1)).get("chapter");
+  if (["replay","tour"].includes(chapter)) saveChapter(chapter);
+  else history.replaceState({...history.state,theme:document.documentElement.dataset.theme},"");
+});
 
-const reportLinks = document.querySelectorAll(".trace a, .trace-note a");
+const reportLinks = document.querySelectorAll(".trace a, .trace-note a, .panorama a, .layers a[href^=report]");
 function matchTheme() {
   syncTheme();
   for (const link of reportLinks) {
@@ -114,7 +119,7 @@ function compare(name, letter) {
     radio.checked = true;
     update();
     rememberDemo(true);
-    element("inspect").scrollIntoView({block:"start"});
+    focusDiff(code, radio.value);
     requestAnimationFrame(() => {
       if (radio.checked) radio.focus({preventScroll:true});
     });
@@ -179,6 +184,10 @@ function changeSuite() {
   refreshSuite();
   rememberDemo();
   if (!reducedMotion.matches) {
+    for (const [i,result] of [...document.querySelectorAll(".result")].entries()) {
+      result.animate([{opacity:.28,transform:"translateY(5px)"},{opacity:1,transform:"none"}],
+        {duration:260,delay:210+i*110,fill:"backwards",easing:"ease-out"});
+    }
     for (const condition of document.querySelectorAll("article mark")) {
       condition.animate([{outline:"1px solid currentColor"}, {outline:"1px solid transparent"}],
         {duration: 320, delay: 240});
@@ -202,6 +211,7 @@ discovery.addEventListener("click", () => {
 element("suite").addEventListener("click", () => toggle.click());
 for (const choice of choices) choice.addEventListener("change", () => {
   update();
+  revealPatch();
   rememberDemo();
 });
 
@@ -256,6 +266,7 @@ function restoreDemo() {
     gap = !state.extended && state.gap === true;
     if (["dark", "light"].includes(state.theme)) document.documentElement.dataset.theme = state.theme;
   }
+  if (["light","dark"].includes(history.state?.theme)) document.documentElement.dataset.theme=history.state.theme;
   matchTheme();
   refreshSuite();
 }
@@ -323,14 +334,22 @@ for (const side of [-1,1]) {
 const scene=document.querySelector(".experiment");
 const pointer = matchMedia("(hover: hover) and (pointer: fine)");
 function resetDepth() {
+  cancelAnimationFrame(depthFrame);
+  depthFrame=0;
   scene.style.removeProperty("--dx");
   scene.style.removeProperty("--dy");
 }
+let depthFrame=0, cursor;
 scene.addEventListener("pointermove", e=>{
   if (reducedMotion.matches || !pointer.matches) return;
-  const box=scene.getBoundingClientRect();
-  scene.style.setProperty("--dx", String((e.clientX-box.left)/box.width-.5));
-  scene.style.setProperty("--dy", String((e.clientY-box.top)/box.height-.5));
+  cursor=e;
+  if (depthFrame) return;
+  depthFrame=requestAnimationFrame(()=>{
+    depthFrame=0;
+    const box=scene.getBoundingClientRect();
+    scene.style.setProperty("--dx",String((cursor.clientX-box.left)/box.width-.5));
+    scene.style.setProperty("--dy",String((cursor.clientY-box.top)/box.height-.5));
+  });
 });
 scene.addEventListener("pointerleave", resetDepth);
 reducedMotion.addEventListener("change",resetDepth);

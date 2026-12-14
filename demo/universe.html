@@ -20,6 +20,9 @@ button:hover,:focus-visible{outline:2px solid var(--accent)}
 li button{font:500 .79rem var(--mono);color:var(--accent);overflow-wrap:anywhere}
 li a{white-space:nowrap;font-size:.85rem}
 @media(max-width:900px){main{grid-template-columns:1fr}#viewport{height:55vh;min-height:390px}#viewport button{padding:.45rem}aside{padding-top:0}}
+html[data-theme=light] body{background:#f4f8fc}
+html[data-theme=light] #viewport button{color:var(--ink);background:var(--panel)}
+html[data-theme=light] #viewport button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
 </style>
 <header>@@BRAND@@ <a href="index.html#tour">← Back to the experiment</a></header>
 <main><section aria-label="Imports"><div id="viewport"><svg aria-hidden="true"></svg></div>
@@ -29,6 +32,7 @@ li a{white-space:nowrap;font-size:.85rem}
 <label for="selected">Focus module</label><select id="selected"></select>
 <small id="count" role="status"></small><ul id="rows"></ul></aside></main>
 <script>
+if (new URLSearchParams(location.hash.slice(1)).get("theme")==="light") document.documentElement.dataset.theme="light";
 const {files,links,version}={{atlas}};
 const get=id=>document.getElementById(id),box=get("viewport"),svg=box.querySelector("svg"),pick=get("selected");
 const ids=[...new Set(links.flatMap(([a,b])=>[a,b]))].sort(),adj=new Map();
@@ -57,6 +61,7 @@ const tiles=ids.map(id=>{
 function draw(){
   const w=box.clientWidth,h=box.clientHeight,pts=new Map(),mobile=w<590;
   const neighbors=ids.filter(x=>x!==focus),limit=mobile?6:neighbors.length;
+  get("stats").textContent=(limit<neighbors.length?(limit+1)+" of ":"")+ids.length+" connected modules · "+adj.size+" import pairs";
   const offset=Math.floor(angle*neighbors.length/(2*Math.PI));
   tiles.forEach((item,i)=>{
     const id=ids[i],on=id===focus,j=(neighbors.indexOf(id)+offset%neighbors.length+neighbors.length)%neighbors.length;

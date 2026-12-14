@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.000
+[Music] Checkout returned −4 for −2 items.
+
+00:00:03.000 --> 00:00:06.000
+One guard rejects quantities below one.
+
+00:00:06.000 --> 00:00:10.000
+A narrower guard also rejects −1 and zero.
+
+00:00:10.000 --> 00:00:13.000
+A later edit tests −2.
+
+00:00:13.000 --> 00:00:17.000
+The narrower guard returns a negative price.
+
+00:00:17.000 --> 00:00:19.000
+The active case changes back to −1.
+
+00:00:19.000 --> 00:00:22.000
+Diff Diet replays −2 and blocks application.
+
+00:00:22.000 --> 00:00:27.000
+Restore the range check. Both cases pass.
+
+00:00:27.000 --> 00:00:30.000
+Try Diff Diet in Better Codebase.

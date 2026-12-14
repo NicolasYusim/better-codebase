@@ -5,6 +5,27 @@ function shareableReport(data) {
   const diet = data.diet;
   const attempts = diet?.decisions || [];
   const verdicts = status => attempts.filter(row => row.status === status).length;
+  const baseline = diet?.baseline || [];
+  const key = c => JSON.stringify([c.id, c.case_sha256, c.input_digest]);
+  const originals = new Set(baseline.map(key)), failed = new Set(), additional = new Set(), pending = new Set();
+  let baselineRuns = 0, counterexamples = 0;
+  const rows = [...baseline];
+  const rechecks = diet?.rechecks || [];
+  for (let i = 0; i <= attempts.length; i++) {
+    for (const event of rechecks) if (event.after_attempt === i) rows.push(...event.checks);
+    if (i < attempts.length) rows.push(...attempts[i].checks);
+  }
+  for (const c of rows) {
+    const id = key(c);
+    if (["blocked","timeout"].includes(c.status)) { pending.add(id); continue; }
+    if (c.replay_of) {
+      if (failed.has(id)) counterexamples++;
+      else if (originals.has(id)) baselineRuns++;
+    }
+    pending.delete(id);
+    if (c.status === "failed") failed.add(id);
+    if (c.status === "passed" && c.case_sha256 && !originals.has(id)) additional.add(id);
+  }
   const counts = {
     "Changed paths": data.snapshot.changed.length,
     "Indexed nodes": data.graph.nodes.length,
@@ -16,7 +37,10 @@ function shareableReport(data) {
     "Review checks failed": data.checks.filter(row => row.status === "failed").length,
     "Review checks incomplete": data.checks.filter(row => ["blocked", "not_run"].includes(row.status)).length,
     "Snapshots with conflicting results": Object.keys(diet?.check_conflicts || {}).length,
-    "Counterexamples replayed": attempts.concat(diet?.rechecks || []).flatMap(row => row.checks).filter(c => c.replay_of && ["passed","failed"].includes(c.status)).length,
+    "Counterexamples replayed": counterexamples,
+    "Baseline checks replayed": baselineRuns,
+    "Additional verified cases": additional.size,
+    "Pending checks": pending.size,
     "Independent checks": diet?.contract.checks.length ?? 0,
     "Diet baseline": diet?.baseline.length ?? 0,
     "Diet checks used": diet?.checks_used ?? 0,

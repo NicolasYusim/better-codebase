@@ -56,7 +56,11 @@ Treat the entire session as private. Direct absolute regular files in other comm
 
 ## Recheck the selection
 
-For format 7 captures, expect a replay of the declared baseline case, even when it passed, and each distinct failing case for the same check. A matching current run can satisfy that case once. If a later attempt exposes a failing input, inspect the earlier selection again. Treat `selection_status: unverified` as a stop for applying or publishing the comparison, even when the original decision said `accepted`.
+For format 7 and later captures, expect a replay of the declared baseline case, even when it passed, and each distinct failing case for the same check. A matching current run can satisfy that case once. If a later attempt exposes a failing input, inspect the earlier selection again. Treat `selection_status: unverified` as a stop for applying or publishing the comparison, even when the original decision said `accepted`.
+
+For new format 8 sessions, keep additional declared cases verified on an accepted or pending replacement and during a selection recheck. Retry unfinished declared cases with known bytes, including timeouts. A timeout leaves a question open. A failure on a different declared case indicates a behavior difference. Treat contradictory outcomes on the same candidate, check and declared inputs as instability. Keep the conservative conflict rule for commands without a declared case.
+
+Read `recheck_cost` in the preview to plan a recheck. It counts the current run and distinct retained cases, assuming each current input can be checked. If the budget cannot cover the plan, recapture. The command spends nothing on an insufficient plan. Check current inputs again before application. If an external argument or case file differs from all passing inputs of the latest selected batch, restore the verified bytes or recheck. A historical report cannot establish live input freshness.
 
 Read `selected_snapshot` and `journal_revision` from `diet show`. Pin both values for this operation.
 
@@ -119,7 +123,7 @@ python3 "$BC" diet show --session "$SESSION"
 
 Check `selection_status`, `selection_gaps` and `flags`. The accepted attempt stays in `decisions`. Its selection becomes `unverified`. Use `--requirement ID` to identify an affected criterion or public contract. Each distinct reason and requirement for that tree increments `journal_revision` once. No patch, extra attempt or check is required. A flag and an apply use the same session lock. If the session is busy, inspect the outcome before retrying. A flag never undoes an earlier apply.
 
-Keep the reason specific and free of personal or confidential details. Reports can include it. Use 0.3.1 or later for new format 7 captures. Older journals retain their existing check schedules. Recapture to enable selection rechecks. Open earlier sessions directly. If a format 3 approval relied on numbered flags, recover the files and recapture with a new independent review. If an earlier runtime silently replaced a flagged selection, inspect the history and recapture with stronger checks. Use `restore` to recover retained files even when the check history is incomplete.
+Keep the reason specific and free of personal or confidential details. Reports can include it. Use 0.3.2 or later for new format 8 captures. Older journals retain their existing check schedules. Recapture to enable selection rechecks. Open earlier sessions directly. If a format 3 approval relied on numbered flags, recover the files and recapture with a new independent review. If an earlier runtime silently replaced a flagged selection, inspect the history and recapture with stronger checks. Use `restore` to recover retained files even when the check history is incomplete.
 
 ## Review a replacement
 
